@@ -30,7 +30,13 @@ const sections = [
       'AKURAT menyediakan layanan "sebagaimana adanya". Kami berusaha menjaga ketersediaan platform, namun tidak menjamin layanan akan selalu tersedia tanpa gangguan.',
   },
   {
-    title: '6. Perubahan Ketentuan',
+    title: '6. Pembelian Token dan Pengembalian Dana',
+    id: 'pembelian-token',
+    content:
+      'Token ujian dibeli melalui QRIS dan aktif setelah admin memvalidasi pembayaran, estimasi maksimal 1x24 jam pada jam layanan 08.00-21.00 WIB. Bayar sesuai nominal yang tertera, termasuk kode unik. Token tidak memiliki batas waktu dan tidak dapat diuangkan. Pengembalian dana hanya diberikan bila pembayaran sudah kami terima tetapi token tidak masuk setelah divalidasi, pembayaran ganda untuk order yang sama, atau ujian dibatalkan penyelenggara sehingga token dikembalikan ke saldo. Token yang sudah dipakai mengikuti ujian tidak dapat dikembalikan. Ajukan permintaan lewat email admin (hello.akurat@gmail.com) dengan menyebut kode order dan bukti bayar; permintaan yang sah diproses maksimal 7 hari kerja.',
+  },
+  {
+    title: '7. Perubahan Ketentuan',
     content:
       'Kami berhak mengubah ketentuan ini sewaktu-waktu. Perubahan akan diinformasikan melalui email atau notifikasi dalam aplikasi. Penggunaan berkelanjutan setelah perubahan berarti Anda menyetujui ketentuan baru.',
   },
@@ -55,7 +61,7 @@ export default function TermsPage() {
       {/* Sections */}
       <div className="space-y-8">
         {sections.map((s) => (
-          <div key={s.title} className="rounded-2xl bg-white p-7 shadow-sm">
+          <div key={s.title} id={'id' in s ? s.id : undefined} className="rounded-2xl bg-white p-7 shadow-sm">
             <h2 className="mb-3 font-display text-base font-bold text-gray-900">
               {s.title}
             </h2>

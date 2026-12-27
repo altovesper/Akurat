@@ -186,6 +186,34 @@ export const content = {
     };
   },
 
+  orderReported(p: { orderCode: string; participant: string; amount: string }): NotificationDraft {
+    return {
+      type: 'account',
+      title: 'Pembayaran menunggu validasi',
+      body: `${truncate(p.participant, 40)} melaporkan pembayaran ${p.amount} (${p.orderCode}).`,
+      link: '/admin/payments',
+      dedupeKey: 'token-orders-reported',
+    };
+  },
+
+  orderPaid(p: { orderCode: string; quantity: number; balance: number }): NotificationDraft {
+    return {
+      type: 'account',
+      title: 'Pembayaran dikonfirmasi',
+      body: `${p.quantity} token masuk dari order ${p.orderCode}. Saldo sekarang ${p.balance}.`,
+      link: '/exam/tokens',
+    };
+  },
+
+  orderRejected(p: { orderCode: string; reason: string }): NotificationDraft {
+    return {
+      type: 'account',
+      title: 'Pembayaran tidak dapat dikonfirmasi',
+      body: `Order ${p.orderCode}: ${truncate(p.reason, 90)}`,
+      link: '/exam/tokens',
+    };
+  },
+
   certificatePending(p: { examTitle?: string; participant?: string }): NotificationDraft {
     return {
       type: 'certificate',

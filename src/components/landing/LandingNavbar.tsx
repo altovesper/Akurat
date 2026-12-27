@@ -1,133 +1,115 @@
 'use client';
 
-import { FC, useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { Menu, X } from 'lucide-react';
+import { CSSProperties, FC, useEffect, useRef, useState } from 'react';
+import '@/app/landing.css';
+import { akFonts } from './fonts';
+import { AkuratLogo } from '@/components/brand/AkuratLogo';
 
-const navLinks = [
-  { href: '/#learning-material', label: 'Learning material' },
-  { href: '/#learning-resources', label: 'Learning resources' },
-  { href: '/#assessment', label: 'Assessment' },
-  { href: '/#faq', label: 'FAQ' },
-  { href: '/#contact', label: 'Contact' },
+const LINKS = [
+  { id: 'materi', label: 'Materi' },
+  { id: 'kelas', label: 'Kelas' },
+  { id: 'ujian', label: 'Ujian' },
+  { id: 'sertifikat', label: 'Sertifikat' },
+  { id: 'guru', label: 'Untuk guru' },
+  { id: 'harga', label: 'Harga' },
+  { id: 'faq', label: 'FAQ' },
 ];
 
+/** The first two live inside the opening screen, which listens for this. */
+const tell = (id: string) => window.dispatchEvent(new CustomEvent('ak:part', { detail: `#${id}` }));
+
+/**
+ * The menu is a small copy of the exam road: grey stations that take on colour
+ * as the visitor passes them.
+ */
 export const LandingNavbar: FC = () => {
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [low, setLow] = useState(false);
+  const [at, setAt] = useState(-1);
+  const [hint, setHint] = useState<number | null>(null);
+  const [marks, setMarks] = useState<number[]>([]);
+  const road = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener('scroll', onScroll);
-    return () => window.removeEventListener('scroll', onScroll);
+    const measure = () => {
+      const nav = road.current;
+      if (nav) setMarks(Array.from(nav.querySelectorAll('a')).map((a) => a.offsetLeft + a.offsetWidth / 2));
+    };
+    measure();
+    document.fonts.ready.then(measure);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
   }, []);
 
-  return (
-    <header
-      className={`sticky top-0 z-50 border-b transition-colors duration-200 ${
-        scrolled
-          ? 'border-[#E1E4ED] bg-[#FFFEFC]/95 backdrop-blur-md'
-          : 'border-[#E1E4ED] bg-[#FFFEFC]'
-      }`}
-    >
-      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 lg:h-20 lg:px-8">
-        {/* Logo */}
-        <Link href="/" className="flex items-center">
-          <Image
-            src="/icons/Akurat_Logo_Text.svg"
-            alt="AKURAT"
-            width={132}
-            height={48}
-            className="h-10 w-auto object-contain"
-          />
-        </Link>
+  useEffect(() => {
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      setLow(window.scrollY > 24);
+      const hero = document.querySelector<HTMLElement>('.ak-hero');
+      if (!hero) return;
+      const line = window.innerHeight * 0.45;
+      let on = { materi: 0, kelas: 1 }[hero.dataset.part ?? ''] ?? -1;
+      LINKS.forEach((l, i) => { const el = document.getElementById(l.id); if (el && el.getBoundingClientRect().top < line) on = i; });
+      const real = document.getElementById('alur');
+      if (on === 3 && real && real.getBoundingClientRect().top < line) on = 3.5;
+      setAt(on);
+    };
+    const ask = () => { if (!raf) raf = requestAnimationFrame(read); };
+    read();
+    const hero = document.querySelector('.ak-hero');
+    const watch = new MutationObserver(ask);
+    if (hero) watch.observe(hero, { attributes: true, attributeFilter: ['data-part'] });
+    window.addEventListener('scroll', ask, { passive: true });
+    return () => { cancelAnimationFrame(raf); watch.disconnect(); window.removeEventListener('scroll', ask); };
+  }, []);
 
-        {/* Desktop Nav */}
-        <ul className="hidden items-center gap-1 md:flex">
-          {navLinks.map((link) => (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                className="rounded-md px-3 py-2 text-sm font-semibold text-[#626B7E] transition-colors hover:bg-[#F4EFFF] hover:text-[#6320EE]"
-              >
-                {link.label}
-              </Link>
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', close);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', close); document.documentElement.style.overflow = ''; };
+  }, [open]);
+
+  const first = marks[0] ?? 0;
+  const last = marks[marks.length - 1] ?? 0;
+  const spot = hint ?? at;
+  const head = spot < 0 ? first : ((marks[Math.floor(spot)] ?? first) + (marks[Math.ceil(spot)] ?? first)) / 2;
+
+  return (
+    <header className={`ak-nav ${akFonts}`} data-low={low} data-open={open}>
+      <div className="ak-wrap">
+        <Link href="/" className="ak-logo" onClick={() => setOpen(false)}><AkuratLogo /></Link>
+        <nav className="ak-nav-links" aria-label="Utama" ref={road} onPointerLeave={() => setHint(null)}
+          style={{ '--from': `${first}px`, '--to': `${last}px`, '--head': `${head}px` } as CSSProperties}>
+          {LINKS.map((l, i) => (
+            <Link key={l.id} href={`/#${l.id}`} data-done={at >= i} aria-current={at === i ? 'true' : undefined}
+              onPointerEnter={() => setHint(i)} onFocus={() => setHint(i)} onBlur={() => setHint(null)} onClick={() => tell(l.id)}>{l.label}</Link>
+          ))}
+          <span className="ak-nav-road" aria-hidden="true" data-on={at >= 0 || hint !== null} />
+        </nav>
+        <div className="ak-nav-act">
+          <Link href="/exam/login" className="ak-btn ak-btn-soft">Masuk ujian</Link>
+          <Link href="/login" className="ak-btn">Masuk kelas</Link>
+        </div>
+        <button type="button" className="ak-burger" aria-expanded={open} aria-controls="ak-menu" onClick={() => setOpen((v) => !v)}>
+          <span className="ak-nine" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</span>
+          <span className="sr-only">{open ? 'Tutup menu' : 'Buka menu'}</span>
+        </button>
+      </div>
+      <nav id="ak-menu" className="ak-menu" aria-label="Menu" hidden={!open}>
+        <ol>
+          {LINKS.map((l, i) => (
+            <li key={l.id} data-done={at >= i} style={{ '--n': i } as CSSProperties}>
+              <Link href={`/#${l.id}`} aria-current={at === i ? 'true' : undefined} onClick={() => { setOpen(false); tell(l.id); }}>{l.label}</Link>
             </li>
           ))}
-        </ul>
-
-        {/* Desktop CTAs */}
-        <div className="hidden items-center gap-3 lg:flex">
-          <Link
-            href="/exam/login"
-            className="flex items-center gap-2 rounded-full border border-[#D8C8FB] bg-[#F4EFFF] px-4 py-2.5 text-sm font-semibold text-[#6320EE] transition-colors hover:bg-[#EADFFF]"
-          >
-            <Image src="/icons/hero-ujian.svg" alt="" width={16} height={16} />
-            Exam
-          </Link>
-          <Link
-            href="/login"
-            className="rounded-full border border-[#D9DDE6] bg-white px-5 py-2.5 text-sm font-semibold text-[#344057] transition-colors hover:border-[#AEB7C8]"
-          >
-            Sign in
-          </Link>
-          <Link
-            href="/register"
-            className="rounded-full bg-[#6320EE] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5218C7]"
-          >
-            Get started
-          </Link>
-        </div>
-
-        {/* Mobile Toggle */}
-        <button
-          className="md:hidden"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-        >
-          {mobileOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        </ol>
+        <Link href="/login" className="ak-btn">Masuk kelas</Link>
+        <Link href="/exam/login" className="ak-btn ak-btn-soft">Masuk ujian</Link>
       </nav>
-
-      {/* Mobile Menu */}
-      {mobileOpen && (
-        <div className="border-t border-gray-100 bg-white md:hidden">
-          <ul className="space-y-1 p-4">
-            {navLinks.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="block rounded-lg px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="grid grid-cols-2 gap-2 border-t border-gray-100 p-4">
-            <Link
-              href="/login"
-              className="rounded-xl border border-gray-200 py-2.5 text-center text-sm font-semibold text-[#0E1E47]"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-xl bg-[#6320EE] py-2.5 text-center text-sm font-semibold text-white"
-            >
-              Get started
-            </Link>
-            <Link
-              href="/exam/login"
-              className="col-span-2 rounded-xl border border-[#D8C8FB] bg-[#F4EFFF] py-2.5 text-center text-sm font-semibold text-[#6320EE]"
-            >
-              Exam
-            </Link>
-          </div>
-        </div>
-      )}
     </header>
   );
 };

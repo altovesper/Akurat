@@ -60,8 +60,8 @@
     );
 
     /* ===== TYPOGRAPHY ===== */
-    --font-display: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-body: 'Ubuntu', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Gabarito', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'Space Mono', 'JetBrains Mono', monospace;
     --font-math: 'KaTeX_Main', 'Latin Modern Math', serif;
 
@@ -244,3 +244,35 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* The mark in dots: grey means waiting, colour means done. Used by every loading screen. */
+.dot-mark { position: relative; display: block; width: 104px; }
+.dot-mark svg { display: block; width: 100%; height: auto; }
+.dot-mark svg:first-child * { fill: #d6d0e6; }
+.dot-mark svg + svg { position: absolute; inset: 0; animation: mark-fill .75s cubic-bezier(.5, 0, .2, 1) both; }
+.dot-mark[data-moving='true'] svg + svg { animation: mark-loop 1.9s cubic-bezier(.5, 0, .2, 1) infinite; }
+@keyframes mark-fill { from { clip-path: polygon(0 100%, 0 100%, 0 100%); } to { clip-path: polygon(0 100%, 0 -110%, 210% 100%); } }
+@keyframes mark-loop {
+  0% { clip-path: polygon(0 100%, 0 100%, 0 100%); opacity: 1; }
+  55%, 72% { clip-path: polygon(0 100%, 0 -110%, 210% 100%); opacity: 1; }
+  100% { clip-path: polygon(0 100%, 0 -110%, 210% 100%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .dot-mark svg + svg { animation: none !important; } }
+
+.page-loader { display: grid; place-content: center; justify-items: center; gap: 22px; min-height: 100vh; background: #fff; animation: loader-in .3s .18s both; }
+.page-loader p { color: #575073; font-size: 16px; text-align: center; animation: loader-in .4s 7s both; }
+@keyframes loader-in { from { opacity: 0; } }
+
+.net-bar { position: fixed; inset: 0 0 auto; z-index: 300; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 9px 20px; background: #150c3a; color: #fff; font-size: 15px; font-weight: 600; line-height: 1.35; transition: translate .3s; }
+.net-bar[data-state='online'] { translate: 0 -110%; padding: 0; }
+body:has(.net-bar[data-state='offline'], .net-bar[data-state='back']) { padding-top: 38px; }
+body:has(.net-bar[data-state='offline'], .net-bar[data-state='back']) .ak-nav { top: 38px; }
+.net-dots { flex: none; display: flex; gap: 4px; }
+.net-dots i { width: 7px; height: 7px; border-radius: 50%; background: #7d7599; animation: net-wait 1.4s infinite; }
+.net-dots i:nth-child(2) { animation-delay: .12s; }
+.net-dots i:nth-child(3) { animation-delay: .24s; }
+.net-dots i:nth-child(4) { animation-delay: .36s; }
+.net-dots i:nth-child(5) { animation-delay: .48s; }
+.net-bar[data-state='back'] .net-dots i { animation: none; background: #7fa4ff; }
+@keyframes net-wait { 0%, 60%, 100% { scale: .6; } 25% { scale: 1.15; } }
+@media (prefers-reduced-motion: reduce) { .net-dots i { animation: none; } .net-bar, .page-loader, .page-loader p { transition: none; animation: none; } }

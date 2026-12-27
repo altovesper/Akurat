@@ -7,8 +7,8 @@ const contactInfo = [
   {
     icon: Mail,
     label: 'Email',
-    value: 'akurat.support@gmail.com',
-    href: 'mailto:akurat.support@gmail.com',
+    value: 'hello.akurat@gmail.com',
+    href: 'mailto:hello.akurat@gmail.com',
   },
   {
     icon: Phone,

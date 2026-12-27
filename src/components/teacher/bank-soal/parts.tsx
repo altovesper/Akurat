@@ -14,31 +14,31 @@ export const TPItem: FC<{
   onSelect: () => void; onEdit: () => void; onDelete: () => void;
   deleting: boolean; completenessColor: string; canEdit: boolean;
 }> = ({ tp, selected, onSelect, onEdit, onDelete, deleting, completenessColor, canEdit }) => {
-  const [hovered, setHovered] = useState(false);
-
   return (
     <div
-      className={`group relative mx-2 mb-0.5 flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 transition-colors ${selected ? 'bg-violet-50' : 'hover:bg-gray-50'}`}
+      role="button"
+      tabIndex={0}
+      aria-current={selected ? 'true' : undefined}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); } }}
+      className={`group relative mx-2 mb-1 flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 transition ${selected ? 'bg-white ring-1 ring-[#4F6EF7]/40' : 'hover:bg-white'}`}
       onClick={onSelect}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
     >
-      <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-black ${selected ? 'bg-violet-500 text-white' : 'bg-gray-100 text-gray-500'}`}>
-        {tp.code.replace('TP', '')}
+      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-black ${selected ? 'bg-[#4F6EF7] text-white' : 'bg-[#EDF1FE] text-[#4F6EF7]'}`} title={tp.code} aria-hidden="true">
+        {(tp.code.replace(/^TP[-_\s]*/i, '') || tp.code).slice(0, 3)}
       </div>
       <div className="min-w-0 flex-1">
-        <p className={`truncate text-xs font-semibold ${selected ? 'text-violet-800' : 'text-gray-700'}`}>{tp.name}</p>
-        <p className={`text-[10px] font-medium ${completenessColor}`}>
-          {tp.isComplete ? `${tp.totalQuestions} soal` : `${tp.coveredPaths ?? 0}/7 tingkat · ${tp.totalQuestions} soal`}
+        <p className="truncate text-sm font-semibold text-[#0F172A]">{tp.name}</p>
+        <p className={`truncate text-xs font-medium ${completenessColor}`}>
+          {tp.isComplete ? `Lengkap, ${tp.totalQuestions} soal` : `${tp.coveredPaths ?? 0} dari 7 tingkat terisi, ${tp.totalQuestions} soal`}
         </p>
       </div>
-      {canEdit && hovered && (
-        <div className="flex gap-1" onClick={e => e.stopPropagation()}>
-          <button onClick={onEdit} className="rounded-md p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-600 transition-colors">
-            <Pencil size={11} />
+      {canEdit && (
+        <div className={`flex gap-0.5 transition ${selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`} onClick={e => e.stopPropagation()}>
+          <button onClick={onEdit} aria-label={`Ubah ${tp.name}`} title="Ubah" className="rounded-lg p-1.5 text-[#64748B] transition hover:bg-[#F1EDE6] hover:text-[#0F172A]">
+            <Pencil size={13} />
           </button>
-          <button onClick={onDelete} disabled={deleting} className="rounded-md p-1 text-gray-400 hover:bg-rose-100 hover:text-rose-600 transition-colors">
-            {deleting ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}
+          <button onClick={onDelete} disabled={deleting} aria-label={`Hapus ${tp.name}`} title="Hapus" className="rounded-lg p-1.5 text-[#64748B] transition hover:bg-rose-50 hover:text-rose-600">
+            {deleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
           </button>
         </div>
       )}
@@ -54,34 +54,31 @@ export const QuestionCard: FC<{
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.03 }}
-      className="rounded-xl border border-gray-100 bg-white shadow-sm overflow-hidden"
+      className="rounded-xl border border-[#ECE7DF] bg-white shadow-sm overflow-hidden"
     >
       <div
-        className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-gray-50/60 transition-colors"
+        className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-[#F7F5F2]/60 transition-colors"
         onClick={onToggle}
       >
         {tierInfo && (
-          <span className={`shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-bold ${tierInfo.color}`}>
+          <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${tierInfo.color}`}>
             {tierInfo.label}
           </span>
         )}
-        <div className="flex-1 truncate text-sm text-gray-800"><QuestionRenderer content={q.stem} /></div>
+        <div className="flex-1 truncate text-sm text-[#0F172A]"><QuestionRenderer content={q.stem} /></div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden text-[10px] text-gray-400 sm:block">{q.cognitiveLevel}</span>
+          <span className="hidden text-xs text-[#94A3B8] sm:block">{q.cognitiveLevel}</span>
           {canEdit && (
             <>
-              <button onClick={e => { e.stopPropagation(); onEdit(); }} className="rounded-lg p-1.5 text-gray-400 hover:bg-violet-50 hover:text-violet-600 transition-colors">
+              <button onClick={e => { e.stopPropagation(); onEdit(); }} className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-blue-50 hover:text-blue-600 transition-colors">
                 <Pencil size={13} />
               </button>
-              <button onClick={e => { e.stopPropagation(); onDelete(); }} className="rounded-lg p-1.5 text-gray-400 hover:bg-rose-50 hover:text-rose-600 transition-colors">
+              <button onClick={e => { e.stopPropagation(); onDelete(); }} className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-rose-50 hover:text-rose-600 transition-colors">
                 <Trash2 size={13} />
               </button>
             </>
           )}
-          {expanded ? <ChevronUp size={14} className="text-gray-400" /> : <ChevronDown size={14} className="text-gray-400" />}
+          {expanded ? <ChevronUp size={14} className="text-[#94A3B8]" /> : <ChevronDown size={14} className="text-[#94A3B8]" />}
         </div>
       </div>
 
@@ -91,7 +88,7 @@ export const QuestionCard: FC<{
             initial={{ height: 0 }}
             animate={{ height: 'auto' }}
             exit={{ height: 0 }}
-            className="overflow-hidden border-t border-gray-100"
+            className="overflow-hidden border-t border-[#F1EDE6]"
           >
             <div className="space-y-3 px-4 py-4">
               <div className="grid gap-1.5">
@@ -100,7 +97,7 @@ export const QuestionCard: FC<{
                   const isCorrect = key === q.correctAnswer;
                   return (
                     <div key={key} className={`flex items-start gap-2 rounded-lg px-3 py-2 text-sm ${isCorrect ? 'bg-emerald-50 ring-1 ring-emerald-200' : 'bg-gray-50'}`}>
-                      <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold ${isCorrect ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-500'}`}>{key}</span>
+                      <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-xs font-bold ${isCorrect ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-[#64748B]'}`}>{key}</span>
                       <QuestionRenderer content={q.options[key]} className={isCorrect ? 'font-medium text-emerald-800' : 'text-gray-700'} />
                     </div>
                   );
@@ -111,15 +108,15 @@ export const QuestionCard: FC<{
                   <span className="font-semibold">Pembahasan:</span> <QuestionRenderer content={q.explanation} />
                 </div>
               )}
-              <div className="flex items-center gap-3 text-[10px] text-gray-400">
+              <div className="flex items-center gap-3 text-xs text-[#94A3B8]">
                 <span>Dipakai: {q.usageCount}×</span>
                 {q.visibility && (
-                  <span className={`rounded-full px-2 py-0.5 font-semibold ${q.visibility === 'global' ? 'bg-emerald-100 text-emerald-600' : 'bg-gray-100 text-gray-500'}`}>
-                    {q.visibility === 'global' ? 'Public' : 'Private'}
+                  <span className={`rounded px-2 py-0.5 font-semibold ${q.visibility === 'global' ? 'bg-emerald-100 text-emerald-600' : 'bg-[#F1EDE6] text-[#64748B]'}`}>
+                    {q.visibility === 'global' ? 'Bersama' : 'Milik saya'}
                   </span>
                 )}
                 {q.approvalStatus === 'pending' && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-600">Menunggu Persetujuan</span>
+                  <span className="rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-600">Menunggu Persetujuan</span>
                 )}
               </div>
             </div>
@@ -138,15 +135,15 @@ export const QuestionPreview: FC<{
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-[#E5E0D8] bg-white p-5 shadow-sm">
         {/* Header badges */}
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {tierInfo && (
-            <span className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${tierInfo.color}`}>
+            <span className={`rounded-lg px-2 py-0.5 text-xs font-bold ${tierInfo.color}`}>
               {tierInfo.label}
             </span>
           )}
-          <span className="rounded-lg bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">
+          <span className="rounded-lg bg-[#F1EDE6] px-2 py-0.5 text-xs font-bold text-[#475569]">
             {form.cognitiveLevel}
           </span>
         </div>
@@ -171,7 +168,7 @@ export const QuestionPreview: FC<{
                 key={key}
                 className={`flex items-start gap-2 rounded-lg px-3 py-2 text-sm ${isCorrect ? 'bg-emerald-50 ring-1 ring-emerald-200' : 'bg-gray-50'}`}
               >
-                <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold ${isCorrect ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-500'}`}>
+                <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-xs font-bold ${isCorrect ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-[#64748B]'}`}>
                   {key}
                 </span>
                 <span className={isCorrect ? 'font-medium text-emerald-800' : 'text-gray-700'}>
@@ -192,7 +189,7 @@ export const QuestionPreview: FC<{
           </div>
         )}
       </div>
-      <p className="text-center text-[10px] text-gray-400">
+      <p className="text-center text-xs text-[#94A3B8]">
         Preview ini menampilkan soal seperti yang akan dilihat siswa saat ujian
       </p>
     </div>
@@ -208,12 +205,12 @@ export const TooltipInfo: FC<{ text: string }> = ({ text }) => {
         onMouseEnter={() => setShow(true)}
         onMouseLeave={() => setShow(false)}
         onClick={() => setShow(v => !v)}
-        className="flex h-4 w-4 items-center justify-center rounded-full bg-gray-200 text-[9px] font-bold text-gray-500 hover:bg-gray-300 transition-colors"
+        className="flex h-4 w-4 items-center justify-center rounded-full bg-gray-200 text-xs font-bold text-[#64748B] hover:bg-gray-300 transition-colors"
       >
         ?
       </button>
       {show && (
-        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-56 rounded-lg bg-gray-900 px-3 py-2 text-[11px] leading-relaxed text-white shadow-lg z-50">
+        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-56 rounded-lg bg-gray-900 px-3 py-2 text-xs leading-relaxed text-white shadow-lg z-50">
           {text}
           <span className="absolute top-full left-1/2 -translate-x-1/2 -mt-px border-4 border-transparent border-t-gray-900" />
         </span>
@@ -224,8 +221,6 @@ export const TooltipInfo: FC<{ text: string }> = ({ text }) => {
 
 export const Modal: FC<{ children: React.ReactNode; onClose: () => void; wide?: boolean }> = ({ children, onClose, wide }) => (
   <motion.div
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
     exit={{ opacity: 0 }}
     className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm"
     onClick={e => { if (e.target === e.currentTarget) onClose(); }}
@@ -236,7 +231,7 @@ export const Modal: FC<{ children: React.ReactNode; onClose: () => void; wide?: 
       exit={{ scale: 0.96, opacity: 0 }}
       className={`relative w-full rounded-2xl bg-white p-6 shadow-2xl ${wide ? 'max-w-4xl max-h-[90vh] overflow-y-auto' : 'max-w-md'}`}
     >
-      <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 transition-colors">
+      <button onClick={onClose} className="absolute right-4 top-4 rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#F1EDE6] transition-colors">
         <X size={16} />
       </button>
       {children}

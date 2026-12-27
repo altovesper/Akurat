@@ -174,9 +174,6 @@ const TeacherQuestions: FC = () => {
 
         {/* Filter Pills */}
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
           className="mb-6 flex flex-wrap items-center gap-2"
         >
           {(
@@ -192,8 +189,8 @@ const TeacherQuestions: FC = () => {
               onClick={() => setFilter(d.key)}
               className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
                 filter === d.key
-                  ? 'bg-gradient-to-r from-primary to-blue-500 text-white shadow-sm'
-                  : 'bg-white text-gray-600 shadow-sm hover:bg-gray-50'
+                  ? 'bg-[#4F6EF7] text-white'
+                  : 'bg-white text-[#475569] ring-1 ring-[#ECE7DF] hover:bg-[#F7F5F2]'
               }`}
             >
               {d.label}{' '}
@@ -207,29 +204,26 @@ const TeacherQuestions: FC = () => {
           {filtered.slice(0, 20).map((q, i) => (
             <motion.div
               key={q.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.02 }}
-              className="group rounded-2xl bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+              className="group rounded-2xl bg-white p-5 ring-1 ring-[#ECE7DF] transition hover:ring-[#4F6EF7]/40"
             >
               <div className="flex items-start gap-4">
                 <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/5 text-xs font-bold text-primary">
                   {i + 1}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-gray-900 line-clamp-2">
+                  <div className="text-sm font-medium text-[#0F172A] line-clamp-2">
                     <QuestionRenderer content={q.stem} />
                   </div>
                   <div className="mt-2 flex items-center gap-3">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${diffColors[q.difficulty]}`}
+                      className={`rounded px-2.5 py-0.5 text-xs font-semibold ${diffColors[q.difficulty]}`}
                     >
                       {diffLabels[q.difficulty]}
                     </span>
-                    <span className="text-[11px] text-gray-400">
+                    <span className="text-xs text-[#94A3B8]">
                       Jawaban: {q.correctAnswer}
                     </span>
-                    <span className="text-[11px] text-gray-400">
+                    <span className="text-xs text-[#94A3B8]">
                       {q.baseTime} detik
                     </span>
                   </div>
@@ -246,17 +240,14 @@ const TeacherQuestions: FC = () => {
         </div>
 
         {filtered.length > 20 && (
-          <p className="mt-4 text-center text-xs text-gray-400">
+          <p className="mt-4 text-center text-xs text-[#94A3B8]">
             Menampilkan 20 dari {filtered.length} soal
           </p>
         )}
 
         {/* Bulk Import */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="mt-8 rounded-2xl border-2 border-dashed border-gray-200 p-6 text-center transition-colors hover:border-primary/30"
+          className="mt-8 rounded-2xl border-2 border-dashed border-[#E5E0D8] p-6 text-center transition-colors hover:border-primary/30"
         >
           <input
             type="file"
@@ -265,10 +256,10 @@ const TeacherQuestions: FC = () => {
             className="hidden"
             id="bulk-import"
           />
-          <Upload size={20} className="mx-auto mb-2 text-gray-400" />
+          <Upload size={20} className="mx-auto mb-2 text-[#94A3B8]" />
           <label
             htmlFor="bulk-import"
-            className="cursor-pointer text-sm text-gray-500 hover:text-primary"
+            className="cursor-pointer text-sm text-[#64748B] hover:text-primary"
           >
             Impor Massal — Pilih file JSON untuk mengimpor soal
           </label>
@@ -282,7 +273,7 @@ const TeacherQuestions: FC = () => {
         >
           <div className="max-h-[60vh] space-y-4 overflow-y-auto">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+              <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                 Pertanyaan
               </label>
               <textarea
@@ -290,12 +281,12 @@ const TeacherQuestions: FC = () => {
                 value={form.stem}
                 onChange={(e) => setForm({ ...form, stem: e.target.value })}
                 rows={3}
-                className="w-full rounded-xl bg-gray-50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full rounded-xl bg-[#F7F5F2] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                   Topik
                 </label>
                 <input
@@ -303,7 +294,7 @@ const TeacherQuestions: FC = () => {
                   placeholder="Pilih atau ketik topik baru"
                   value={form.topic}
                   onChange={(e) => setForm({ ...form, topic: e.target.value })}
-                  className="w-full rounded-xl bg-gray-50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full rounded-xl bg-[#F7F5F2] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
                 />
                 <datalist id="guru-topic-options">
                   {Array.from(new Set(['stoikiometri', ...questions.map((q) => q.topic).filter(Boolean)])).map((t) => (
@@ -312,15 +303,15 @@ const TeacherQuestions: FC = () => {
                 </datalist>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-gray-700">
-                  Subtopik <span className="font-normal text-gray-400">(opsional)</span>
+                <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
+                  Subtopik <span className="font-normal text-[#94A3B8]">(opsional)</span>
                 </label>
                 <input
                   list="guru-subtopic-options"
                   placeholder="Pilih atau ketik subtopik"
                   value={form.subtopic}
                   onChange={(e) => setForm({ ...form, subtopic: e.target.value })}
-                  className="w-full rounded-xl bg-gray-50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full rounded-xl bg-[#F7F5F2] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
                 />
                 <datalist id="guru-subtopic-options">
                   {Array.from(new Set(questions.filter((q) => q.topic === form.topic.trim().toLowerCase().replace(/\s+/g, '_')).map((q) => q.subtopic).filter(Boolean))).map((t) => (
@@ -330,7 +321,7 @@ const TeacherQuestions: FC = () => {
               </div>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+              <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                 Tingkat Kesulitan
               </label>
               <select
@@ -338,7 +329,7 @@ const TeacherQuestions: FC = () => {
                 onChange={(e) =>
                   setForm({ ...form, difficulty: e.target.value as Difficulty })
                 }
-                className="w-full rounded-xl bg-gray-50 px-4 py-3 text-sm outline-none"
+                className="w-full rounded-xl bg-[#F7F5F2] px-4 py-3 text-sm outline-none"
               >
                 <option value="easy">Mudah</option>
                 <option value="moderate">Sedang</option>
@@ -346,7 +337,7 @@ const TeacherQuestions: FC = () => {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+              <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                 Pilihan Jawaban
               </label>
               <div className="space-y-2">
@@ -358,13 +349,13 @@ const TeacherQuestions: FC = () => {
                     onChange={(e) =>
                       setForm({ ...form, [`option${key}`]: e.target.value })
                     }
-                    className="w-full rounded-xl bg-gray-50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded-xl bg-[#F7F5F2] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 ))}
               </div>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+              <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                 Jawaban Benar
               </label>
               <select
@@ -375,7 +366,7 @@ const TeacherQuestions: FC = () => {
                     correctAnswer: e.target.value as AnswerKey,
                   })
                 }
-                className="w-full rounded-xl bg-gray-50 px-4 py-3 text-sm outline-none"
+                className="w-full rounded-xl bg-[#F7F5F2] px-4 py-3 text-sm outline-none"
               >
                 {['A', 'B', 'C', 'D', 'E'].map((k) => (
                   <option key={k} value={k}>
@@ -385,7 +376,7 @@ const TeacherQuestions: FC = () => {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+              <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                 Penjelasan
               </label>
               <textarea
@@ -395,7 +386,7 @@ const TeacherQuestions: FC = () => {
                   setForm({ ...form, explanation: e.target.value })
                 }
                 rows={2}
-                className="w-full rounded-xl bg-gray-50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full rounded-xl bg-[#F7F5F2] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div className="flex gap-3 pt-2">

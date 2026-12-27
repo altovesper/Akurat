@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import {
   Plus, ClipboardList, Copy, Check, Pencil, Trash2, X,
-  ChevronDown, Users, BarChart2, Clock, ArrowRight, HelpCircle,
+  ChevronDown, Users, BarChart2, Clock, ArrowRight, ChevronRight, HelpCircle,
   PenLine, BookOpen, PlusCircle, ListChecks, AlertCircle,
   RotateCcw, Shuffle, Filter,
 } from 'lucide-react';
@@ -43,9 +43,9 @@ interface CustomQuestion {
 
 // ── Constants ────────────────────────────────────────────────────────
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
-  active: { label: 'Aktif', cls: 'bg-emerald-100 text-emerald-700' },
-  draft: { label: 'Draft', cls: 'bg-gray-100 text-gray-600' },
-  closed: { label: 'Ditutup', cls: 'bg-rose-100 text-rose-600' },
+  active: { label: 'Aktif', cls: 'bg-[#ECFBF2] text-[#00873A]' },
+  draft: { label: 'Draf', cls: 'bg-[#F1EDE6] text-[#475569]' },
+  closed: { label: 'Ditutup', cls: 'bg-rose-50 text-rose-600' },
 };
 
 const TIER_PATH_LABELS: Record<string, string> = {
@@ -259,15 +259,15 @@ const TeacherUjianPage: FC = () => {
 
   return (
     <RoleGuard allowedRoles={['teacher', 'admin']}>
-      <div className="mx-auto max-w-5xl py-8">
+      <div className="mx-auto max-w-5xl pb-24 pt-2 sm:pt-6">
 
         <PageHeader
           title="Ujian"
-          subtitle="Buat dan kelola jadwal ujian kelas"
+          subtitle="Atur jadwal ujian kelas dan lihat hasilnya."
           actions={
             <>
               <Link href="/teacher/ujian/soal" className={headerSecondaryButton}>
-                <HelpCircle size={15} /> Bank soal
+                <HelpCircle size={15} className="text-[#4F6EF7]" /> Soal ujian
               </Link>
               <button onClick={() => { resetForm(); setShowCreate(true); }} className={headerPrimaryButton}>
                 <Plus size={16} /> Buat ujian
@@ -276,89 +276,89 @@ const TeacherUjianPage: FC = () => {
           }
         />
 
-        {/* ── Schedule list ── */}
         {schedules.length === 0 ? (
-          <div className="rounded-3xl bg-white p-16 text-center shadow-sm">
-            <ClipboardList size={48} className="mx-auto mb-4 text-gray-300" />
-            <p className="font-semibold text-gray-500">Belum ada ujian</p>
-            <p className="mt-1 text-sm text-gray-400">Buat ujian pertama untuk kelasmu</p>
+          <div className="rounded-3xl bg-white p-10 text-center ring-1 ring-[#ECE7DF]">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF7E6] text-[#D97706]"><ClipboardList size={24} /></span>
+            <p className="mt-4 font-display text-lg font-extrabold text-[#0F172A]">Belum ada ujian</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-[#64748B]">Pilih kelas, tentukan soal dan durasinya. Siswa masuk dengan token yang dibuat otomatis.</p>
+            <button onClick={() => { resetForm(); setShowCreate(true); }} className={`${headerPrimaryButton} mt-5`}>
+              <Plus size={16} /> Buat ujian pertama
+            </button>
           </div>
         ) : (
           <div className="space-y-3">
             {schedules.map(sch => {
               const st = STATUS_LABELS[sch.status] || STATUS_LABELS.draft;
-              const typeMap = { custom: 'Tulis Sendiri', manual: 'Pilih Manual', tp: 'MSAT Adaptif' };
-              const colorMap = { custom: 'bg-primary/10 text-primary', manual: 'bg-blue-100 text-blue-700', tp: 'bg-primary/10 text-primary' };
+              const typeMap = { custom: 'Soal tulis sendiri', manual: 'Soal pilihan manual', tp: 'MSAT adaptif' };
               const typeKey = (sch.examType || 'tp') as keyof typeof typeMap;
               return (
-                <motion.div key={sch.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-                  className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div key={sch.id} className="rounded-3xl bg-white p-5 ring-1 ring-[#ECE7DF]">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                     <div className="min-w-0 flex-1">
-                      <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
-                        <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${colorMap[typeKey] ?? colorMap.tp}`}>{typeMap[typeKey] ?? 'MSAT Adaptif'}</span>
-                        <span className="text-xs text-gray-400">{getClassName(sch.classId)}</span>
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <span className={`rounded px-2.5 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
+                        <span className="rounded bg-[#EDF1FE] px-2.5 py-0.5 text-xs font-semibold text-[#4F6EF7]">{typeMap[typeKey] ?? 'MSAT adaptif'}</span>
                         {(sch.maxAttempts ?? 1) !== 1 && (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">
-                            {sch.maxAttempts === 0 ? '∞ percobaan' : `${sch.maxAttempts}× percobaan`}
+                          <span className="rounded bg-[#FFF7E6] px-2.5 py-0.5 text-xs font-semibold text-[#B45309]">
+                            {sch.maxAttempts === 0 ? 'Boleh diulang tanpa batas' : `Boleh dikerjakan ${sch.maxAttempts} kali`}
                           </span>
                         )}
                       </div>
-                      <h3 className="truncate font-bold text-gray-900">{sch.title}</h3>
-                      <p className="mt-0.5 text-xs text-gray-400">
-                        {sch.examType === 'tp' ? `${sch.domainIds?.length || 0} TP` : 'Soal linear'} · {sch.durationMinutes} menit
+                      <h3 className="truncate font-display text-lg font-extrabold text-[#0F172A]">{sch.title}</h3>
+                      <p className="mt-0.5 text-sm text-[#475569]">
+                        {getClassName(sch.classId)}, {sch.examType === 'tp' ? `${sch.domainIds?.length || 0} tujuan pembelajaran` : 'soal linear'}, {sch.durationMinutes} menit
                       </p>
                       {(toMs(sch.scheduledAt) !== null || toMs(sch.closesAt) !== null) && (
-                        <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-400">
-                          <Clock size={11} /> Dibuka {fmtWindow(sch.scheduledAt) || 'langsung'} · Ditutup {fmtWindow(sch.closesAt) || 'tanpa batas'}
+                        <p className="mt-1 flex items-center gap-1.5 text-sm text-[#64748B]">
+                          <Clock size={14} /> Dibuka {fmtWindow(sch.scheduledAt) || 'langsung'}, ditutup {fmtWindow(sch.closesAt) || 'tanpa batas'}
                         </p>
                       )}
                     </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <div className="rounded-xl bg-primary/5 px-4 py-2 text-center">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Token</p>
-                        <p className="font-mono text-lg font-black tracking-widest text-primary">{sch.examToken}</p>
+                    <div className="shrink-0 rounded-2xl bg-[#EDF1FE] p-3.5 sm:min-w-[180px]">
+                      <p className="text-xs font-semibold text-[#4F6EF7]">Token untuk siswa</p>
+                      <div className="mt-0.5 flex items-center justify-between gap-2">
+                        <p className="font-display text-xl font-black tracking-wider text-[#0F172A]">{sch.examToken}</p>
+                        <button onClick={() => copyToken(sch.examToken)} aria-label="Salin token" title="Salin token"
+                          className="rounded-xl bg-white p-2 text-[#4F6EF7] transition hover:bg-white/70">
+                          {copiedToken === sch.examToken ? <Check size={15} /> : <Copy size={15} />}
+                        </button>
                       </div>
-                      <button onClick={() => copyToken(sch.examToken)} className="rounded-lg p-2 text-gray-400 hover:bg-gray-100">
-                        {copiedToken === sch.examToken ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
-                      </button>
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-gray-100 pt-4">
-                    <div className="flex items-center gap-1.5 text-xs text-gray-500"><Users size={13} /> {sch.sessionCount} peserta</div>
-                    <div className="flex items-center gap-1.5 text-xs text-gray-500"><Check size={13} className="text-emerald-500" /> {sch.completedCount} selesai</div>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F1EDE6] pt-4">
+                    <span className="inline-flex items-center gap-1.5 text-sm text-[#475569]"><Users size={15} className="text-[#64748B]" /> {sch.sessionCount} peserta</span>
+                    <span className="ml-2 inline-flex items-center gap-1.5 text-sm text-[#475569]"><Check size={15} className="text-[#00A344]" /> {sch.completedCount} selesai</span>
                     {sch.avgScore !== null && (
-                      <div className="flex items-center gap-1.5 text-xs text-gray-500">
-                        <BarChart2 size={13} /> Avg: <span className="font-bold text-primary">{sch.avgScore}</span>
-                      </div>
+                      <span className="ml-2 inline-flex items-center gap-1.5 text-sm text-[#475569]"><BarChart2 size={15} className="text-[#4F6EF7]" /> Rata-rata {sch.avgScore}</span>
                     )}
-                    <div className="ml-auto flex items-center gap-2">
-                      <div className="relative">
+                    <div className="ml-auto flex items-center gap-1.5">
+                      <label className="relative">
+                        <span className="sr-only">Status ujian</span>
                         <select value={sch.status} onChange={e => handleStatusChange(sch.id, e.target.value)}
-                          className="appearance-none rounded-lg border border-gray-200 py-1.5 pl-3 pr-7 text-xs font-medium text-gray-700 outline-none focus:border-primary/60">
+                          className="appearance-none rounded-xl bg-white py-2 pl-3 pr-8 text-sm font-semibold text-[#0F172A] outline-none ring-1 ring-[#ECE7DF] focus:ring-2 focus:ring-[#4F6EF7]/40">
                           <option value="active">Aktif</option>
-                          <option value="draft">Draft</option>
-                          <option value="closed">Tutup</option>
+                          <option value="draft">Draf</option>
+                          <option value="closed">Ditutup</option>
                         </select>
-                        <ChevronDown size={12} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-400" />
-                      </div>
+                        <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
+                      </label>
                       <button
                         onClick={() => {
                           setEditItem(sch);
                           setForm({ classId: sch.classId, title: sch.title, domainIds: sch.domainIds || [], durationMinutes: sch.durationMinutes, maxAttempts: sch.maxAttempts ?? 1, shuffleQuestions: false, opensAt: toLocalInput(sch.scheduledAt), closesAt: toLocalInput(sch.closesAt) });
                         }}
-                        className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"><Pencil size={14} />
+                        aria-label="Ubah ujian" title="Ubah ujian"
+                        className="rounded-xl p-2 text-[#64748B] transition hover:bg-[#F7F5F2] hover:text-[#0F172A]"><Pencil size={15} />
                       </button>
-                      <button onClick={() => { setDeleteError(''); setDeleteConfirm(sch.id); }} className="rounded-lg p-1.5 text-gray-400 hover:bg-rose-50 hover:text-rose-500"><Trash2 size={14} /></button>
+                      <button onClick={() => { setDeleteError(''); setDeleteConfirm(sch.id); }} aria-label="Hapus ujian" title="Hapus ujian" className="rounded-xl p-2 text-[#64748B] transition hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></button>
                       <Link href={`/teacher/ujian/${sch.id}/recap`}
-                        className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary/90">
-                        Rekap <ArrowRight size={12} />
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#4F6EF7] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#3D5BE0]">
+                        Lihat hasil <ChevronRight size={15} />
                       </Link>
                     </div>
                   </div>
-                </motion.div>
+                </div>
               );
             })}
           </div>
@@ -367,14 +367,14 @@ const TeacherUjianPage: FC = () => {
         {/* ══ CREATE MODAL ══════════════════════════════════════════════ */}
         <AnimatePresence>
           {showCreate && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            <motion.div exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 px-4 py-8">
               <motion.div initial={{ scale: 0.96, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, y: 20 }}
                 className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl">
 
-                <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-                  <h2 className="font-display text-lg font-bold text-gray-900">Buat Ujian Baru</h2>
-                  <button onClick={() => { setShowCreate(false); resetForm(); }} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"><X size={18} /></button>
+                <div className="flex items-center justify-between border-b border-[#F1EDE6] px-6 py-4">
+                  <h2 className="font-display text-lg font-bold text-[#0F172A]">Buat Ujian Baru</h2>
+                  <button onClick={() => { setShowCreate(false); resetForm(); }} className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#F1EDE6]"><X size={18} /></button>
                 </div>
 
                 <div className="space-y-5 px-6 py-5">
@@ -382,24 +382,24 @@ const TeacherUjianPage: FC = () => {
                   {/* Class + Title */}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Kelas</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Kelas</label>
                       <select value={form.classId} onChange={e => setForm(f => ({ ...f, classId: e.target.value }))}
-                        className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary/60">
+                        className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-primary/60">
                         <option value="">Pilih kelas...</option>
                         {classes.map(c => <option key={c.id} value={c.id}>{c.name} – {c.subject}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Judul Ujian</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Judul Ujian</label>
                       <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                         placeholder="contoh: Ujian Stoikiometri Bab 3"
-                        className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary/60" />
+                        className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-primary/60" />
                     </div>
                   </div>
 
                   {/* ── Source selector ── */}
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-gray-700">Jenis Soal</label>
+                    <label className="mb-2 block text-xs font-semibold text-[#334155]">Jenis Soal</label>
                     <div className="grid grid-cols-3 gap-2">
                       {[
                         { key: 'tp' as const, icon: BookOpen, label: 'MSAT Adaptif', sub: tps.length === 0 && !tpLoading ? 'Perlu TP di bank soal' : 'Dari bank soal, urutan adaptif', sel: 'border-primary/60 bg-primary/5 text-primary', icon_sel: 'text-primary', unsel: 'border-gray-200 hover:border-primary/30 text-gray-600' },
@@ -413,7 +413,7 @@ const TeacherUjianPage: FC = () => {
                             className={`flex flex-col items-center gap-1.5 rounded-xl border-2 px-3 py-3.5 text-center transition-all disabled:cursor-not-allowed disabled:opacity-50 ${selected ? opt.sel : opt.unsel}`}>
                             <Icon size={20} className={selected ? opt.icon_sel : 'text-gray-400'} />
                             <span className="text-xs font-bold leading-tight">{opt.label}</span>
-                            <span className="text-[10px] text-gray-400 leading-tight">{opt.sub}</span>
+                            <span className="text-xs text-[#94A3B8] leading-tight">{opt.sub}</span>
                           </button>
                         );
                       })}
@@ -423,7 +423,7 @@ const TeacherUjianPage: FC = () => {
                   {/* ── MSAT: TP selection ── */}
                   {examSource === 'tp' && (
                     <div>
-                      <label className="mb-2 block text-xs font-semibold text-gray-700">
+                      <label className="mb-2 block text-xs font-semibold text-[#334155]">
                         Pilih TP (Tujuan Pembelajaran)
                         {form.domainIds.length > 0 && <span className="ml-2 font-normal text-primary">{form.domainIds.length} dipilih</span>}
                       </label>
@@ -440,17 +440,17 @@ const TeacherUjianPage: FC = () => {
                             const sel = form.domainIds.includes(tp.id);
                             return (
                               <button key={tp.id} type="button" onClick={() => toggleDomain(tp.id)}
-                                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all ${sel ? 'border-primary/30 bg-primary/5' : 'border-gray-200 hover:bg-gray-50'} ${!tp.isComplete ? 'opacity-60' : ''}`}>
+                                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-all ${sel ? 'border-primary/30 bg-primary/5' : 'border-[#E5E0D8] hover:bg-[#F7F5F2]'} ${!tp.isComplete ? 'opacity-60' : ''}`}>
                                 <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${sel ? 'border-primary/60 bg-primary' : 'border-gray-300'}`}>
                                   {sel && <Check size={11} className="text-white" />}
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
                                     <span className="text-xs font-bold text-primary">{tp.code}</span>
-                                    <span className="truncate text-xs text-gray-700">{tp.name}</span>
+                                    <span className="truncate text-xs text-[#334155]">{tp.name}</span>
                                   </div>
-                                  <p className={`mt-0.5 text-[10px] ${tp.isComplete ? 'text-emerald-600' : 'text-amber-500'}`}>
-                                    {tp.isComplete ? `✓ Lengkap · ${tp.totalQuestions} soal` : `⚠ ${tp.coveredPaths ?? 0}/7 tingkat terisi · ${tp.totalQuestions} soal`}
+                                  <p className={`mt-0.5 text-xs ${tp.isComplete ? 'text-emerald-600' : 'text-amber-500'}`}>
+                                    {tp.isComplete ? `✓ Lengkap, ${tp.totalQuestions} soal` : `⚠ ${tp.coveredPaths ?? 0}/7 tingkat terisi, ${tp.totalQuestions} soal`}
                                   </p>
                                 </div>
                               </button>
@@ -459,7 +459,7 @@ const TeacherUjianPage: FC = () => {
                         </div>
                       )}
                       <button type="button" onClick={() => setForm(f => ({ ...f, shuffleQuestions: !f.shuffleQuestions }))}
-                        className={`mt-3 flex w-full items-center gap-2 rounded-xl border py-2 px-3 text-xs font-semibold transition-colors ${form.shuffleQuestions ? 'border-primary/30 bg-primary/5 text-primary' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}>
+                        className={`mt-3 flex w-full items-center gap-2 rounded-xl border py-2 px-3 text-xs font-semibold transition-colors ${form.shuffleQuestions ? 'border-primary/30 bg-primary/5 text-primary' : 'border-[#E5E0D8] text-[#64748B] hover:border-gray-300'}`}>
                         <Shuffle size={13} /> {form.shuffleQuestions ? 'Urutan domain diacak' : 'Urutan domain berurutan'}
                       </button>
                     </div>
@@ -469,30 +469,30 @@ const TeacherUjianPage: FC = () => {
                   {examSource === 'manual' && (
                     <div>
                       <div className="mb-2 flex items-center justify-between">
-                        <label className="text-xs font-semibold text-gray-700">
+                        <label className="text-xs font-semibold text-[#334155]">
                           Pilih Soal dari Bank Soal
                           {manualSelectedIds.length > 0 && (
-                            <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">{manualSelectedIds.length} soal dipilih</span>
+                            <span className="ml-2 rounded bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-700">{manualSelectedIds.length} soal dipilih</span>
                           )}
                         </label>
                         {manualSelectedIds.length > 0 && (
-                          <button type="button" onClick={() => setManualSelectedIds([])} className="text-[10px] text-gray-400 hover:text-rose-500">Bersihkan</button>
+                          <button type="button" onClick={() => setManualSelectedIds([])} className="text-xs text-[#94A3B8] hover:text-rose-500">Bersihkan</button>
                         )}
                       </div>
 
                       {/* Filters */}
                       <div className="mb-2 flex gap-2">
                         <div className="relative flex-1">
-                          <Filter size={11} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                          <Filter size={11} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
                           <select value={manualFilterTP} onChange={e => setManualFilterTP(e.target.value)}
-                            className="w-full appearance-none rounded-lg border border-gray-200 py-2 pl-7 pr-2 text-xs outline-none focus:border-blue-400">
+                            className="w-full appearance-none rounded-lg border border-[#E5E0D8] py-2 pl-7 pr-2 text-xs outline-none focus:border-blue-400">
                             <option value="">Semua TP</option>
                             {tps.map(tp => <option key={tp.id} value={tp.id}>{tp.code} – {tp.name}</option>)}
                           </select>
                         </div>
                         <div className="relative flex-1">
                           <select value={manualFilterTier} onChange={e => setManualFilterTier(e.target.value)}
-                            className="w-full appearance-none rounded-lg border border-gray-200 py-2 pl-3 pr-2 text-xs outline-none focus:border-blue-400">
+                            className="w-full appearance-none rounded-lg border border-[#E5E0D8] py-2 pl-3 pr-2 text-xs outline-none focus:border-blue-400">
                             <option value="">Semua Tier</option>
                             {Object.entries(TIER_PATH_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                           </select>
@@ -502,7 +502,7 @@ const TeacherUjianPage: FC = () => {
                       {qLoading ? (
                         <div className="flex justify-center py-6"><div className="h-6 w-6 animate-spin rounded-full border-4 border-blue-400 border-t-transparent" /></div>
                       ) : filteredManualQs.length === 0 ? (
-                        <div className="rounded-xl bg-gray-50 py-6 text-center text-xs text-gray-400">
+                        <div className="rounded-xl bg-[#F7F5F2] py-6 text-center text-xs text-[#94A3B8]">
                           {allQuestions.length === 0 ? 'Bank soal masih kosong.' : 'Tidak ada soal untuk filter ini.'}
                         </div>
                       ) : (
@@ -512,19 +512,19 @@ const TeacherUjianPage: FC = () => {
                             const tp = tps.find(t => t.id === q.domainId);
                             return (
                               <button key={q.id} type="button" onClick={() => toggleManualQ(q.id)}
-                                className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-all ${sel ? 'border-blue-300 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                                className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-all ${sel ? 'border-blue-300 bg-blue-50' : 'border-[#E5E0D8] hover:bg-[#F7F5F2]'}`}>
                                 <div className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 transition-colors ${sel ? 'border-blue-500 bg-blue-500' : 'border-gray-300'}`}>
                                   {sel && <Check size={9} className="text-white" />}
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <div className="mb-1 flex flex-wrap items-center gap-1">
-                                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary">{tp?.code ?? q.domainId}</span>
-                                    <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-semibold text-gray-600">{TIER_PATH_LABELS[q.tierPath] ?? q.tierPath}</span>
+                                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-xs font-bold text-primary">{tp?.code ?? q.domainId}</span>
+                                    <span className="rounded bg-[#F1EDE6] px-1.5 py-0.5 text-xs font-semibold text-[#475569]">{TIER_PATH_LABELS[q.tierPath] ?? q.tierPath}</span>
                                     {(q.version ?? 1) > 1 && (
-                                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">v{q.version}</span>
+                                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-700">v{q.version}</span>
                                     )}
                                   </div>
-                                  <div className="line-clamp-2 text-xs text-gray-700"><QuestionRenderer content={q.stem} /></div>
+                                  <div className="line-clamp-2 text-xs text-[#334155]"><QuestionRenderer content={q.stem} /></div>
                                 </div>
                               </button>
                             );
@@ -534,7 +534,7 @@ const TeacherUjianPage: FC = () => {
 
                       {manualSelectedIds.length > 0 && (
                         <button type="button" onClick={() => setForm(f => ({ ...f, shuffleQuestions: !f.shuffleQuestions }))}
-                          className={`mt-2 flex w-full items-center gap-2 rounded-xl border py-2 px-3 text-xs font-semibold transition-colors ${form.shuffleQuestions ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}>
+                          className={`mt-2 flex w-full items-center gap-2 rounded-xl border py-2 px-3 text-xs font-semibold transition-colors ${form.shuffleQuestions ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-[#E5E0D8] text-[#64748B] hover:border-gray-300'}`}>
                           <Shuffle size={13} /> {form.shuffleQuestions ? 'Urutan soal diacak' : 'Urutan soal berurutan'}
                         </button>
                       )}
@@ -545,38 +545,38 @@ const TeacherUjianPage: FC = () => {
                   {examSource === 'custom' && (
                     <div>
                       <div className="mb-2 flex items-center justify-between">
-                        <label className="text-xs font-semibold text-gray-700">{customQuestions.length} Soal</label>
+                        <label className="text-xs font-semibold text-[#334155]">{customQuestions.length} Soal</label>
                         <button type="button" onClick={addCQ} className="flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary">
                           <PlusCircle size={13} /> Tambah Soal
                         </button>
                       </div>
                       <div className="max-h-72 overflow-y-auto space-y-3 pr-1">
                         {customQuestions.map((cq, idx) => (
-                          <div key={cq.id} className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                          <div key={cq.id} className="rounded-xl border border-[#E5E0D8] bg-[#F7F5F2] p-4">
                             <div className="mb-3 flex items-center justify-between">
                               <span className="text-xs font-bold text-primary">Soal {idx + 1}</span>
                               {customQuestions.length > 1 && (
-                                <button type="button" onClick={() => removeCQ(idx)} className="rounded p-1 text-gray-400 hover:text-rose-500"><Trash2 size={12} /></button>
+                                <button type="button" onClick={() => removeCQ(idx)} className="rounded p-1 text-[#94A3B8] hover:text-rose-500"><Trash2 size={12} /></button>
                               )}
                             </div>
                             <textarea value={cq.stem} onChange={e => updateCQ(idx, { stem: e.target.value })}
                               placeholder="Tulis pertanyaan di sini..." rows={2}
-                              className="mb-3 w-full resize-none rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-primary" />
+                              className="mb-3 w-full resize-none rounded-lg border border-[#E5E0D8] bg-white px-3 py-2 text-sm outline-none focus:border-primary" />
                             <div className="mb-3 grid grid-cols-2 gap-2">
                               {(['A', 'B', 'C', 'D'] as const).map(key => (
                                 <div key={key} className="flex items-center gap-1.5">
-                                  <span className="w-4 text-xs font-bold text-gray-500">{key}.</span>
+                                  <span className="w-4 text-xs font-bold text-[#64748B]">{key}.</span>
                                   <input value={cq.options[key]} onChange={e => updateCQOption(idx, key, e.target.value)}
                                     placeholder={`Opsi ${key}`}
-                                    className="flex-1 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-primary" />
+                                    className="flex-1 rounded-lg border border-[#E5E0D8] bg-white px-2 py-1.5 text-xs outline-none focus:border-primary" />
                                 </div>
                               ))}
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className="text-xs text-gray-600">Jawaban benar:</span>
+                              <span className="text-xs text-[#475569]">Jawaban benar:</span>
                               {(['A', 'B', 'C', 'D'] as const).map(key => (
                                 <button key={key} type="button" onClick={() => updateCQ(idx, { correctAnswer: key })}
-                                  className={`h-7 w-7 rounded-full text-xs font-bold transition-colors ${cq.correctAnswer === key ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}`}>
+                                  className={`h-7 w-7 rounded-full text-xs font-bold transition-colors ${cq.correctAnswer === key ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-[#475569] hover:bg-gray-300'}`}>
                                   {key}
                                 </button>
                               ))}
@@ -589,25 +589,25 @@ const TeacherUjianPage: FC = () => {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Dibuka pada</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Dibuka pada</label>
                       <input type="datetime-local" value={form.opensAt} onChange={e => setForm(f => ({ ...f, opensAt: e.target.value }))}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary/60" />
-                      <p className="mt-1 text-[10px] text-gray-400">Kosong = langsung dibuka</p>
+                        className="w-full rounded-xl border border-[#E5E0D8] px-3 py-2.5 text-sm outline-none focus:border-primary/60" />
+                      <p className="mt-1 text-xs text-[#94A3B8]">Kosong = langsung dibuka</p>
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Ditutup pada</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Ditutup pada</label>
                       <input type="datetime-local" value={form.closesAt} onChange={e => setForm(f => ({ ...f, closesAt: e.target.value }))}
                         className={`w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-primary/60 ${windowInvalid ? "border-rose-300" : "border-gray-200"}`} />
-                      <p className={`mt-1 text-[10px] ${windowInvalid ? "text-rose-500" : "text-gray-400"}`}>{windowInvalid ? "Harus setelah waktu dibuka dan setelah sekarang" : "Kosong = tanpa batas waktu"}</p>
+                      <p className={`mt-1 text-xs ${windowInvalid ? "text-rose-500" : "text-gray-400"}`}>{windowInvalid ? "Harus setelah waktu dibuka dan setelah sekarang" : "Kosong = tanpa batas waktu"}</p>
                     </div>
                   </div>
 
                   {/* ── Duration + Max attempts ── */}
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Durasi (menit)</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Durasi (menit)</label>
                       <div className="relative">
-                        <Clock size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <Clock size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
                         <input
                           type="number" min={10} max={180}
                           value={form.durationMinutes || ''}
@@ -616,13 +616,13 @@ const TeacherUjianPage: FC = () => {
                             setForm(f => ({ ...f, durationMinutes: isNaN(n) ? 0 : n }));
                           }}
                           onBlur={() => setForm(f => ({ ...f, durationMinutes: Math.min(180, Math.max(10, f.durationMinutes || 50)) }))}
-                          className="w-full rounded-xl border border-gray-200 py-2.5 pl-8 pr-4 text-sm outline-none focus:border-primary/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                          className="w-full rounded-xl border border-[#E5E0D8] py-2.5 pl-8 pr-4 text-sm outline-none focus:border-primary/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                         />
                       </div>
-                      <p className="mt-1 text-[10px] text-gray-400">10–180 menit</p>
+                      <p className="mt-1 text-xs text-[#94A3B8]">10–180 menit</p>
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Maks Percobaan Siswa</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Maks Percobaan Siswa</label>
                       <div className="space-y-1.5">
                         {[
                           { v: 1, label: '1× — sekali saja' },
@@ -631,7 +631,7 @@ const TeacherUjianPage: FC = () => {
                           { v: 0, label: '∞ tak terbatas' },
                         ].map(opt => (
                           <button key={opt.v} type="button" onClick={() => setForm(f => ({ ...f, maxAttempts: opt.v }))}
-                            className={`flex w-full items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-colors ${form.maxAttempts === opt.v ? 'border-primary/60 bg-primary/5 font-semibold text-primary' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+                            className={`flex w-full items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-colors ${form.maxAttempts === opt.v ? 'border-primary/60 bg-primary/5 font-semibold text-primary' : 'border-[#E5E0D8] text-[#475569] hover:bg-[#F7F5F2]'}`}>
                             <div className={`h-3 w-3 shrink-0 rounded-full border-2 transition-colors ${form.maxAttempts === opt.v ? 'border-primary/60 bg-primary' : 'border-gray-300'}`} />
                             {opt.label}
                           </button>
@@ -642,14 +642,14 @@ const TeacherUjianPage: FC = () => {
 
                 </div>
 
-                <div className="flex gap-3 border-t border-gray-100 px-6 py-4">
+                <div className="flex gap-3 border-t border-[#F1EDE6] px-6 py-4">
                   <button onClick={() => { setShowCreate(false); resetForm(); }}
-                    className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200">
+                    className="flex-1 rounded-xl bg-[#F1EDE6] py-2.5 text-sm font-semibold text-[#334155] hover:bg-gray-200">
                     Batal
                   </button>
                   <button onClick={handleCreate} disabled={saving || !canCreate}
                     className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-semibold text-white disabled:opacity-40 hover:bg-primary/90">
-                    {saving ? 'Membuat...' : 'Buat Ujian'}
+                    {saving ? 'Membuat...' : 'Buat ujian'}
                   </button>
                 </div>
               </motion.div>
@@ -660,31 +660,31 @@ const TeacherUjianPage: FC = () => {
         {/* ══ EDIT MODAL ════════════════════════════════════════════════ */}
         <AnimatePresence>
           {editItem && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            <motion.div exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
               <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}
                 className="w-full max-w-lg rounded-2xl bg-white shadow-xl">
-                <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-                  <h2 className="font-display text-lg font-bold">Edit Ujian</h2>
-                  <button onClick={() => setEditItem(null)} className="rounded-lg p-1.5 hover:bg-gray-100"><X size={18} /></button>
+                <div className="flex items-center justify-between border-b border-[#F1EDE6] px-6 py-4">
+                  <h2 className="font-display text-lg font-bold">Ubah ujian</h2>
+                  <button onClick={() => setEditItem(null)} className="rounded-lg p-1.5 hover:bg-[#F1EDE6]"><X size={18} /></button>
                 </div>
                 <div className="space-y-4 px-6 py-5">
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Judul</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Judul</label>
                     <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary/60" />
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-primary/60" />
                   </div>
                   {editItem.examType === 'tp' && (
                     <div>
-                      <label className="mb-2 block text-xs font-semibold text-gray-700">Kompetensi (TP)</label>
+                      <label className="mb-2 block text-xs font-semibold text-[#334155]">Kompetensi (TP)</label>
                       <div className="max-h-48 overflow-y-auto space-y-2">
                         {tps.map(tp => (
                           <button key={tp.id} type="button" onClick={() => toggleDomain(tp.id)}
-                            className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left ${form.domainIds.includes(tp.id) ? 'border-primary/30 bg-primary/5' : 'border-gray-200 hover:bg-gray-50'}`}>
+                            className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left ${form.domainIds.includes(tp.id) ? 'border-primary/30 bg-primary/5' : 'border-[#E5E0D8] hover:bg-[#F7F5F2]'}`}>
                             <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${form.domainIds.includes(tp.id) ? 'border-primary/60 bg-primary' : 'border-gray-300'}`}>
                               {form.domainIds.includes(tp.id) && <Check size={11} className="text-white" />}
                             </div>
-                            <span className="text-sm text-gray-700"><span className="font-bold text-primary">{tp.code}</span> {tp.name}</span>
+                            <span className="text-sm text-[#334155]"><span className="font-bold text-primary">{tp.code}</span> {tp.name}</span>
                           </button>
                         ))}
                       </div>
@@ -692,32 +692,32 @@ const TeacherUjianPage: FC = () => {
                   )}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Dibuka pada</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Dibuka pada</label>
                       <input type="datetime-local" value={form.opensAt} onChange={e => setForm(f => ({ ...f, opensAt: e.target.value }))}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary/60" />
-                      <p className="mt-1 text-[10px] text-gray-400">Kosong = langsung dibuka</p>
+                        className="w-full rounded-xl border border-[#E5E0D8] px-3 py-2.5 text-sm outline-none focus:border-primary/60" />
+                      <p className="mt-1 text-xs text-[#94A3B8]">Kosong = langsung dibuka</p>
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Ditutup pada</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Ditutup pada</label>
                       <input type="datetime-local" value={form.closesAt} onChange={e => setForm(f => ({ ...f, closesAt: e.target.value }))}
                         className={`w-full rounded-xl border px-3 py-2.5 text-sm outline-none focus:border-primary/60 ${windowInvalid ? "border-rose-300" : "border-gray-200"}`} />
-                      <p className={`mt-1 text-[10px] ${windowInvalid ? "text-rose-500" : "text-gray-400"}`}>{windowInvalid ? "Harus setelah waktu dibuka dan setelah sekarang" : "Kosong = tanpa batas waktu"}</p>
+                      <p className={`mt-1 text-xs ${windowInvalid ? "text-rose-500" : "text-gray-400"}`}>{windowInvalid ? "Harus setelah waktu dibuka dan setelah sekarang" : "Kosong = tanpa batas waktu"}</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Durasi (menit)</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Durasi (menit)</label>
                       <input type="number" min={10} max={180}
                         value={form.durationMinutes || ''}
                         onChange={e => { const n = parseInt(e.target.value); setForm(f => ({ ...f, durationMinutes: isNaN(n) ? 0 : n })); }}
                         onBlur={() => setForm(f => ({ ...f, durationMinutes: Math.min(180, Math.max(10, f.durationMinutes || 50)) }))}
-                        className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-primary/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+                        className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-primary/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Maks Percobaan</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Maks Percobaan</label>
                       <select value={form.maxAttempts} onChange={e => setForm(f => ({ ...f, maxAttempts: parseInt(e.target.value) }))}
-                        className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-primary/60">
+                        className="w-full rounded-xl border border-[#E5E0D8] px-3 py-2.5 text-sm outline-none focus:border-primary/60">
                         <option value={1}>1× (sekali saja)</option>
                         <option value={2}>2× percobaan</option>
                         <option value={3}>3× percobaan</option>
@@ -726,8 +726,8 @@ const TeacherUjianPage: FC = () => {
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-3 border-t border-gray-100 px-6 py-4">
-                  <button onClick={() => setEditItem(null)} className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-semibold">Batal</button>
+                <div className="flex gap-3 border-t border-[#F1EDE6] px-6 py-4">
+                  <button onClick={() => setEditItem(null)} className="flex-1 rounded-xl bg-[#F1EDE6] py-2.5 text-sm font-semibold">Batal</button>
                   <button onClick={handleEdit} disabled={saving}
                     className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-semibold text-white disabled:opacity-50 hover:bg-primary/90">
                     {saving ? 'Menyimpan...' : 'Simpan'}
@@ -741,15 +741,15 @@ const TeacherUjianPage: FC = () => {
         {/* Delete Confirm */}
         <AnimatePresence>
           {deleteConfirm && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            <motion.div exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
               <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}
                 className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-                <h3 className="mb-2 font-bold text-gray-900">Hapus Ujian?</h3>
-                <p className="mb-6 text-sm text-gray-500">Jadwal akan dihapus permanen. Ujian yang sudah dikerjakan siswa tidak bisa dihapus.</p>
+                <h3 className="mb-2 font-bold text-[#0F172A]">Hapus Ujian?</h3>
+                <p className="mb-6 text-sm text-[#64748B]">Jadwal akan dihapus permanen. Ujian yang sudah dikerjakan siswa tidak bisa dihapus.</p>
                 {deleteError && <p className="mb-4 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{deleteError}</p>}
                 <div className="flex gap-3">
-                  <button onClick={() => { setDeleteConfirm(null); setDeleteError(''); }} className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-semibold">Batal</button>
+                  <button onClick={() => { setDeleteConfirm(null); setDeleteError(''); }} className="flex-1 rounded-xl bg-[#F1EDE6] py-2.5 text-sm font-semibold">Batal</button>
                   <button onClick={() => handleDelete(deleteConfirm)} className="flex-1 rounded-xl bg-rose-600 py-2.5 text-sm font-semibold text-white">Hapus</button>
                 </div>
               </motion.div>

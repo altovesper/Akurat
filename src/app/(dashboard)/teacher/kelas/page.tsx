@@ -2,10 +2,10 @@
 
 import { FC, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Users, BookOpen, Copy, Check, Pencil, Trash2, X, ArrowRight } from 'lucide-react';
+import { Plus, Users, BookOpen, Copy, Check, Pencil, Trash2, X, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { PageHeader, headerPrimaryButton, headerSecondaryButton } from '@/components/teacher/PageHeader';
+import { PageHeader, headerPrimaryButton } from '@/components/teacher/PageHeader';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 import { useAuthSWR } from '@/hooks/useAuthSWR';
 
@@ -96,10 +96,10 @@ const TeacherKelasPage: FC = () => {
 
   return (
     <RoleGuard allowedRoles={['teacher', 'admin']}>
-      <div className="mx-auto max-w-5xl py-8">
+      <div className="mx-auto max-w-5xl pb-24 pt-2 sm:pt-6">
         <PageHeader
-          title="Kelas saya"
-          subtitle="Kelola kelas dan kode bergabung siswa"
+          title="Kelas"
+          subtitle="Buat kelas dan bagikan kodenya supaya siswa bisa bergabung."
           actions={
             <button onClick={() => { setShowCreate(true); setForm({ name: '', subject: '' }); }} className={headerPrimaryButton}>
               <Plus size={16} /> Buat kelas
@@ -107,77 +107,68 @@ const TeacherKelasPage: FC = () => {
           }
         />
 
-        {/* Classes Grid */}
         {classes.length === 0 ? (
-          <div className="rounded-3xl bg-white p-16 text-center shadow-sm">
-            <Users size={48} className="mx-auto mb-4 text-gray-300" />
-            <p className="font-semibold text-gray-500">Belum ada kelas</p>
-            <p className="mt-1 text-sm text-gray-400">Buat kelas pertama untuk mulai mengundang siswa</p>
+          <div className="rounded-3xl bg-white p-10 text-center ring-1 ring-[#ECE7DF]">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EDF1FE] text-[#4F6EF7]"><Users size={24} /></span>
+            <p className="mt-4 font-display text-lg font-extrabold text-[#0F172A]">Belum ada kelas</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-[#64748B]">Buat kelas, lalu bagikan kode bergabungnya ke siswa. Mereka bisa masuk sendiri dari akun masing-masing.</p>
+            <button onClick={() => { setShowCreate(true); setForm({ name: '', subject: '' }); }} className={`${headerPrimaryButton} mt-5`}>
+              <Plus size={16} /> Buat kelas pertama
+            </button>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {classes.map((cls) => (
-              <motion.div
-                key={cls.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-2xl bg-white p-5 shadow-sm"
-              >
-                <div className="mb-4 flex items-start justify-between">
-                  <div>
-                    <h3 className="font-bold text-gray-900">{cls.name}</h3>
-                    <p className="text-sm text-gray-500">{cls.subject}</p>
+              <div key={cls.id} className="flex flex-col rounded-3xl bg-white p-5 ring-1 ring-[#ECE7DF]">
+                <div className="mb-4 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate font-display text-lg font-extrabold text-[#0F172A]">{cls.name}</h3>
+                    <p className="truncate text-sm text-[#64748B]">{cls.subject}</p>
                   </div>
-                  <div className="flex gap-1.5">
+                  <div className="flex shrink-0 gap-1">
                     <button
                       onClick={() => { setEditItem(cls); setForm({ name: cls.name, subject: cls.subject }); }}
-                      className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                      aria-label={`Ubah kelas ${cls.name}`} title="Ubah kelas"
+                      className="rounded-xl p-2 text-[#64748B] transition hover:bg-[#F7F5F2] hover:text-[#0F172A]"
                     >
-                      <Pencil size={14} />
+                      <Pencil size={15} />
                     </button>
                     <button
                       onClick={() => setDeleteConfirm(cls.id)}
-                      className="rounded-lg p-1.5 text-gray-400 hover:bg-rose-50 hover:text-rose-500"
+                      aria-label={`Hapus kelas ${cls.name}`} title="Hapus kelas"
+                      className="rounded-xl p-2 text-[#64748B] transition hover:bg-rose-50 hover:text-rose-600"
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={15} />
                     </button>
                   </div>
                 </div>
 
-                {/* Join Code */}
-                <div className="mb-4 flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600">Kode Bergabung</p>
-                    <p className="font-mono text-xl font-black tracking-widest text-emerald-700">{cls.joinCode}</p>
+                <div className="mb-4 rounded-2xl bg-[#ECFBF2] p-3.5">
+                  <p className="text-xs font-semibold text-[#00873A]">Kode bergabung untuk siswa</p>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <p className="font-display text-xl font-black tracking-wider text-[#0F172A]">{cls.joinCode}</p>
+                    <button
+                      onClick={() => copyCode(cls.joinCode)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-sm font-semibold text-[#00873A] transition hover:bg-white/70"
+                    >
+                      {copiedCode === cls.joinCode ? <Check size={14} /> : <Copy size={14} />}
+                      {copiedCode === cls.joinCode ? 'Tersalin' : 'Salin'}
+                    </button>
                   </div>
-                  <button
-                    onClick={() => copyCode(cls.joinCode)}
-                    className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary/90"
-                  >
-                    {copiedCode === cls.joinCode ? <Check size={12} /> : <Copy size={12} />}
-                    {copiedCode === cls.joinCode ? 'Disalin!' : 'Salin'}
-                  </button>
                 </div>
 
-                {/* Stats */}
-                <div className="mb-4 flex gap-4 text-sm">
-                  <div className="flex items-center gap-1.5 text-gray-500">
-                    <Users size={14} />
-                    <span>{cls.studentCount} siswa</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-gray-500">
-                    <BookOpen size={14} />
-                    <span>{cls.examCount} ujian</span>
-                  </div>
+                <div className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#475569]">
+                  <span className="inline-flex items-center gap-1.5"><Users size={15} className="text-[#4F6EF7]" /> {cls.studentCount} siswa</span>
+                  <span className="inline-flex items-center gap-1.5"><BookOpen size={15} className="text-[#D97706]" /> {cls.examCount} ujian</span>
                 </div>
 
                 <Link
                   href={`/teacher/kelas/${cls.id}`}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-gray-100 py-2.5 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-200"
+                  className="mt-auto flex items-center justify-center gap-1.5 rounded-xl bg-[#4F6EF7] py-2.5 text-sm font-bold text-white transition hover:bg-[#3D5BE0]"
                 >
-                  Detail Kelas <ArrowRight size={13} />
+                  Buka kelas <ChevronRight size={15} />
                 </Link>
-              </motion.div>
+              </div>
             ))}
           </div>
         )}
@@ -186,8 +177,6 @@ const TeacherKelasPage: FC = () => {
         <AnimatePresence>
           {(showCreate || editItem) && (
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
             >
@@ -198,35 +187,35 @@ const TeacherKelasPage: FC = () => {
                 className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
               >
                 <div className="mb-5 flex items-center justify-between">
-                  <h2 className="font-display text-lg font-bold">{editItem ? 'Edit Kelas' : 'Buat Kelas Baru'}</h2>
-                  <button onClick={() => { setShowCreate(false); setEditItem(null); }} className="rounded-lg p-1.5 hover:bg-gray-100">
+                  <h2 className="font-display text-lg font-bold">{editItem ? 'Ubah kelas' : 'Buat kelas baru'}</h2>
+                  <button onClick={() => { setShowCreate(false); setEditItem(null); }} className="rounded-lg p-1.5 hover:bg-[#F1EDE6]">
                     <X size={18} />
                   </button>
                 </div>
                 <div className="space-y-4">
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Nama Kelas</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Nama Kelas</label>
                     <input
                       value={form.name}
                       onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                       placeholder="contoh: XII IPA 1"
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Mata Pelajaran</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Mata Pelajaran</label>
                     <input
                       value={form.subject}
                       onChange={e => setForm(f => ({ ...f, subject: e.target.value }))}
                       placeholder="contoh: Kimia"
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
                     />
                   </div>
                 </div>
                 <div className="mt-6 flex gap-3">
                   <button
                     onClick={() => { setShowCreate(false); setEditItem(null); }}
-                    className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-200"
+                    className="flex-1 rounded-xl bg-[#F1EDE6] py-2.5 text-sm font-semibold text-[#334155] hover:bg-gray-200"
                   >
                     Batal
                   </button>
@@ -247,8 +236,6 @@ const TeacherKelasPage: FC = () => {
         <AnimatePresence>
           {deleteConfirm && (
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
             >
@@ -258,10 +245,10 @@ const TeacherKelasPage: FC = () => {
                 exit={{ scale: 0.95 }}
                 className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
               >
-                <h3 className="mb-2 font-bold text-gray-900">Hapus Kelas?</h3>
-                <p className="mb-6 text-sm text-gray-500">Kelas akan dihapus permanen. Data ujian dan siswa tidak ikut terhapus.</p>
+                <h3 className="mb-2 font-bold text-[#0F172A]">Hapus Kelas?</h3>
+                <p className="mb-6 text-sm text-[#64748B]">Kelas akan dihapus permanen. Data ujian dan siswa tidak ikut terhapus.</p>
                 <div className="flex gap-3">
-                  <button onClick={() => setDeleteConfirm(null)} className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-semibold">Batal</button>
+                  <button onClick={() => setDeleteConfirm(null)} className="flex-1 rounded-xl bg-[#F1EDE6] py-2.5 text-sm font-semibold">Batal</button>
                   <button onClick={() => handleDelete(deleteConfirm)} className="flex-1 rounded-xl bg-rose-600 py-2.5 text-sm font-semibold text-white">Hapus</button>
                 </div>
               </motion.div>

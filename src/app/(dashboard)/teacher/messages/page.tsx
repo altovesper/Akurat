@@ -48,12 +48,11 @@ const formatDateLabel = (ts: unknown): string => {
 const getInitial = (name: string) => name.trim().charAt(0).toUpperCase();
 
 const AVATAR_COLORS = [
-  'from-primary to-blue-500',
-  'from-blue-600 to-indigo-600',
-  'from-sky-500 to-blue-600',
-  'from-emerald-500 to-teal-500',
-  'from-blue-500 to-cyan-500',
-  'from-indigo-500 to-blue-500',
+  'bg-[#EDF1FE] text-[#4F6EF7]',
+  'bg-[#E8F7FE] text-[#0369A1]',
+  'bg-[#ECFBF2] text-[#00873A]',
+  'bg-[#FFF7E6] text-[#B45309]',
+  'bg-[#FFEDD5] text-[#C2410C]',
 ];
 
 const BUBBLE_COLORS = [
@@ -61,7 +60,7 @@ const BUBBLE_COLORS = [
   'bg-blue-600',
   'bg-sky-600',
   'bg-emerald-600',
-  'bg-indigo-600',
+  'bg-blue-600',
 ];
 
 const hashUid = (uid: string) => uid.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
@@ -71,9 +70,9 @@ const bubbleColor = (uid: string) => BUBBLE_COLORS[hashUid(uid) % BUBBLE_COLORS.
 
 // ── Avatar ─────────────────────────────────────────────────────────
 const Avatar: FC<{ name: string; uid: string; size?: 'sm' | 'md' | 'lg' }> = ({ name, uid, size = 'md' }) => {
-  const sz = size === 'sm' ? 'h-7 w-7 text-[10px]' : size === 'lg' ? 'h-11 w-11 text-sm' : 'h-9 w-9 text-xs';
+  const sz = size === 'sm' ? 'h-7 w-7 text-xs' : size === 'lg' ? 'h-11 w-11 text-sm' : 'h-9 w-9 text-xs';
   return (
-    <div className={`${sz} shrink-0 flex items-center justify-center rounded-full bg-gradient-to-br ${avatarColor(uid)} font-bold text-white select-none`}>
+    <div className={`${sz} shrink-0 flex items-center justify-center rounded-full ${avatarColor(uid)} font-bold select-none`}>
       {getInitial(name)}
     </div>
   );
@@ -183,21 +182,21 @@ const TeacherMessages: FC = () => {
 
   return (
     <RoleGuard allowedRoles={['teacher', 'admin']}>
-      <div className="mx-auto flex h-[calc(100vh-80px)] max-w-5xl gap-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 my-4">
+      <div className="mx-auto flex h-[calc(100vh-80px)] max-w-5xl gap-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-[#E5E0D8] my-4">
 
         {/* ── Sidebar ── */}
-        <div className="flex w-72 shrink-0 flex-col border-r border-gray-100">
+        <div className="flex w-72 shrink-0 flex-col border-r border-[#F1EDE6]">
           {/* Sidebar header */}
           <div className="px-4 pt-5 pb-3">
-            <h2 className="mb-4 text-base font-bold text-gray-900">Pesan</h2>
+            <h2 className="mb-4 text-base font-bold text-[#0F172A]">Pesan</h2>
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
               <input
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Cari siswa..."
-                className="w-full rounded-xl bg-gray-100 py-2.5 pl-9 pr-3 text-sm text-gray-700 outline-none transition-colors focus:bg-gray-50 focus:ring-2 focus:ring-primary/20 placeholder:text-gray-400"
+                className="w-full rounded-xl bg-[#F1EDE6] py-2.5 pl-9 pr-3 text-sm text-[#334155] outline-none transition-colors focus:bg-[#F7F5F2] focus:ring-2 focus:ring-primary/20 placeholder:text-[#94A3B8]"
               />
             </div>
           </div>
@@ -205,7 +204,7 @@ const TeacherMessages: FC = () => {
           {/* Contact list */}
           <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-0.5">
             {filteredContacts.length === 0 && (
-              <p className="px-3 py-6 text-center text-xs text-gray-400">Tidak ada siswa ditemukan</p>
+              <p className="px-3 py-6 text-center text-xs text-[#94A3B8]">Tidak ada siswa ditemukan</p>
             )}
             {filteredContacts.map(contact => (
               <button
@@ -214,15 +213,15 @@ const TeacherMessages: FC = () => {
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all ${
                   selectedUid === contact.uid
                     ? 'bg-primary/5'
-                    : 'hover:bg-gray-50'
+                    : 'hover:bg-[#F7F5F2]'
                 }`}
               >
                 <Avatar name={contact.displayName} uid={contact.uid} />
                 <div className="min-w-0 flex-1">
-                  <p className={`truncate text-sm font-medium ${selectedUid === contact.uid ? 'text-primary' : 'text-gray-800'}`}>
+                  <p className={`truncate text-sm font-medium ${selectedUid === contact.uid ? 'text-primary' : 'text-[#0F172A]'}`}>
                     {contact.displayName}
                   </p>
-                  <p className="text-[11px] text-gray-400">Siswa</p>
+                  <p className="text-xs text-[#94A3B8]">Siswa</p>
                 </div>
               </button>
             ))}
@@ -235,35 +234,31 @@ const TeacherMessages: FC = () => {
             {!selectedUid ? (
               <motion.div
                 key="empty"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="flex flex-1 flex-col items-center justify-center gap-4 text-gray-400"
+                className="flex flex-1 flex-col items-center justify-center gap-4 text-[#94A3B8]"
               >
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F1EDE6]">
                   <MessageCircle size={28} strokeWidth={1.5} />
                 </div>
                 <div className="text-center">
-                  <p className="text-sm font-medium text-gray-600">Pilih percakapan</p>
-                  <p className="mt-1 text-xs text-gray-400">Pilih siswa di sebelah kiri untuk mulai chat</p>
+                  <p className="text-sm font-medium text-[#475569]">Pilih percakapan</p>
+                  <p className="mt-1 text-xs text-[#94A3B8]">Pilih siswa di sebelah kiri untuk mulai chat</p>
                 </div>
               </motion.div>
             ) : (
               <motion.div
                 key={selectedUid}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 className="flex flex-1 flex-col min-h-0"
               >
                 {/* Chat header */}
-                <div className="flex items-center gap-3 border-b border-gray-100 px-5 py-3.5">
+                <div className="flex items-center gap-3 border-b border-[#F1EDE6] px-5 py-3.5">
                   {selectedContact && (
                     <>
                       <Avatar name={selectedContact.displayName} uid={selectedContact.uid} size="md" />
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">{selectedContact.displayName}</p>
-                        <p className="text-[11px] text-gray-400">Siswa</p>
+                        <p className="text-sm font-semibold text-[#0F172A]">{selectedContact.displayName}</p>
+                        <p className="text-xs text-[#94A3B8]">Siswa</p>
                       </div>
                     </>
                   )}
@@ -273,7 +268,7 @@ const TeacherMessages: FC = () => {
                 <div className="flex-1 overflow-y-auto px-5 py-4 space-y-1" style={{ background: '#f9f9fc' }}>
                   {messages.length === 0 && (
                     <div className="flex h-full items-center justify-center">
-                      <p className="text-xs text-gray-400">Belum ada pesan. Mulai percakapan!</p>
+                      <p className="text-xs text-[#94A3B8]">Belum ada pesan. Mulai percakapan!</p>
                     </div>
                   )}
 
@@ -281,11 +276,11 @@ const TeacherMessages: FC = () => {
                     <div key={group.date}>
                       {/* Date separator */}
                       <div className="flex items-center gap-3 my-4">
-                        <div className="flex-1 border-t border-gray-200" />
-                        <span className="shrink-0 rounded-full bg-white px-3 py-1 text-[10px] font-medium text-gray-400 shadow-sm border border-gray-100">
+                        <div className="flex-1 border-t border-[#E5E0D8]" />
+                        <span className="shrink-0 rounded bg-white px-3 py-1 text-xs font-medium text-[#94A3B8] shadow-sm border border-[#ECE7DF]">
                           {group.date}
                         </span>
-                        <div className="flex-1 border-t border-gray-200" />
+                        <div className="flex-1 border-t border-[#E5E0D8]" />
                       </div>
 
                       {/* Messages in group */}
@@ -305,9 +300,6 @@ const TeacherMessages: FC = () => {
                           return (
                             <motion.div
                               key={msg.id}
-                              initial={{ opacity: 0, y: 4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ duration: 0.15 }}
                               className={`flex items-end gap-2 ${isMine ? 'flex-row-reverse' : 'flex-row'} ${isFirstInChain && i > 0 ? 'mt-3' : ''}`}
                             >
                               {/* Avatar placeholder for alignment */}
@@ -328,7 +320,7 @@ const TeacherMessages: FC = () => {
                                 </div>
                                 {/* Timestamp — only on last in chain */}
                                 {isLastInChain && (
-                                  <span className={`text-[10px] text-gray-400 px-1 ${isMine ? 'text-right' : 'text-left'}`}>
+                                  <span className={`text-xs text-[#94A3B8] px-1 ${isMine ? 'text-right' : 'text-left'}`}>
                                     {formatTime(msg.createdAt)}
                                   </span>
                                 )}
@@ -343,7 +335,7 @@ const TeacherMessages: FC = () => {
                 </div>
 
                 {/* Input bar */}
-                <div className="border-t border-gray-100 bg-white px-4 py-3">
+                <div className="border-t border-[#F1EDE6] bg-white px-4 py-3">
                   <div className="flex items-center gap-2">
                     <input
                       ref={inputRef}
@@ -352,7 +344,7 @@ const TeacherMessages: FC = () => {
                       onChange={e => setNewMessage(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
                       placeholder="Tulis pesan..."
-                      className="flex-1 rounded-full bg-gray-100 px-5 py-3 text-sm text-gray-800 outline-none transition-colors focus:bg-gray-50 focus:ring-2 focus:ring-primary/20 placeholder:text-gray-400"
+                      className="flex-1 rounded-full bg-[#F1EDE6] px-5 py-3 text-sm text-[#0F172A] outline-none transition-colors focus:bg-[#F7F5F2] focus:ring-2 focus:ring-primary/20 placeholder:text-[#94A3B8]"
                     />
                     <button
                       onClick={handleSend}

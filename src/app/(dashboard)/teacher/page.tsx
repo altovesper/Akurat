@@ -3,15 +3,13 @@
 import { FC, useCallback, useEffect, useState } from 'react';
 import { useLivePoll } from '@/hooks/useLivePoll';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { collection, getDocs, query, where } from '@/lib/client-firestore';
 import { db } from '@/lib/firebase';
-import { ArrowRight, BookOpen, CalendarDays, ClipboardCheck, FileQuestion, GraduationCap, MessageCircle, Plus, TrendingUp, Users } from 'lucide-react';
+import { BookOpen, ChevronRight, ClipboardCheck, FileQuestion, GraduationCap, MessageCircle, Plus, TrendingUp, Users } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { RoleGuard } from '@/components/guards/RoleGuard';
 
 interface StudentRow { uid: string; displayName: string; totalLessons: number; lastLoginAt: string; }
-const cardMotion = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 } };
 
 const TeacherDashboard: FC = () => {
   const { profile } = useAuth();
@@ -58,96 +56,87 @@ const TeacherDashboard: FC = () => {
   const firstName = profile.displayName?.split(' ')[0] || 'Guru';
   const today = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
   const stats = [
-    { label: 'Total siswa', value: students.length, detail: 'Siswa terdaftar', icon: Users, tone: 'bg-primary/10 text-primary' },
-    { label: 'Materi belajar', value: materialCount, detail: 'Konten tersedia', icon: BookOpen, tone: 'bg-primary/10 text-primary' },
-    { label: 'Bank soal', value: questionCount, detail: 'Soal tersimpan', icon: FileQuestion, tone: 'bg-primary/10 text-primary' },
-    { label: 'Rata-rata materi', value: avgLessons, detail: 'Selesai per siswa', icon: TrendingUp, tone: 'bg-emerald-50 text-emerald-600' },
+    { label: 'Siswa terdaftar', value: students.length, icon: Users, tile: 'bg-[#EDF1FE]', iconColor: 'text-[#4F6EF7]' },
+    { label: 'Materi belajar', value: materialCount, icon: BookOpen, tile: 'bg-[#E8F7FE]', iconColor: 'text-[#0EA5E9]' },
+    { label: 'Soal tersimpan', value: questionCount, icon: FileQuestion, tile: 'bg-[#FFF7E6]', iconColor: 'text-[#D97706]' },
+    { label: 'Materi selesai per siswa', value: avgLessons, icon: TrendingUp, tile: 'bg-[#ECFBF2]', iconColor: 'text-[#00A344]' },
   ];
   const quickActions = [
-    { href: '/teacher/kelas', label: 'Kelola kelas', detail: 'Atur kelas dan anggota', icon: GraduationCap },
-    { href: '/teacher/materials', label: 'Tambah materi', detail: 'Publikasikan bahan belajar', icon: Plus },
-    { href: '/teacher/ujian', label: 'Kelola ujian', detail: 'Jadwal dan hasil ujian', icon: ClipboardCheck },
-    { href: '/teacher/messages', label: 'Buka pesan', detail: 'Komunikasi dengan siswa', icon: MessageCircle },
+    { href: '/teacher/kelas', label: 'Kelola kelas', detail: 'Atur kelas dan anggota', icon: GraduationCap, tile: 'bg-[#EDF1FE] text-[#4F6EF7]' },
+    { href: '/teacher/materials', label: 'Tambah materi', detail: 'Terbitkan bahan belajar', icon: Plus, tile: 'bg-[#ECFBF2] text-[#00A344]' },
+    { href: '/teacher/ujian', label: 'Kelola ujian', detail: 'Jadwal dan hasil ujian', icon: ClipboardCheck, tile: 'bg-[#FFF7E6] text-[#D97706]' },
+    { href: '/teacher/messages', label: 'Buka pesan', detail: 'Ngobrol dengan siswa', icon: MessageCircle, tile: 'bg-[#E8F7FE] text-[#0EA5E9]' },
   ];
 
   return (
     <RoleGuard allowedRoles={['teacher', 'admin']}>
-      <div className="mx-auto max-w-6xl py-4 sm:py-8">
-        <motion.header
-          {...cardMotion}
-          className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-blue-600 to-indigo-700 p-6 text-white shadow-lg shadow-blue-200/60 sm:p-8"
-        >
-          <div className="pointer-events-none absolute -right-10 -top-14 h-52 w-52 rounded-full bg-white/10" />
-          <div className="pointer-events-none absolute -bottom-20 right-24 h-44 w-44 rounded-full bg-white/10" />
-          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" /> Dashboard guru
-              </span>
-              <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Selamat datang, {firstName}</h1>
-              <p className="mt-2 text-sm leading-relaxed text-blue-100">Pantau pembelajaran siswa dan lanjutkan pekerjaan yang paling penting hari ini.</p>
-              <div className="mt-4 flex items-center gap-2 text-xs font-medium capitalize text-blue-100"><CalendarDays size={14} />{today}</div>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
-              <Link href="/teacher/ujian" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-primary shadow-sm transition-transform hover:scale-[1.03]"><ClipboardCheck size={16} /> Kelola ujian</Link>
-              <Link href="/teacher/materials" className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/25"><Plus size={16} /> Tambah materi</Link>
+      <div className="mx-auto max-w-6xl pb-24 pt-2 sm:pt-6">
+        <div className="mb-6">
+          <p className="text-sm capitalize text-[#64748B]">{today}</p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold text-[#0F172A] sm:text-[28px]">Halo, {firstName}</h1>
+        </div>
+
+        <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#4F6EF7] to-[#38BDF8] p-6 text-white sm:p-7">
+          <img src="/icons/topic-chemistry-flask.svg" alt="" className="pointer-events-none absolute right-6 top-1/2 hidden h-28 w-auto -translate-y-1/2 sm:block" />
+          <div className="max-w-lg">
+            <h2 className="font-display text-xl font-extrabold">Apa yang mau dikerjakan hari ini?</h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-white/85">Siapkan ujian untuk kelasmu atau terbitkan materi baru untuk siswa.</p>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link href="/teacher/ujian" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#0F172A] transition hover:bg-[#F8FAFF]"><ClipboardCheck size={16} className="text-[#4F6EF7]" /> Kelola ujian</Link>
+              <Link href="/teacher/materials" className="inline-flex items-center gap-2 rounded-xl bg-[#0F172A] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#1E293B]"><Plus size={16} /> Tambah materi</Link>
             </div>
           </div>
-        </motion.header>
+        </section>
 
-        <motion.section {...cardMotion} transition={{ delay: 0.05 }} aria-label="Ringkasan dashboard" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <section aria-label="Ringkasan" className="mb-6 grid grid-cols-2 gap-2 rounded-3xl bg-white p-3 ring-1 ring-[#ECE7DF] lg:grid-cols-4">
           {stats.map((stat) => { const Icon = stat.icon; return (
-            <div key={stat.label} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:p-5">
-              <div className={`mb-4 flex h-10 w-10 items-center justify-center rounded-xl ${stat.tone}`}><Icon size={19} /></div>
-              <p className="text-2xl font-extrabold tabular-nums text-gray-900 sm:text-3xl">{stat.value}</p>
-              <p className="mt-1 text-sm font-semibold text-gray-700">{stat.label}</p>
-              <p className="mt-0.5 text-xs text-gray-400">{stat.detail}</p>
+            <div key={stat.label} className={`flex items-center gap-3 rounded-2xl p-3.5 ${stat.tile}`}>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/80"><Icon size={18} className={stat.iconColor} /></span>
+              <span className="min-w-0">
+                <span className="block font-display text-xl font-extrabold tabular-nums leading-tight text-[#0F172A]">{stat.value}</span>
+                <span className="block truncate text-xs text-[#475569]">{stat.label}</span>
+              </span>
             </div>
           ); })}
-        </motion.section>
+        </section>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
-          <motion.section {...cardMotion} transition={{ delay: 0.1 }} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
-            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-6">
-              <div><h2 className="font-display text-base font-bold text-gray-900">Performa siswa</h2><p className="mt-0.5 text-xs text-gray-500">Siswa dengan materi selesai terbanyak</p></div>
-              <Link href="/teacher/students" className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">Lihat semua <ArrowRight size={13} /></Link>
+          <section className="overflow-hidden rounded-3xl bg-white ring-1 ring-[#ECE7DF]">
+            <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
+              <div><h2 className="font-display text-lg font-extrabold text-[#0F172A]">Siswa paling aktif</h2><p className="mt-0.5 text-sm text-[#64748B]">Diurutkan dari materi yang paling banyak diselesaikan</p></div>
+              <Link href="/teacher/students" className="shrink-0 rounded-full bg-[#EDF1FE] px-3.5 py-1.5 text-sm font-semibold text-[#4F6EF7] transition hover:bg-[#DFE6FD]">Semua siswa</Link>
             </div>
             {topStudents.length === 0 ? (
               <div className="flex min-h-64 flex-col items-center justify-center px-6 text-center">
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-gray-400"><Users size={20} /></div>
-                <p className="text-sm font-semibold text-gray-700">Belum ada data siswa</p>
-                <p className="mt-1 max-w-xs text-xs leading-5 text-gray-400">Data performa akan muncul setelah siswa mulai menggunakan platform.</p>
+                <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EDF1FE] text-[#4F6EF7]"><Users size={20} /></span>
+                <p className="font-semibold text-[#0F172A]">Belum ada data siswa</p>
+                <p className="mt-1 max-w-xs text-sm text-[#64748B]">Datanya muncul setelah siswa mulai belajar di AKURAT.</p>
               </div>
             ) : (
-              <div className="divide-y divide-gray-100">{topStudents.map((student, index) => (
-                <Link key={student.uid} href={`/teacher/students/${student.uid}`} className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3.5 transition-colors hover:bg-gray-50 sm:px-6">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{student.displayName.charAt(0).toUpperCase()}</span>
-                  <div className="min-w-0"><p className="truncate text-sm font-semibold text-gray-800 group-hover:text-primary">{student.displayName}</p><p className="mt-0.5 truncate text-xs text-gray-400">Aktif terakhir {student.lastLoginAt}</p></div>
-                  <div className="text-right"><p className="text-sm font-bold tabular-nums text-gray-800">{student.totalLessons}</p><p className="text-[11px] font-semibold text-gray-400">materi</p></div>
-                </Link>
-              ))}</div>
+              <ul className="space-y-1 px-3 pb-3">{topStudents.map((student) => (
+                <li key={student.uid}>
+                  <Link href={`/teacher/students/${student.uid}`} className="group flex items-center gap-3 rounded-2xl px-3 py-3 transition hover:bg-[#F7F5F2]">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF1FE] font-display text-sm font-extrabold text-[#4F6EF7]">{student.displayName.charAt(0).toUpperCase()}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-[#0F172A]">{student.displayName}</span><span className="mt-0.5 block truncate text-sm text-[#64748B]">Aktif terakhir {student.lastLoginAt}</span></span>
+                    <span className="shrink-0 text-sm tabular-nums text-[#475569]"><span className="font-bold text-[#0F172A]">{student.totalLessons}</span> materi</span>
+                  </Link>
+                </li>
+              ))}</ul>
             )}
-          </motion.section>
+          </section>
 
-          <div className="space-y-6">
-            <motion.section {...cardMotion} transition={{ delay: 0.15 }} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
-              <h2 className="font-display text-base font-bold text-gray-900">Aksi cepat</h2><p className="mt-1 text-xs text-gray-500">Akses pekerjaan rutin Anda.</p>
-              <div className="mt-4 space-y-1.5">{quickActions.map((action) => { const Icon = action.icon; return (
-                <Link key={action.href} href={action.href} className="group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-gray-50">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon size={17} /></span>
-                  <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-gray-800">{action.label}</span><span className="block truncate text-xs text-gray-400">{action.detail}</span></span>
-                  <ArrowRight size={14} className="text-gray-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+          <section className="rounded-3xl bg-white p-5 ring-1 ring-[#ECE7DF]">
+            <h2 className="font-display text-lg font-extrabold text-[#0F172A]">Pintasan</h2>
+            <ul className="mt-3 space-y-1">{quickActions.map((action) => { const Icon = action.icon; return (
+              <li key={action.href}>
+                <Link href={action.href} className="group flex items-center gap-3 rounded-2xl px-2.5 py-2.5 transition hover:bg-[#F7F5F2]">
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${action.tile}`}><Icon size={18} /></span>
+                  <span className="min-w-0 flex-1"><span className="block font-semibold text-[#0F172A]">{action.label}</span><span className="block truncate text-sm text-[#64748B]">{action.detail}</span></span>
+                  <ChevronRight size={16} className="text-[#94A3B8]" />
                 </Link>
-              ); })}</div>
-            </motion.section>
-            <motion.section {...cardMotion} transition={{ delay: 0.2 }} className="rounded-2xl bg-gradient-to-br from-primary to-indigo-700 p-5 text-white shadow-md shadow-blue-200/50">
-              <p className="text-sm font-bold text-white">Ringkasan pembelajaran</p>
-              <div className="mt-4 grid grid-cols-2 gap-4">
-                <div><p className="text-2xl font-extrabold tabular-nums text-emerald-300">{avgLessons}</p><p className="mt-1 text-xs leading-4 text-blue-100">Rata-rata materi selesai</p></div>
-                <div className="border-l border-white/10 pl-4"><p className="text-2xl font-extrabold tabular-nums">{students.length}</p><p className="mt-1 text-xs leading-4 text-blue-100">Siswa terpantau</p></div>
-              </div>
-            </motion.section>
-          </div>
+              </li>
+            ); })}</ul>
+          </section>
         </div>
       </div>
     </RoleGuard>

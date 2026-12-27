@@ -16,7 +16,7 @@ export const TeacherMobileNav: FC = () => {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-gray-200 bg-white md:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#ECE7DF] bg-white md:hidden">
       <ul className="flex h-14 items-center justify-around">
         {teacherTabs.map((tab) => {
           const isActive =
@@ -31,13 +31,13 @@ export const TeacherMobileNav: FC = () => {
                 href={tab.href}
                 className={`flex flex-col items-center gap-0.5 px-3 py-1 text-xs transition-colors ${
                   isActive
-                    ? 'text-emerald-600'
-                    : 'text-gray-400 hover:text-gray-600'
+                    ? 'text-[#4F6EF7]'
+                    : 'text-[#64748B] hover:text-[#0F172A]'
                 }`}
-                aria-label={tab.label}
+                aria-current={isActive ? 'page' : undefined}
               >
                 <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
-                <span className="font-medium">{tab.label}</span>
+                <span className="font-semibold">{tab.label}</span>
               </Link>
             </li>
           );

@@ -189,6 +189,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
         breakStartedAt: null,
         breakEndsAt: null,
         breakSkippedBy: decoded.uid,
+            stageReadyAtMs: Date.now(),
       });
     } else if (action === 'skip_break_all') {
       // Skip break for all students on break
@@ -205,6 +206,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
             breakStartedAt: null,
             breakEndsAt: null,
             breakSkippedBy: decoded.uid,
+            stageReadyAtMs: Date.now(),
           });
         });
         await batch.commit();

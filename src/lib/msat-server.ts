@@ -8,11 +8,15 @@ import {
   isBreakDue,
   isCompleteStageSet,
   isLateSubmission,
+  isSessionOverdue,
   normalizeStageAnswers,
   pickStageQuestions,
   remainingSeconds,
   shuffle,
+  stageHardDeadlineMs,
+  stageStartMs,
   stripAnswerKey,
+  toMillis,
   type StageState,
   type SubmittedAnswer,
 } from '@/lib/msat-session';
@@ -67,9 +71,76 @@ export async function advanceBreakIfDue(sessionId: string): Promise<string | nul
       breakStartedAt: null,
       breakEndsAt: null,
       breakSkippedBy: 'auto',
+      stageReadyAtMs: toMillis(session.breakEndsAt) ?? Date.now(),
     });
     return 'in_progress';
   });
+}
+
+async function loadExam(examId: unknown): Promise<Data | null> {
+  if (typeof examId !== 'string' || !examId) return null;
+  const snap = await adminDb.collection('msat_access_code').doc(examId).get();
+  return snap.exists() ? (snap.data() as Data) : null;
+}
+
+/**
+ * Closes an attempt that has run past twice its planned length. The answers
+ * saved so far are scored and the attempt is flagged for review, the same way
+ * an admin termination works. Returns the status after the check.
+ */
+export async function expireIfOverdue(sessionId: string, examHint?: Data | null): Promise<string | null> {
+  const ref = sessionRef(sessionId);
+  const first = await ref.get();
+  if (!first.exists()) return null;
+  const peek = first.data() as Data;
+  if (peek.status !== 'in_progress' && peek.status !== 'on_break') return peek.status as string;
+  const exam = examHint !== undefined ? examHint : await loadExam(peek.examId);
+  if (!isSessionOverdue(peek, exam, Date.now())) return peek.status as string;
+
+  return runTransaction(async (tx) => {
+    await tx.lock(`msat_session:${sessionId}`);
+    const snap = await tx.get(ref);
+    const session = snap.data() as Data;
+    if (!isSessionOverdue(session, exam, Date.now())) return session.status as string;
+
+    const stage = session.currentStage as number;
+    const state = (session.stageState as Record<string, StageState> | undefined)?.[String(stage)];
+    if (session.status === 'in_progress' && state) {
+      await applyStage(tx, ref, session, state, draftAsAnswers(session, state), {
+        breakDuration: 0,
+        late: false,
+        forceComplete: true,
+        extraFlags: ['SESSION_TIMEOUT'],
+      });
+    } else {
+      await tx.update(ref, {
+        status: 'completed',
+        completedAt: FieldValue.serverTimestamp(),
+        breakStartedAt: null,
+        breakEndsAt: null,
+        draft: null,
+        anomalyFlags: [...((session.anomalyFlags as string[] | undefined) ?? []), 'SESSION_TIMEOUT'],
+      });
+    }
+    await tx.update(ref, { terminated: true, terminatedReason: 'timeout', terminatedAt: FieldValue.serverTimestamp() });
+    return 'completed';
+  });
+}
+
+/** Closes every running attempt that is past its limit, e.g. ones the participant walked away from. */
+export async function sweepOverdueSessions(): Promise<number> {
+  const snap = await adminDb.collection('msat_sessions').where('status', 'in', ['in_progress', 'on_break']).limit(2000).get();
+  const exams = new Map<string, Data | null>();
+  let closed = 0;
+  const now = Date.now();
+  for (const doc of snap.docs) {
+    const session = doc.data() as Data;
+    const examId = String(session.examId ?? '');
+    if (!exams.has(examId)) exams.set(examId, await loadExam(examId));
+    if (!isSessionOverdue(session, exams.get(examId), now)) continue;
+    if ((await expireIfOverdue(doc.id, exams.get(examId))) === 'completed') closed++;
+  }
+  return closed;
 }
 
 async function selectQuestionIds(
@@ -133,6 +204,7 @@ export async function getStageQuestions(
   uid: string,
 ): Promise<StageQuestionsResult | ServiceError> {
   await advanceBreakIfDue(sessionId);
+  await expireIfOverdue(sessionId);
   const ref = sessionRef(sessionId);
 
   const state = await runTransaction(async (tx): Promise<{ ok: true; session: Data; state: StageState } | ServiceError> => {
@@ -155,12 +227,13 @@ export async function getStageQuestions(
     const selection = await selectQuestionIds(exam, session);
     if (isServiceError(selection)) return selection;
 
-    const now = Date.now();
     const durationMin = (exam?.durationPerStage as number | undefined) ?? 30;
+    const readyAt = toMillis(session.stageReadyAtMs) ?? (stage === 1 ? toMillis(session.startedAt) : null);
+    const startedAtMs = stageStartMs(Date.now(), readyAt);
     const created: StageState = {
       questionIds: selection.ids,
-      startedAtMs: now,
-      endsAtMs: now + durationMin * 60 * 1000,
+      startedAtMs,
+      endsAtMs: startedAtMs + durationMin * 60 * 1000,
     };
     await tx.update(ref, {
       stageState: { ...((session.stageState as Record<string, StageState> | undefined) ?? {}), [String(stage)]: created },
@@ -200,6 +273,7 @@ export async function saveDraft(
   uid: string,
   body: { answers?: unknown; timeSpent?: unknown },
 ): Promise<{ ok: true; savedAtMs: number } | ServiceError> {
+  await expireIfOverdue(sessionId);
   const ref = sessionRef(sessionId);
   const snap = await ref.get();
   if (!snap.exists()) return { ok: false, status: 404, error: 'Sesi tidak ditemukan' };
@@ -212,6 +286,9 @@ export async function saveDraft(
   const stage = session.currentStage as number;
   const state = (session.stageState as Record<string, StageState> | undefined)?.[String(stage)];
   if (!state) return { ok: false, status: 409, error: 'Soal stage ini belum diambil' };
+  if (Date.now() > stageHardDeadlineMs(state)) {
+    return { ok: false, status: 409, error: 'Waktu stage ini sudah habis. Jawaban terakhir yang tersimpan yang dinilai.' };
+  }
 
   const served = new Set(state.questionIds);
   const answers: Record<string, string> = {};
@@ -272,6 +349,7 @@ export async function submitStage(
   uid: string,
   rawAnswers: unknown,
 ): Promise<SubmitStageResult> {
+  await expireIfOverdue(sessionId);
   const ref = sessionRef(sessionId);
 
   return runTransaction(async (tx): Promise<SubmitStageResult> => {
@@ -296,10 +374,15 @@ export async function submitStage(
     const exam = examSnap.exists() ? (examSnap.data() as Data) : null;
     const breakDuration = (exam?.breakDuration as number | undefined) ?? 10;
 
-    return applyStage(tx, ref, session, state, parsed.answers, {
+    // Past twice the stage time the request no longer counts: what was saved
+    // before then is scored instead, so a stage cannot be stretched.
+    const now = Date.now();
+    const pastLimit = now > stageHardDeadlineMs(state);
+    return applyStage(tx, ref, session, state, pastLimit ? draftAsAnswers(session, state) : parsed.answers, {
       breakDuration,
-      late: isLateSubmission(state, Date.now()),
+      late: isLateSubmission(state, now),
       forceComplete: false,
+      extraFlags: pastLimit ? [`STAGE_TIMEOUT_${stage}`] : undefined,
     });
   });
 }
@@ -383,6 +466,7 @@ export type ViolationResult =
 
 /** Counts a tab/focus violation on the server and ends the exam past the limit. */
 export async function recordViolation(sessionId: string, uid: string): Promise<ViolationResult> {
+  await expireIfOverdue(sessionId);
   const ref = sessionRef(sessionId);
 
   return runTransaction(async (tx): Promise<ViolationResult> => {

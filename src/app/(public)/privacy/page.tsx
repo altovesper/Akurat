@@ -32,7 +32,7 @@ const sections = [
   {
     title: '6. Kontak',
     content:
-      'Untuk pertanyaan terkait privasi, hubungi kami di akurat.support@gmail.com',
+      'Untuk pertanyaan terkait privasi, hubungi kami di hello.akurat@gmail.com',
   },
 ];
 

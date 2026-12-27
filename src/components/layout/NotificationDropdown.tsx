@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useCallback, useEffect, useState, useRef } from 'react';
+import { FC, ReactNode, useCallback, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -76,9 +76,13 @@ function timeAgo(value: unknown): string {
 interface NotificationDropdownProps {
   /** Opens to the left edge when the bell sits at the right of the screen. */
   align?: 'right' | 'left';
+  /** Extra section shown above the list, e.g. what an admin must act on. */
+  renderTop?: (close: () => void) => ReactNode;
+  /** Added to the unread count on the bell badge. */
+  extraCount?: number;
 }
 
-export const NotificationDropdown: FC<NotificationDropdownProps> = ({ align = 'right' }) => {
+export const NotificationDropdown: FC<NotificationDropdownProps> = ({ align = 'right', renderTop, extraCount = 0 }) => {
   const { user } = useAuth();
   const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -86,6 +90,7 @@ export const NotificationDropdown: FC<NotificationDropdownProps> = ({ align = 'r
   const ref = useRef<HTMLDivElement>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const badgeCount = unreadCount + extraCount;
   const uid = user?.uid;
 
   const load = useCallback(() => {
@@ -142,13 +147,13 @@ export const NotificationDropdown: FC<NotificationDropdownProps> = ({ align = 'r
       <button
         onClick={toggle}
         className="relative rounded-full p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700"
-        aria-label={unreadCount > 0 ? `Notifikasi, ${unreadCount} belum dibaca` : 'Notifikasi'}
+        aria-label={badgeCount > 0 ? `Notifikasi, ${badgeCount} perlu dilihat` : 'Notifikasi'}
         aria-expanded={open}
       >
         <Bell size={20} />
-        {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">
-            {unreadCount > 9 ? '9+' : unreadCount}
+        {badgeCount > 0 && (
+          <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+            {badgeCount > 9 ? '9+' : badgeCount}
           </span>
         )}
       </button>
@@ -160,7 +165,7 @@ export const NotificationDropdown: FC<NotificationDropdownProps> = ({ align = 'r
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className={`absolute top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-gray-100 ${align === 'right' ? 'right-0' : 'left-0'}`}
+            className={`absolute top-full z-50 mt-2 ${renderTop ? 'w-[380px]' : 'w-80'} max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-gray-100 ${align === 'right' ? 'right-0' : 'left-0'}`}
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
@@ -175,8 +180,11 @@ export const NotificationDropdown: FC<NotificationDropdownProps> = ({ align = 'r
               )}
             </div>
 
+            <div className="max-h-[70vh] overflow-y-auto">
+            {renderTop?.(() => setOpen(false))}
             {/* List */}
-            <div className="max-h-96 overflow-y-auto">
+            <div>
+              {renderTop && <p className="px-4 pb-1 pt-3 text-xs font-semibold text-gray-500">Pemberitahuan</p>}
               {notifications.length === 0 ? (
                 <p className="py-8 text-center text-sm text-gray-400">
                   Belum ada notifikasi
@@ -214,6 +222,7 @@ export const NotificationDropdown: FC<NotificationDropdownProps> = ({ align = 'r
                   );
                 })
               )}
+            </div>
             </div>
           </motion.div>
         )}

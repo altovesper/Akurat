@@ -4,6 +4,8 @@ import { FC } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { GraduationCap, Users, ChevronRight, FileCheck, Menu } from 'lucide-react';
 import { NotificationDropdown } from '@/components/layout/NotificationDropdown';
+import { AttentionSection } from './AdminAttention';
+import type { AttentionSummary } from '@/lib/admin-attention';
 
 const PAGE_TITLES: Record<string, { title: string; sub: string }> = {
   '/admin':                { title: 'Dashboard',           sub: 'Ringkasan platform' },
@@ -21,6 +23,7 @@ const PAGE_TITLES: Record<string, { title: string; sub: string }> = {
   '/admin/msat/questions': { title: 'Bank Soal MSAT',       sub: 'Koleksi soal MSAT' },
   '/admin/msat/results':   { title: 'Hasil MSAT',           sub: 'Rekap nilai siswa' },
   '/admin/msat/anomalies': { title: 'Anomali Ujian',        sub: 'Tinjau sesi yang ditandai' },
+  '/admin/payments':       { title: 'Pembayaran',           sub: 'Validasi pembayaran QRIS' },
   '/admin/tokens':         { title: 'Token Peserta',        sub: 'Saldo dan riwayat token' },
   '/admin/exam-users':     { title: 'Peserta Exam',         sub: 'Kelola peserta AKURAT Exam' },
   '/admin/certificates':   { title: 'Sertifikat',           sub: 'Penerbitan sertifikat' },
@@ -33,9 +36,10 @@ const PAGE_TITLES: Record<string, { title: string; sub: string }> = {
 
 interface AdminTopbarProps {
   onOpenNavigation?: () => void;
+  attention?: AttentionSummary;
 }
 
-export const AdminTopbar: FC<AdminTopbarProps> = ({ onOpenNavigation }) => {
+export const AdminTopbar: FC<AdminTopbarProps> = ({ onOpenNavigation, attention }) => {
   const pathname = usePathname();
   const router = useRouter();
   const page = PAGE_TITLES[pathname] ?? { title: 'Admin Panel', sub: '' };
@@ -66,7 +70,10 @@ export const AdminTopbar: FC<AdminTopbarProps> = ({ onOpenNavigation }) => {
 
       {/* Right: Actions */}
       <div className="flex items-center gap-2">
-        <NotificationDropdown />
+        <NotificationDropdown
+          extraCount={attention?.actionCount ?? 0}
+          renderTop={(close) => <AttentionSection data={attention} onNavigate={close} />}
+        />
         {/* Preview switcher */}
         <div className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 md:flex">
           <span className="pl-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">

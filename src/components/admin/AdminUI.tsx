@@ -40,8 +40,10 @@ export const AdminSection: FC<{
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
-}> = ({ title, description, actions, children, className = '' }) => (
-  <section className={'overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm ' + className}>
+  /** Let popovers inside (e.g. a search dropdown) extend past the card. */
+  overflowVisible?: boolean;
+}> = ({ title, description, actions, children, className = '', overflowVisible = false }) => (
+  <section className={(overflowVisible ? 'relative z-10 ' : 'overflow-hidden ') + 'rounded-xl border border-slate-200 bg-white shadow-sm ' + className}>
     <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h2 className="text-sm font-bold text-slate-900">{title}</h2>

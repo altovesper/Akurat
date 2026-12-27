@@ -6,7 +6,7 @@ import {
   BookOpen, CalendarCheck, Brain, Monitor,
   FileCheck, Award, Lock, Terminal, Settings,
   FileText, UserCog,
-  Tags, ShieldAlert, Coins,
+  Tags, ShieldAlert, Coins, Wallet,
 } from 'lucide-react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { AuthGuard } from '@/components/guards/AuthGuard';
@@ -57,6 +57,7 @@ const adminSections = [
       { href: '/admin/msat/questions', label: 'Bank Soal MSAT', icon: FileCheck },
       { href: '/admin/msat/create', label: 'Buat Ujian MSAT', icon: Brain },
       { href: '/admin/msat/anomalies', label: 'Anomali Ujian', icon: ShieldAlert },
+      { href: '/admin/payments', label: 'Pembayaran', icon: Wallet },
       { href: '/admin/tokens', label: 'Token Peserta', icon: Coins },
       {
         label: 'Hasil & Sertifikasi', icon: Award,

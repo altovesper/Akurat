@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ADJUSTMENT, mockPurchasesAllowed, summarizeLedger, validateAdjustment } from '@/lib/token-ledger';
+import { MAX_ADJUSTMENT, summarizeLedger, validateAdjustment } from '@/lib/token-ledger';
 
 describe('validateAdjustment', () => {
   it('accepts a valid grant and reports the new balance', () => {
@@ -50,18 +50,5 @@ describe('summarizeLedger', () => {
 
   it('can limit to a recent period', () => {
     expect(summarizeLedger(entries, 900)).toEqual({ granted: 10, deducted: 4, net: 6 });
-  });
-});
-
-describe('mockPurchasesAllowed', () => {
-  it('is off in production by default', () => {
-    expect(mockPurchasesAllowed({ NODE_ENV: 'production' })).toBe(false);
-  });
-
-  it('is on in development and when explicitly enabled', () => {
-    expect(mockPurchasesAllowed({ NODE_ENV: 'development' })).toBe(true);
-    expect(mockPurchasesAllowed({})).toBe(true);
-    expect(mockPurchasesAllowed({ NODE_ENV: 'production', ALLOW_MOCK_TOKEN_PURCHASE: 'true' })).toBe(true);
-    expect(mockPurchasesAllowed({ NODE_ENV: 'production', ALLOW_MOCK_TOKEN_PURCHASE: 'false' })).toBe(false);
   });
 });

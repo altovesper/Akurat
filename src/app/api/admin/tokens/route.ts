@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAdmin } from '@/lib/auth-helpers';
 import { toMillis } from '@/lib/msat-session';
-import { mockPurchasesAllowed, summarizeLedger } from '@/lib/token-ledger';
+import { summarizeLedger } from '@/lib/token-ledger';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,17 +11,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * GET /api/admin/tokens
  * Token overview: balances in circulation, the latest ledger entries and the
- * state of self-service purchases.
+ * number of open QRIS orders.
  */
 export async function GET(req: NextRequest) {
   const admin = await verifyAdmin(req);
   if (!admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   try {
-    const [usersSnap, ledgerSnap, purchasesSnap] = await Promise.all([
+    const [usersSnap, ledgerSnap, pendingSnap] = await Promise.all([
       adminDb.collection('exam_users').limit(5000).get(),
       adminDb.collection('exam_token_ledger').orderBy('createdAt', 'desc').limit(200).get(),
-      adminDb.collection('exam_tokens').limit(5000).get(),
+      adminDb.collection('token_orders').where('status', '==', 'pending').limit(500).get(),
     ]);
 
     let outstanding = 0;
@@ -44,12 +44,17 @@ export async function GET(req: NextRequest) {
         delta: data.delta as number,
         balanceAfter: data.balanceAfter as number,
         reason: (data.reason as string) ?? '',
+        type: (data.type as string) ?? '',
         actorId: data.actorId as string,
         createdAtMs: toMillis(data.createdAt),
       };
     });
 
-    const mockTokens = purchasesSnap.docs.filter((d) => d.data().paymentMethod === 'mock').length;
+    const now = Date.now();
+    const awaitingPayment = pendingSnap.docs.filter((d) => {
+      const expiresAt = toMillis(d.data().expiresAt);
+      return expiresAt === null || expiresAt > now;
+    }).length;
 
     return NextResponse.json({
       summary: {
@@ -57,11 +62,7 @@ export async function GET(req: NextRequest) {
         holders,
         participants: usersSnap.size,
         last30Days: summarizeLedger(ledger, Date.now() - 30 * DAY_MS),
-        mockTokens,
-        selfServicePurchases: mockPurchasesAllowed({
-          NODE_ENV: process.env.NODE_ENV,
-          ALLOW_MOCK_TOKEN_PURCHASE: process.env.ALLOW_MOCK_TOKEN_PURCHASE,
-        }),
+        openOrders: awaitingPayment,
       },
       ledger,
     });

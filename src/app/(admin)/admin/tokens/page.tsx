@@ -1,12 +1,14 @@
 'use client';
 
-import { FormEvent, useMemo, useState } from 'react';
-import { Coins, Users, TrendingUp, ShieldCheck } from 'lucide-react';
+import { FormEvent, useState } from 'react';
+import Link from 'next/link';
+import { Coins, Users, TrendingUp, Wallet } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useAuthSWR } from '@/hooks/useAuthSWR';
 import { AdminEmptyState, AdminErrorState, AdminPageHeader, AdminSection, AdminSkeleton } from '@/components/admin/AdminUI';
 import { MAX_ADJUSTMENT } from '@/lib/token-ledger';
 import { TokenPaywallPanel } from '@/components/admin/TokenPaywallPanel';
+import { ParticipantPicker, type PickedParticipant } from '@/components/admin/ParticipantPicker';
 
 interface TokenOverview {
   summary: {
@@ -14,38 +16,31 @@ interface TokenOverview {
     holders: number;
     participants: number;
     last30Days: { granted: number; deducted: number; net: number };
-    mockTokens: number;
-    selfServicePurchases: boolean;
+    openOrders: number;
   };
   ledger: Array<{
     id: string; userId: string; userName: string; userEmail: string;
-    delta: number; balanceAfter: number; reason: string; createdAtMs: number | null;
+    delta: number; balanceAfter: number; reason: string; type: string; createdAtMs: number | null;
   }>;
 }
 
-interface Participant { id: string; displayName: string; email: string; tokenBalance?: number }
+const LEDGER_TYPE: Record<string, string> = {
+  purchase: 'Pembelian',
+  exam_join: 'Ujian',
+  exam_refund: 'Refund',
+  admin_adjustment: 'Admin',
+};
 
 const inputClass = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500';
 
 export default function TokensPage() {
   const { user } = useAuth();
   const { data, error, isLoading, mutate } = useAuthSWR<TokenOverview>('/api/admin/tokens');
-  const { data: people } = useAuthSWR<{ users: Participant[] }>('/api/admin/exam-users?limit=100');
-
-  const [search, setSearch] = useState('');
-  const [picked, setPicked] = useState<Participant | null>(null);
+  const [picked, setPicked] = useState<PickedParticipant | null>(null);
   const [delta, setDelta] = useState('');
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-
-  const matches = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q || picked) return [];
-    return (people?.users ?? [])
-      .filter((p) => `${p.displayName} ${p.email}`.toLowerCase().includes(q))
-      .slice(0, 6);
-  }, [people, search, picked]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -63,7 +58,6 @@ export default function TokensPage() {
       if (!res.ok) throw new Error(body.error ?? 'Gagal mengubah saldo');
       setFeedback({ ok: true, text: `Saldo ${picked.displayName} sekarang ${body.balance} token.` });
       setPicked(null);
-      setSearch('');
       setDelta('');
       setReason('');
       await mutate();
@@ -83,12 +77,12 @@ export default function TokensPage() {
   const cards = [
     { icon: Coins, color: 'text-indigo-700', value: summary.outstanding.toLocaleString('id-ID'), label: 'Token beredar (saldo peserta)' },
     { icon: Users, color: 'text-violet-700', value: `${summary.holders} / ${summary.participants}`, label: 'Peserta yang memegang token' },
-    { icon: TrendingUp, color: 'text-emerald-700', value: `${summary.last30Days.net >= 0 ? '+' : ''}${summary.last30Days.net}`, label: `30 hari: +${summary.last30Days.granted} / -${summary.last30Days.deducted} penyesuaian admin` },
+    { icon: TrendingUp, color: 'text-emerald-700', value: `${summary.last30Days.net >= 0 ? '+' : ''}${summary.last30Days.net}`, label: `30 hari: +${summary.last30Days.granted} masuk / -${summary.last30Days.deducted} terpakai` },
   ];
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-6 pb-10">
-      <AdminPageHeader icon={<Coins size={22} />} eyebrow="AKURAT Exam" title="Token Peserta" description="Lihat saldo token, sesuaikan saldo dengan alasan yang tercatat, dan tinjau riwayat perubahan." />
+      <AdminPageHeader icon={<Coins size={22} />} eyebrow="AKURAT Exam" title="Token Peserta" description="Lihat saldo token, atur token berbayar, sesuaikan saldo dengan alasan yang tercatat, dan tinjau riwayat perubahan." />
 
       <TokenPaywallPanel />
 
@@ -102,45 +96,26 @@ export default function TokensPage() {
         ))}
       </section>
 
-      <div className={`flex gap-3 rounded-xl border p-4 ${summary.selfServicePurchases ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50'}`}>
-        <ShieldCheck size={18} className={`mt-0.5 shrink-0 ${summary.selfServicePurchases ? 'text-amber-700' : 'text-emerald-700'}`} aria-hidden="true" />
-        <div>
-          <p className={`text-sm font-bold ${summary.selfServicePurchases ? 'text-amber-900' : 'text-emerald-900'}`}>
-            {summary.selfServicePurchases ? 'Pembelian mandiri aktif tanpa pembayaran' : 'Pembelian mandiri dinonaktifkan'}
-          </p>
-          <p className={`mt-1 text-xs leading-5 ${summary.selfServicePurchases ? 'text-amber-800' : 'text-emerald-800'}`}>
-            {summary.selfServicePurchases
-              ? 'Peserta bisa menambah token sendiri tanpa membayar. Ini hanya untuk pengembangan; matikan sebelum token dipakai untuk menarik biaya.'
-              : 'Peserta tidak bisa menambah token sendiri. Penambahan dilakukan admin di bawah sampai penyedia pembayaran terhubung.'}
-            {summary.mockTokens > 0 && ` Ada ${summary.mockTokens} token dari pembelian uji (mock) yang tercatat.`}
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50 p-4">
+        <div className="flex gap-3">
+          <Wallet size={18} className="mt-0.5 shrink-0 text-indigo-700" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-bold text-indigo-900">Penjualan token lewat QRIS</p>
+            <p className="mt-1 text-xs leading-5 text-indigo-800">
+              {summary.openOrders > 0
+                ? `${summary.openOrders} order belum selesai. Validasi pembayaran dilakukan di halaman Pembayaran.`
+                : 'Tidak ada order yang menunggu. Validasi pembayaran dilakukan di halaman Pembayaran.'}
+            </p>
+          </div>
         </div>
+        <Link href="/admin/payments" className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Buka Pembayaran</Link>
       </div>
 
-      <AdminSection title="Sesuaikan saldo" description={`Perubahan maksimal ${MAX_ADJUSTMENT} token per tindakan. Peserta menerima notifikasi dan perubahan masuk audit log.`}>
+      <AdminSection overflowVisible title="Sesuaikan saldo" description={`Untuk kompensasi atau koreksi. Maksimal ${MAX_ADJUSTMENT} token per tindakan; peserta menerima notifikasi dan perubahan masuk audit log. Pembelian lewat QRIS ditambahkan otomatis saat pembayaran dikonfirmasi.`}>
         <form onSubmit={submit} className="grid gap-4 p-5 md:grid-cols-[1.2fr_0.5fr_1.4fr_auto] md:items-end">
-          <div className="relative">
+          <div>
             <label htmlFor="participant" className="mb-1.5 block text-xs font-semibold text-slate-600">Peserta</label>
-            {picked ? (
-              <div className="flex items-center justify-between rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm">
-                <span className="truncate"><strong>{picked.displayName}</strong> <span className="text-slate-500">· saldo {picked.tokenBalance ?? 0}</span></span>
-                <button type="button" onClick={() => setPicked(null)} className="ml-2 text-xs font-semibold text-indigo-700 hover:underline">Ganti</button>
-              </div>
-            ) : (
-              <input id="participant" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama atau email" autoComplete="off" className={inputClass} />
-            )}
-            {matches.length > 0 && (
-              <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
-                {matches.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" onClick={() => { setPicked(p); setSearch(''); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50">
-                      <span className="font-semibold text-slate-800">{p.displayName}</span>
-                      <span className="block text-xs text-slate-500">{p.email} · saldo {p.tokenBalance ?? 0}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ParticipantPicker inputId="participant" value={picked} onChange={setPicked} />
           </div>
           <div>
             <label htmlFor="delta" className="mb-1.5 block text-xs font-semibold text-slate-600">Jumlah (+/−)</label>
@@ -159,9 +134,9 @@ export default function TokensPage() {
         )}
       </AdminSection>
 
-      <AdminSection title="Riwayat penyesuaian" description="200 perubahan terakhir oleh administrator.">
+      <AdminSection title="Riwayat saldo" description="200 perubahan terakhir: pembelian, pemakaian ujian, pengembalian, dan penyesuaian admin.">
         {ledger.length === 0 ? (
-          <AdminEmptyState title="Belum ada penyesuaian" description="Perubahan saldo oleh admin akan tercatat di sini." />
+          <AdminEmptyState title="Belum ada perubahan saldo" description="Setiap perubahan saldo peserta akan tercatat di sini." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left">
@@ -175,7 +150,7 @@ export default function TokensPage() {
                     <td className="px-4 py-3"><p className="text-sm font-semibold text-slate-800">{entry.userName || entry.userId}</p><p className="text-xs text-slate-500">{entry.userEmail}</p></td>
                     <td className={`px-4 py-3 text-right text-sm font-bold tabular-nums ${entry.delta > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{entry.delta > 0 ? '+' : ''}{entry.delta}</td>
                     <td className="px-4 py-3 text-right text-sm tabular-nums text-slate-600">{entry.balanceAfter}</td>
-                    <td className="px-4 py-3 text-sm text-slate-600">{entry.reason}</td>
+                    <td className="px-4 py-3 text-sm text-slate-600"><span className="mr-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-500">{LEDGER_TYPE[entry.type] ?? 'Lainnya'}</span>{entry.reason}</td>
                   </tr>
                 ))}
               </tbody>

@@ -17,9 +17,45 @@ interface PaywallResponse {
 const formatTime = (ms: number | null) =>
   ms ? new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
 
-export function TokenPaywallPanel() {
+interface SwitchPanelProps {
+  endpoint: string;
+  title: string;
+  description: string;
+  ariaLabel: string;
+  turnOnTitle: string;
+  turnOffTitle: string;
+  turnOnBody: string;
+  turnOffBody: string;
+  reasonPlaceholder: string;
+}
+
+const PAYWALL_PANEL: SwitchPanelProps = {
+  endpoint: '/api/admin/token-paywall',
+  title: 'Token berbayar',
+  description: 'Saat menyala, peserta exam memakai 1 token setiap kali mengikuti ujian MSAT. Saat mati, ujian gratis dan tidak ada potongan.',
+  ariaLabel: 'Token berbayar',
+  turnOnTitle: 'Nyalakan token berbayar?',
+  turnOffTitle: 'Matikan token berbayar?',
+  turnOnBody: 'Mulai sekarang setiap peserta exam memakai 1 token untuk mengikuti ujian. Peserta tanpa saldo tidak bisa masuk.',
+  turnOffBody: 'Mulai sekarang peserta exam bisa mengikuti ujian tanpa token. Saldo yang ada tidak berubah.',
+  reasonPlaceholder: 'Contoh: Mulai gelombang ujian berbayar',
+};
+
+export const QRIS_PANEL: SwitchPanelProps = {
+  endpoint: '/api/admin/payment-settings',
+  title: 'Pembayaran QRIS',
+  description: 'Saat menyala, peserta bisa membuat order token dan membayar lewat QRIS. Saat mati, order baru ditutup; order yang sudah ada tetap bisa divalidasi.',
+  ariaLabel: 'Pembayaran QRIS',
+  turnOnTitle: 'Buka pembayaran QRIS?',
+  turnOffTitle: 'Tutup pembayaran QRIS?',
+  turnOnBody: 'Peserta bisa membuat order token baru dan membayar lewat QRIS.',
+  turnOffBody: 'Peserta tidak bisa membuat order baru. Order yang sudah dibuat tetap bisa dilaporkan dan divalidasi admin.',
+  reasonPlaceholder: 'Contoh: Penerimaan pembayaran ditutup sementara',
+};
+
+export function TokenPaywallPanel({ panel = PAYWALL_PANEL }: { panel?: SwitchPanelProps }) {
   const { user } = useAuth();
-  const { data, mutate } = useAuthSWR<PaywallResponse>('/api/admin/token-paywall');
+  const { data, mutate } = useAuthSWR<PaywallResponse>(panel.endpoint);
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
@@ -37,7 +73,7 @@ export function TokenPaywallPanel() {
     setError('');
     try {
       const token = await user.getIdToken();
-      const res = await fetch('/api/admin/token-paywall', {
+      const res = await fetch(panel.endpoint, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ enabled: target, reason }),
@@ -54,7 +90,7 @@ export function TokenPaywallPanel() {
 
   return (
     <>
-      <AdminSection title="Token berbayar" description="Saat menyala, peserta exam memakai 1 token setiap kali mengikuti ujian MSAT. Saat mati, ujian gratis dan tidak ada potongan.">
+      <AdminSection title={panel.title} description={panel.description}>
         <div className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
             <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -69,7 +105,7 @@ export function TokenPaywallPanel() {
             type="button"
             role="switch"
             aria-checked={enabled}
-            aria-label="Token berbayar"
+            aria-label={panel.ariaLabel}
             disabled={!data}
             onClick={() => setConfirming(true)}
             className={`relative h-7 w-12 rounded-full transition-colors disabled:opacity-50 ${enabled ? 'bg-emerald-500' : 'bg-slate-300'}`}
@@ -111,16 +147,14 @@ export function TokenPaywallPanel() {
             <div className="flex items-start gap-3">
               <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${target ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-600'}`}><AlertTriangle size={18} /></div>
               <div>
-                <h2 id="paywall-title" className="text-base font-bold text-slate-900">{target ? 'Nyalakan token berbayar?' : 'Matikan token berbayar?'}</h2>
+                <h2 id="paywall-title" className="text-base font-bold text-slate-900">{target ? panel.turnOnTitle : panel.turnOffTitle}</h2>
                 <p className="mt-1 text-sm leading-6 text-slate-600">
-                  {target
-                    ? 'Mulai sekarang setiap peserta exam memakai 1 token untuk mengikuti ujian. Peserta tanpa saldo tidak bisa masuk.'
-                    : 'Mulai sekarang peserta exam bisa mengikuti ujian tanpa token. Saldo yang ada tidak berubah.'}
+                  {target ? panel.turnOnBody : panel.turnOffBody}
                 </p>
               </div>
             </div>
             <label htmlFor="paywall-reason" className="mb-1.5 mt-5 block text-xs font-semibold text-slate-600">Alasan (dicatat di log)</label>
-            <textarea id="paywall-reason" autoFocus value={reason} onChange={(event) => setReason(event.target.value)} rows={3} maxLength={200} placeholder="Contoh: Mulai gelombang ujian berbayar" className="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+            <textarea id="paywall-reason" autoFocus value={reason} onChange={(event) => setReason(event.target.value)} rows={3} maxLength={200} placeholder={panel.reasonPlaceholder} className="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
             {error && <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={close} disabled={saving} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60">Batal</button>

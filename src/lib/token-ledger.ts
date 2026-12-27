@@ -38,12 +38,3 @@ export function summarizeLedger(entries: LedgerEntryLike[], sinceMs?: number): {
   }
   return { granted, deducted, net: granted - deducted };
 }
-
-/**
- * Self-service token purchases are a placeholder until a payment provider is
- * connected, so they are off in production unless explicitly enabled.
- */
-export function mockPurchasesAllowed(env: { NODE_ENV?: string; ALLOW_MOCK_TOKEN_PURCHASE?: string }): boolean {
-  if (env.ALLOW_MOCK_TOKEN_PURCHASE === 'true') return true;
-  return env.NODE_ENV !== 'production';
-}

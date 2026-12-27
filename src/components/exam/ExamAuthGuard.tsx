@@ -11,15 +11,15 @@ interface ExamAuthGuardProps {
 
 const Spinner: FC = () => (
   <div className="flex min-h-screen items-center justify-center">
-    <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#6320EE] border-t-transparent" />
+    <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#4F6EF7] border-t-transparent" />
   </div>
 );
 
 const Notice: FC<{ title: string; text: string; children: ReactNode }> = ({ title, text, children }) => (
-  <div className="flex min-h-screen items-center justify-center bg-[#F8F7FF] px-4">
-    <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center ring-1 ring-[#E5E0F5]">
-      <h1 className="font-display text-lg font-extrabold text-[#0E1E47]">{title}</h1>
-      <p className="mt-2 text-sm text-[#5B6475]">{text}</p>
+  <div className="flex min-h-screen items-center justify-center bg-[#F7F5F2] px-4">
+    <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center ring-1 ring-[#ECE7DF]">
+      <h1 className="font-display text-lg font-extrabold text-[#0F172A]">{title}</h1>
+      <p className="mt-2 text-sm text-[#475569]">{text}</p>
       <div className="mt-5 flex flex-col gap-2">{children}</div>
     </div>
   </div>
@@ -46,7 +46,7 @@ export const ExamAuthGuard: FC<ExamAuthGuardProps> = ({ children }) => {
   if (profileStatus === 'error') {
     return (
       <Notice title="Profil belum bisa dimuat" text="Server data sedang tidak bisa dihubungi. Periksa koneksimu atau coba lagi sebentar lagi.">
-        <button onClick={() => refreshProfile()} className="rounded-xl bg-[#5841EA] px-4 py-2.5 text-sm font-semibold text-white">
+        <button onClick={() => refreshProfile()} className="rounded-xl bg-[#4F6EF7] px-4 py-2.5 text-sm font-semibold text-white">
           Coba lagi
         </button>
       </Notice>
@@ -72,7 +72,7 @@ export const ExamAuthGuard: FC<ExamAuthGuardProps> = ({ children }) => {
         text="Akun ini belum punya profil peserta AKURAT Exam. Aktifkan untuk mengikuti ujian, lalu lengkapi data identitasmu."
       >
         {error && <p role="alert" className="text-xs text-rose-600">{error}</p>}
-        <button onClick={activate} disabled={busy} className="rounded-xl bg-[#5841EA] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+        <button onClick={activate} disabled={busy} className="rounded-xl bg-[#4F6EF7] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
           {busy ? 'Mengaktifkan...' : 'Aktifkan akun Exam'}
         </button>
         <button

@@ -5,7 +5,7 @@ import { useLivePoll } from '@/hooks/useLivePoll';
 import { EmptyState } from '@/components/ui/EmptyState';
 import Link from 'next/link';
 import {
-  Award, Loader2, Download, Printer, ArrowRight, FileText,
+  Award, Loader2, Download, Printer, ChevronRight,
 } from 'lucide-react';
 import { useExamAuth } from '@/context/ExamAuthContext';
 
@@ -19,7 +19,7 @@ interface Certificate {
 }
 
 const PREDIKAT_STYLES: Record<string, string> = {
-  Istimewa: 'text-violet-700 bg-violet-50 ring-violet-200',
+  Istimewa: 'text-blue-700 bg-blue-50 ring-blue-200',
   Unggul: 'text-blue-700 bg-blue-50 ring-blue-200',
   Madya: 'text-amber-700 bg-amber-50 ring-amber-200',
   Semenjana: 'text-orange-700 bg-orange-50 ring-orange-200',
@@ -67,22 +67,22 @@ const ExamCertificatesPage: FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="font-display text-xl font-extrabold text-[#0E1E47]">Sertifikat</h1>
-      <p className="mt-1 text-sm text-[#5B6475]">
+    <div className="mx-auto max-w-3xl px-4 pb-28 pt-6 sm:pt-10">
+      <h1 className="font-display text-2xl font-extrabold text-[#0F172A] sm:text-[28px]">Sertifikat</h1>
+      <p className="mt-1 text-sm text-[#475569]">
         Sertifikat diterbitkan oleh admin setelah ujian selesai diverifikasi.
       </p>
 
       {certificates.length === 0 ? (
         <EmptyState
           className="mt-8"
-          tone="violet"
+          tone="blue"
           icon={<Award size={32} />}
           title="Belum ada sertifikat"
           description="Sertifikat akan muncul setelah admin memverifikasi dan menyetujui hasil ujianmu."
           action={
-            <Link href="/exam" className="inline-flex items-center gap-1.5 rounded-xl bg-[#5841EA] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4D38D4]">
-              Mulai Ujian <ArrowRight size={12} />
+            <Link href="/exam" className="inline-flex items-center gap-1.5 rounded-xl bg-[#4F6EF7] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#3D5BE0]">
+              Ke Beranda
             </Link>
           }
         />
@@ -91,34 +91,24 @@ const ExamCertificatesPage: FC = () => {
           {certificates.map((cert) => {
             const predStyle = PREDIKAT_STYLES[cert.predikat] ?? 'text-gray-600 bg-gray-50 ring-gray-200';
             return (
-              <div key={cert.id} className="rounded-lg bg-[#F8F7FF] p-5 ring-1 ring-[#E5E0F5]">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-[#0E1E47]">{cert.examTitle}</p>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <span className="font-display text-lg font-extrabold text-[#0E1E47]">
-                        {cert.score}
-                      </span>
-                      <span className={`rounded px-2 py-0.5 text-[10px] font-bold ring-1 ${predStyle}`}>
-                        {cert.predikat}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#9CA3AF]">
-                      {formatDate(cert.issuedAt)} &middot; {cert.certificateNo}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Link href={`/exam/certificates/${cert.id}`} title="Lihat"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE5F2] text-[#5B6475] transition-colors hover:bg-gray-50">
-                      <FileText size={14} />
-                    </Link>
-                    <Link href={`/exam/certificates/${cert.id}`} title="Unduh PDF"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE5F2] text-[#5B6475] transition-colors hover:bg-gray-50">
-                      <Download size={14} />
-                    </Link>
-                  </div>
+              <Link key={cert.id} href={`/exam/certificates/${cert.id}`}
+                className="group flex items-center gap-4 rounded-2xl bg-white p-4 ring-1 ring-[#ECE7DF] transition hover:ring-[#4F6EF7]/40 sm:p-5">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FFF7E6]">
+                  <Award size={22} className="text-[#D97706]" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-[#0F172A]">{cert.examTitle}</p>
+                  <p className="mt-1 text-sm text-[#475569]">
+                    Skor <span className="font-bold text-[#0F172A]">{cert.score}</span>
+                    <span className={`ml-2 rounded px-2.5 py-0.5 text-xs font-bold ring-1 ${predStyle}`}>{cert.predikat}</span>
+                  </p>
+                  <p className="mt-1.5 text-xs text-[#64748B]">Terbit {formatDate(cert.issuedAt)}, nomor {cert.certificateNo}</p>
                 </div>
-              </div>
+                <span className="hidden shrink-0 items-center gap-1.5 rounded bg-[#EDF1FE] px-4 py-2 text-sm font-semibold text-[#4F6EF7] transition group-hover:bg-[#DFE6FD] sm:inline-flex">
+                  <Download size={15} /> Lihat dan unduh
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-[#94A3B8] sm:hidden" />
+              </Link>
             );
           })}
         </div>

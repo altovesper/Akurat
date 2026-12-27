@@ -12,15 +12,15 @@ import type { ExamUserGender, ExamUserIdentityType } from '@/types/exam-user';
 import PhotoAdjustModal from '@/components/exam/PhotoAdjustModal';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#DCE5F2] bg-white py-2.5 pl-10 pr-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#6320EE] focus:ring-2 focus:ring-[#6320EE]/10';
+  'w-full rounded-lg border border-[#DCE5F2] bg-white py-2.5 pl-10 pr-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10';
 
 const fieldClassNoIcon =
-  'w-full rounded-lg border border-[#DCE5F2] bg-white py-2.5 px-3.5 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#6320EE] focus:ring-2 focus:ring-[#6320EE]/10';
+  'w-full rounded-lg border border-[#DCE5F2] bg-white py-2.5 px-3.5 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10';
 
 const selectClass =
-  'w-full appearance-none rounded-lg border border-[#DCE5F2] bg-white py-2.5 pl-3.5 pr-8 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#6320EE] focus:ring-2 focus:ring-[#6320EE]/10';
+  'w-full appearance-none rounded-lg border border-[#DCE5F2] bg-white py-2.5 pl-3.5 pr-8 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10';
 
-const labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]';
+const labelClass = 'mb-1.5 block text-sm font-semibold text-[#334155]';
 
 interface ProfileForm {
   displayName: string;
@@ -222,9 +222,9 @@ const ExamProfilePage: FC = () => {
   const StatusIcon = cfg.icon;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="font-display text-xl font-extrabold text-[#0E1E47]">Profil Ujian</h1>
-      <p className="mt-1 text-sm text-[#5B6475]">
+    <div className="mx-auto max-w-3xl px-4 pb-28 pt-6 sm:pt-10">
+      <h1 className="font-display text-xl font-extrabold text-[#0F172A]">Profil Ujian</h1>
+      <p className="mt-1 text-sm text-[#475569]">
         Lengkapi identitas untuk mengikuti ujian dan menerbitkan sertifikat.
       </p>
 
@@ -254,7 +254,7 @@ const ExamProfilePage: FC = () => {
       <div className="mt-6 space-y-6">
         {/* Section: Identitas Dasar */}
         <section>
-          <h2 className="mb-4 text-xs font-bold uppercase tracking-wide text-[#9CA3AF]">
+          <h2 className="mb-4 text-xs font-bold text-[#9CA3AF]">
             Identitas Dasar
           </h2>
           <div className="space-y-4">
@@ -289,8 +289,8 @@ const ExamProfilePage: FC = () => {
                   <button key={g} type="button" onClick={() => set('gender', g)}
                     className={`flex-1 rounded-lg border py-2.5 text-sm font-semibold transition ${
                       form.gender === g
-                        ? 'border-[#6320EE] bg-[#6320EE]/5 text-[#6320EE]'
-                        : 'border-[#DCE5F2] text-[#5B6475] hover:border-[#6320EE]/40'
+                        ? 'border-[#4F6EF7] bg-[#4F6EF7]/5 text-[#4F6EF7]'
+                        : 'border-[#DCE5F2] text-[#475569] hover:border-[#4F6EF7]/40'
                     }`}>
                     {g === 'L' ? 'Laki-laki' : 'Perempuan'}
                   </button>
@@ -302,7 +302,7 @@ const ExamProfilePage: FC = () => {
 
         {/* Section: Identitas Resmi */}
         <section>
-          <h2 className="mb-4 text-xs font-bold uppercase tracking-wide text-[#9CA3AF]">
+          <h2 className="mb-4 text-xs font-bold text-[#9CA3AF]">
             Identitas Resmi
           </h2>
           <div className="space-y-4">
@@ -354,18 +354,18 @@ const ExamProfilePage: FC = () => {
               <label className={labelClass}>Alamat Lengkap</label>
               <textarea value={form.address} onChange={(e) => set('address', e.target.value)}
                 placeholder="Jl. ..., Kota, Provinsi" rows={3}
-                className="w-full resize-none rounded-lg border border-[#DCE5F2] bg-white px-3.5 py-2.5 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#6320EE] focus:ring-2 focus:ring-[#6320EE]/10" />
+                className="w-full resize-none rounded-lg border border-[#DCE5F2] bg-white px-3.5 py-2.5 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10" />
             </div>
           </div>
         </section>
 
         {/* Section: Foto */}
         <section>
-          <h2 className="mb-4 text-xs font-bold uppercase tracking-wide text-[#9CA3AF]">
+          <h2 className="mb-4 text-xs font-bold text-[#9CA3AF]">
             Foto Diri (untuk sertifikat)
           </h2>
           <div className="flex items-start gap-4">
-            <label className="group relative flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-[#F0EDFF] ring-1 ring-[#DCE5F2] transition hover:ring-[#6320EE]/40">
+            <label className="group relative flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-[#EDF1FE] ring-1 ring-[#DCE5F2] transition hover:ring-[#4F6EF7]/40">
               {photoPreview ? (
                 <img src={photoPreview} alt="Foto" className="h-full w-full object-cover" />
               ) : (
@@ -393,7 +393,7 @@ const ExamProfilePage: FC = () => {
               />
             </label>
             <div className="flex-1">
-              <p className="text-sm font-semibold text-[#0E1E47]">Upload foto</p>
+              <p className="text-sm font-semibold text-[#0F172A]">Upload foto</p>
               <p className="text-xs text-[#9CA3AF]">Klik foto untuk memilih. Format JPG/PNG, maks 2MB.</p>
 
               {/* Photo-specific messages */}
@@ -424,7 +424,7 @@ const ExamProfilePage: FC = () => {
               Semua field wajib diisi untuk verifikasi.
             </p>
             <button onClick={handleSave} disabled={saving}
-              className="flex items-center gap-2 rounded-lg bg-[#6320EE] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#5218C7] disabled:opacity-40">
+              className="flex items-center gap-2 rounded-lg bg-[#4F6EF7] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#3D5BE0] disabled:opacity-40">
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
               {saving ? 'Menyimpan...' : 'Simpan'}
             </button>
@@ -439,8 +439,8 @@ const ExamProfilePage: FC = () => {
                 <CheckCircle2 size={24} className="text-emerald-600" />
               </div>
               <div className="text-center">
-                <p className="text-sm font-bold text-[#0E1E47]">Profil Berhasil Disimpan</p>
-                <p className="mt-1 text-xs text-[#5B6475]">Admin akan memverifikasi identitas kamu.</p>
+                <p className="text-sm font-bold text-[#0F172A]">Profil Berhasil Disimpan</p>
+                <p className="mt-1 text-xs text-[#475569]">Admin akan memverifikasi identitas kamu.</p>
               </div>
             </div>
           </div>

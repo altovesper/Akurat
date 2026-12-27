@@ -70,14 +70,14 @@ function ScientificCalculator() {
         <div className="min-h-6 truncate text-lg font-bold tabular-nums">{result}</div>
       </div>
       <div className="mb-2 grid grid-cols-4 gap-1.5">
-        {scientificKeys.map(([value, label]) => <button key={value} onClick={() => append(value)} className="h-7 rounded-md bg-violet-50 text-[10px] font-bold text-violet-700 active:scale-95">{label}</button>)}
+        {scientificKeys.map(([value, label]) => <button key={value} onClick={() => append(value)} className="h-7 rounded-md bg-blue-50 text-[10px] font-bold text-blue-700 active:scale-95">{label}</button>)}
       </div>
       <div className="grid grid-cols-4 gap-1.5">
         {keypad.flat().map((key) => {
           const isNumber = /^\d$|^\.$/.test(key);
           const isEquals = key === '=';
           const isClear = key === 'AC';
-          return <button key={key} onClick={() => press(key)} aria-label={key === 'backspace' ? 'Hapus karakter' : key} className={`flex h-9 items-center justify-center rounded-md text-xs font-bold transition active:scale-95 ${isEquals ? 'bg-violet-600 text-white' : isClear ? 'bg-rose-50 text-rose-600' : isNumber ? 'bg-white text-slate-800 ring-1 ring-slate-200' : 'bg-slate-100 text-slate-700'}`}>{key === 'backspace' ? <Delete size={14}/> : key === 'AC' ? <><RotateCcw size={11} className="mr-1"/>AC</> : key}</button>;
+          return <button key={key} onClick={() => press(key)} aria-label={key === 'backspace' ? 'Hapus karakter' : key} className={`flex h-9 items-center justify-center rounded-md text-xs font-bold transition active:scale-95 ${isEquals ? 'bg-blue-600 text-white' : isClear ? 'bg-rose-50 text-rose-600' : isNumber ? 'bg-white text-slate-800 ring-1 ring-slate-200' : 'bg-slate-100 text-slate-700'}`}>{key === 'backspace' ? <Delete size={14}/> : key === 'AC' ? <><RotateCcw size={11} className="mr-1"/>AC</> : key}</button>;
         })}
       </div>
       <p className="mt-1.5 text-[9px] text-slate-400">Fungsi trigonometri menggunakan derajat.</p>
@@ -145,8 +145,8 @@ export function ExamUtilityTools() {
   return (
     <>
       <div className="fixed bottom-4 right-4 z-40 flex flex-col gap-2 sm:bottom-6 sm:right-6">
-        <button onClick={() => toggle('calculator')} aria-label="Buka kalkulator saintifik" aria-pressed={activeTool === 'calculator'} className={`flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition hover:-translate-y-0.5 ${activeTool === 'calculator' ? 'bg-violet-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}><Calculator size={19}/></button>
-        <button onClick={() => toggle('periodic')} aria-label="Buka tabel periodik" aria-pressed={activeTool === 'periodic'} className={`flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition hover:-translate-y-0.5 ${activeTool === 'periodic' ? 'bg-violet-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}><Grid3X3 size={19}/></button>
+        <button onClick={() => toggle('calculator')} aria-label="Buka kalkulator saintifik" aria-pressed={activeTool === 'calculator'} className={`flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition hover:-translate-y-0.5 ${activeTool === 'calculator' ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}><Calculator size={19}/></button>
+        <button onClick={() => toggle('periodic')} aria-label="Buka tabel periodik" aria-pressed={activeTool === 'periodic'} className={`flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition hover:-translate-y-0.5 ${activeTool === 'periodic' ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}><Grid3X3 size={19}/></button>
       </div>
       <AnimatePresence>
         {activeTool && (

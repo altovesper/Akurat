@@ -24,10 +24,10 @@ const sections = [
 
 /* ── Stat cards data ── */
 const statCards = [
-  { icon: BookOpen, value: '36', label: 'Soal', sub: '12 per stage', targetId: 'format', color: 'from-violet-500 to-purple-500', bg: 'bg-violet-50', text: 'text-violet-700' },
-  { icon: Layers, value: '3', label: 'Stage', sub: 'Adaptif', targetId: 'format', color: 'from-blue-500 to-cyan-500', bg: 'bg-blue-50', text: 'text-blue-700' },
-  { icon: Brain, value: '3', label: 'Domain', sub: 'Kognitif', targetId: 'domains', color: 'from-emerald-500 to-teal-500', bg: 'bg-emerald-50', text: 'text-emerald-700' },
-  { icon: Trophy, value: '5', label: 'Predikat', sub: 'Istimewa–Terbatas', targetId: 'scoring', color: 'from-amber-500 to-orange-500', bg: 'bg-amber-50', text: 'text-amber-700' },
+  { icon: BookOpen, value: '36', label: 'Soal', sub: '12 soal tiap stage', targetId: 'format', tile: 'bg-[#EDF1FE]', iconColor: 'text-[#4F6EF7]' },
+  { icon: Layers, value: '3', label: 'Stage', sub: 'Soal menyesuaikan', targetId: 'format', tile: 'bg-[#E8F7FE]', iconColor: 'text-[#0EA5E9]' },
+  { icon: Brain, value: '3', label: 'Domain', sub: 'Knowing, applying, reasoning', targetId: 'domains', tile: 'bg-[#ECFBF2]', iconColor: 'text-[#00A344]' },
+  { icon: Trophy, value: '5', label: 'Predikat', sub: 'Istimewa sampai terbatas', targetId: 'scoring', tile: 'bg-[#FFF7E6]', iconColor: 'text-[#D97706]' },
 ];
 
 /* ── Stage detail data ── */
@@ -39,7 +39,7 @@ const stageDetails = [
     passCriteria: 'Minimal 8 dari 12 soal benar (60%)',
     ifPass: 'Naik ke Stage 2 Tinggi — soal lebih menantang',
     ifFail: 'Turun ke Stage 2 Rendah — soal lebih mudah',
-    icon: Layers, gradient: 'from-amber-400 to-orange-400', bg: 'bg-amber-50', ring: 'ring-amber-100', text: 'text-amber-700',
+    icon: Layers, gradient: 'bg-[#FFF7E6] text-[#D97706]', bg: 'bg-amber-50', ring: 'ring-amber-100', text: 'text-amber-700',
   },
   {
     stage: 2, difficulty: 'Tinggi / Rendah', questions: 12, time: 'Sesuai pengaturan guru',
@@ -48,7 +48,7 @@ const stageDetails = [
     passCriteria: 'Minimal 8 dari 12 soal benar (60%)',
     ifPass: 'Stage 2 Tinggi → Stage 3 Tinggi. Stage 2 Rendah → Stage 3 Medium',
     ifFail: 'Stage 2 Tinggi → Stage 3 Medium. Stage 2 Rendah → Stage 3 Rendah',
-    icon: Target, gradient: 'from-blue-400 to-cyan-400', bg: 'bg-blue-50', ring: 'ring-blue-100', text: 'text-blue-700',
+    icon: Target, gradient: 'bg-[#E8F7FE] text-[#0EA5E9]', bg: 'bg-blue-50', ring: 'ring-blue-100', text: 'text-blue-700',
   },
   {
     stage: 3, difficulty: 'Lebih Tinggi → Lebih Rendah', questions: 12, time: 'Sesuai pengaturan guru',
@@ -57,7 +57,7 @@ const stageDetails = [
     passCriteria: 'Minimal 8 dari 12 soal benar (60%)',
     ifPass: 'Predikat naik satu tingkat dari base jalur',
     ifFail: 'Predikat sesuai base jalur',
-    icon: Trophy, gradient: 'from-violet-400 to-purple-400', bg: 'bg-violet-50', ring: 'ring-violet-100', text: 'text-violet-700',
+    icon: Trophy, gradient: 'bg-[#EDF1FE] text-[#4F6EF7]', bg: 'bg-blue-50', ring: 'ring-blue-100', text: 'text-blue-700',
   },
 ];
 
@@ -79,7 +79,7 @@ const predikatDescriptions: Record<string, string> = {
 };
 
 const colorMap: Record<string, { text: string; bg: string; ring: string; badge: string; bar: string }> = {
-  violet: { text: 'text-violet-700', bg: 'bg-violet-50', ring: 'ring-violet-200', badge: 'bg-violet-100 text-violet-700', bar: 'bg-violet-400' },
+  violet: { text: 'text-blue-700', bg: 'bg-blue-50', ring: 'ring-blue-200', badge: 'bg-blue-100 text-blue-700', bar: 'bg-blue-400' },
   blue: { text: 'text-blue-700', bg: 'bg-blue-50', ring: 'ring-blue-200', badge: 'bg-blue-100 text-blue-700', bar: 'bg-blue-400' },
   amber: { text: 'text-amber-700', bg: 'bg-amber-50', ring: 'ring-amber-200', badge: 'bg-amber-100 text-amber-700', bar: 'bg-amber-400' },
   orange: { text: 'text-orange-700', bg: 'bg-orange-50', ring: 'ring-orange-200', badge: 'bg-orange-100 text-orange-700', bar: 'bg-orange-400' },
@@ -93,39 +93,39 @@ const domains = [
     desc: 'Mengukur kemampuan mengingat, memahami, dan menjelaskan prinsip-prinsip dasar kimia. Ini adalah fondasi dari semua pembelajaran kimia.',
     whatItTests: ['Mengingat rumus dan persamaan kimia', 'Memahami konsep mol, massa atom, dan tabel periodik', 'Menjelaskan hukum dasar kimia (Kekekalan Massa, Avogadro)', 'Mengidentifikasi sifat-sifat unsur dan senyawa'],
     example: 'Soal tipe: "Jelaskan mengapa air memiliki titik didih lebih tinggi dari hidrogen sulfida berdasarkan ikatan hidrogen."',
-    color: 'emerald', gradient: 'from-emerald-400 to-teal-400',
+    color: 'emerald', gradient: 'bg-[#ECFBF2] text-[#00A344]',
   },
   {
     id: 'applying', name: 'Applying', label: 'Penerapan Konsep', icon: Target,
     desc: 'Mengukur kemampuan mengaplikasikan rumus dan hukum kimia pada berbagai variasi soal, termasuk perhitungan dan penyelesaian masalah prosedural.',
     whatItTests: ['Menghitung mol, massa, dan volume gas', 'Menyelesaikan soal stoikiometri', 'Menggunakan hukum gas ideal (PV=nRT)', 'Menentukan pH larutan dan kesetimbangan'],
     example: 'Soal tipe: "Hitung volume gas O₂ yang diperlukan untuk membakar 16 gram metana (CH₄) pada STP."',
-    color: 'blue', gradient: 'from-blue-400 to-cyan-400',
+    color: 'blue', gradient: 'bg-[#E8F7FE] text-[#0EA5E9]',
   },
   {
     id: 'reasoning', name: 'Reasoning', label: 'Penalaran Ilmiah', icon: Brain,
     desc: 'Mengukur kemampuan menganalisis masalah kompleks, mengintegrasikan multi-konsep, dan memecahkan soal kontekstual non-rutin melalui penalaran ilmiah.',
     whatItTests: ['Menganalisis data eksperimen dan grafik', 'Menyelesaikan soal kontekstual multi-langkah', 'Mengintegrasikan konsep dari berbagai topik', 'Mengevaluasi argumen ilmiah dan membuat kesimpulan'],
     example: 'Soal tipe: "Dari data eksperimen berikut, tentukan orde reaksi dan tetapan laju reaksinya."',
-    color: 'violet', gradient: 'from-violet-400 to-purple-400',
+    color: 'violet', gradient: 'bg-[#EDF1FE] text-[#4F6EF7]',
   },
 ];
 
 const domainColorMap: Record<string, { text: string; bg: string; ring: string }> = {
   emerald: { text: 'text-emerald-600', bg: 'bg-emerald-50', ring: 'ring-emerald-100' },
   blue: { text: 'text-blue-600', bg: 'bg-blue-50', ring: 'ring-blue-100' },
-  violet: { text: 'text-violet-600', bg: 'bg-violet-50', ring: 'ring-violet-100' },
+  violet: { text: 'text-blue-600', bg: 'bg-blue-50', ring: 'ring-blue-100' },
 };
 
 /* ── FAQ data ── */
 const faqData = [
   { q: 'Berapa lama waktu ujian?', a: 'Setiap stage memiliki batas waktu yang ditentukan oleh guru saat membuat ujian. Secara umum, setiap stage diberikan waktu 20–40 menit. Ada waktu istirahat 10 menit antar stage yang bisa di-skip oleh guru.' },
   { q: 'Apakah ada pengurangan nilai untuk jawaban salah?', a: 'Tidak ada pengurangan nilai untuk jawaban salah. Disarankan untuk menjawab semua soal meskipun tidak yakin, karena tidak ada penalti.' },
-  { q: 'Bagaimana cara mengetahui predikatku?', a: 'Setelah menyelesaikan semua 3 stage, kamu akan langsung melihat hasil lengkap: predikat keseluruhan (Istimewa–Terbatas), skor per domain kognitif (Knowing, Applying, Reasoning), dan deskripsi kompetensimu.' },
-  { q: 'Bisakah ujian di-pause?', a: 'Tidak bisa. Setelah dimulai, ujian harus diselesaikan sampai akhir. Pastikan kamu sudah siap sebelum menekan tombol "Mulai Ujian".' },
-  { q: 'Apa yang terjadi jika koneksi internet terputus?', a: 'Jawaban yang sudah dikirim tetap tersimpan. Kamu bisa melanjutkan dari stage terakhir yang belum selesai. Namun, waktu ujian tetap berjalan, jadi pastikan koneksi stabil.' },
-  { q: 'Mengapa soal terasa lebih sulit di stage berikutnya?', a: 'Itu berarti kamu lulus di stage sebelumnya! Sistem adaptif akan memberikan soal yang lebih menantang untuk mengukur batas kemampuanmu. Jangan panik — ini adalah fitur, bukan bug.' },
-  { q: 'Apa bedanya AKURAT Exam dengan ujian biasa?', a: 'AKURAT Exam menggunakan sistem adaptif multistage — tingkat kesulitan soal menyesuaikan performamu. Ujian biasa memberikan soal yang sama untuk semua siswa. AKURAT Exam dirancang untuk mengukur kompetensi secara lebih akurat.' },
+  { q: 'Bagaimana cara mengetahui predikatku?', a: 'Setelah ketiga stage selesai, hasilmu ditinjau dulu oleh penyelenggara. Begitu dirilis, kamu bisa melihat predikat, skor per domain kognitif, dan deskripsi kompetensimu di menu Riwayat.' },
+  { q: 'Bisakah ujian di-pause?', a: 'Tidak bisa. Waktu tiap stage terus berjalan sejak soalnya tersedia. Sesi yang dibiarkan terbuka lebih dari dua kali total waktu ujian ditutup otomatis, dan jawaban terakhir yang tersimpan yang dinilai.' },
+  { q: 'Apa yang terjadi jika koneksi internet terputus?', a: 'Jawabanmu tersimpan otomatis setiap beberapa detik. Masukkan lagi kode ujian di Beranda untuk melanjutkan. Waktu tetap berjalan selama kamu terputus, jadi pastikan koneksi stabil.' },
+  { q: 'Mengapa soal terasa lebih sulit di stage berikutnya?', a: 'Itu tandanya kamu lulus stage sebelumnya. Soal yang lebih menantang dipakai untuk mengukur batas kemampuanmu, jadi tetap tenang dan kerjakan seperti biasa.' },
+  { q: 'Apa bedanya AKURAT Exam dengan ujian biasa?', a: 'Di ujian biasa semua siswa mendapat soal yang sama. Di AKURAT Exam tingkat kesulitan soal menyesuaikan hasilmu di tiap stage, sehingga kemampuanmu terukur lebih tepat.' },
   { q: 'Bagaimana jika saya hanya lulus di Stage 1?', a: 'Jika kamu hanya lulus di Stage 1, kamu akan masuk jalur Rendah di Stage 2 dan 3. Predikat akhir tergantung performa di stage selanjutnya. Tetap berusaha di setiap stage!' },
   { q: 'Apakah hasil AKURAT Exam bisa diulang?', a: 'Tergantung kebijakan guru. Beberapa ujian bisa diulang, beberapa hanya bisa sekali. Tanyakan kepada gurumu tentang kebijakan pengulangan.' },
   { q: 'Apa yang dimaksud dengan "jalur" di Stage 3?', a: 'Jalur menunjukkan tingkat kesulitan soal yang kamu terima. Ada 4 jalur: Lebih Tinggi (paling sulit), Medium Lebih Tinggi, Medium Lebih Rendah, dan Lebih Rendah (paling mudah). Jalur ditentukan oleh performa di Stage 1 dan 2.' },
@@ -167,65 +167,51 @@ const ExamInfoPage: FC = () => {
 
   return (
     <div className="min-h-screen">
-      {/* ── Hero ── */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#5841EA] via-[#6C5CE7] to-[#7B6AEF] px-4 pt-12 pb-16 text-white sm:px-6 sm:pt-16 sm:pb-20">
-        {/* Decorative elements */}
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/[0.08] blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-20 h-56 w-56 rounded-full bg-white/[0.06] blur-3xl" />
-        <div className="pointer-events-none absolute left-1/3 top-1/4 h-40 w-40 rounded-full bg-white/[0.04] blur-2xl" />
-        <span className="pointer-events-none absolute left-[6%] top-[12%] font-display text-6xl font-bold text-white/[0.04] select-none">H₂O</span>
-        <span className="pointer-events-none absolute right-[8%] top-[8%] font-display text-5xl font-bold text-white/[0.035] select-none">O₂</span>
-        <span className="pointer-events-none absolute left-[12%] bottom-[15%] font-display text-7xl font-bold text-white/[0.03] select-none">CO₂</span>
-        <span className="pointer-events-none absolute right-[10%] bottom-[20%] font-display text-5xl font-bold text-white/[0.035] select-none">CH₄</span>
+      <div className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 sm:pt-10">
+        <h1 className="font-display text-2xl font-extrabold text-[#0F172A] sm:text-[28px]">Cara kerja ujian</h1>
+        <p className="mt-1 text-sm text-[#475569]">Semua yang perlu kamu tahu sebelum mengerjakan ujian AKURAT.</p>
 
-        <div className="relative mx-auto max-w-4xl text-center">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 shadow-lg shadow-black/10 backdrop-blur-sm">
-              <FlaskConical size={30} />
+        <div className="mt-6 overflow-hidden rounded-3xl bg-white ring-1 ring-[#ECE7DF]">
+          <div className="flex items-start gap-5 p-5 sm:p-7">
+            <img src="/icons/topic-chemistry-flask.svg" alt="" className="hidden h-24 w-auto shrink-0 sm:block" />
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-[#0F172A]">Soalnya menyesuaikan kemampuanmu</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#475569]">
+                Ujian terdiri dari tiga stage. Semua peserta mulai dari soal tingkat sedang. Kalau kamu lulus satu stage, stage berikutnya lebih menantang. Kalau belum, soalnya lebih ringan. Jalur yang kamu lalui menentukan predikat akhir.
+              </p>
             </div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/50">Panduan Lengkap</p>
-            <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">AKURAT Exam</h1>
-            <p className="mt-1 text-base font-medium text-white/70 sm:text-lg">Multistage Adaptive Scored Testing</p>
-            <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-white/60 sm:text-[15px]">
-              Sistem ujian adaptif kimia yang mengukur kompetensi siswa secara menyeluruh. Tingkat kesulitan soal menyesuaikan kemampuanmu di setiap stage, memberikan gambaran akurat tentang penguasaan konsep kimia.
-            </p>
-          </motion.div>
-
-          {/* ── Stat Cards (clickable) ── */}
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.5 }} className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            {statCards.map((card, i) => {
+          </div>
+          <div className="grid grid-cols-2 gap-2 border-t border-[#F1EDE6] p-3 sm:grid-cols-4 sm:p-4">
+            {statCards.map((card) => {
               const Icon = card.icon;
               return (
-                <motion.button
-                  key={i}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.3 + i * 0.08 }}
+                <button
+                  key={card.label}
+                  type="button"
                   onClick={() => scrollTo(card.targetId)}
-                  className="group relative overflow-hidden rounded-2xl bg-white/10 p-4 text-left backdrop-blur-sm transition-all hover:bg-white/20 hover:shadow-lg hover:shadow-black/10 sm:p-5"
+                  className={`flex items-center gap-3 rounded-2xl p-3 text-left transition hover:brightness-[0.98] ${card.tile}`}
                 >
-                  <div className="absolute -right-3 -top-3 h-16 w-16 rounded-full bg-white/[0.06] transition-transform group-hover:scale-125" />
-                  <Icon size={20} className="mb-2 text-white/70" />
-                  <p className="font-display text-3xl font-black tracking-tight">{card.value}</p>
-                  <p className="text-sm font-bold text-white/90">{card.label}</p>
-                  <p className="mt-0.5 text-[11px] text-white/50">{card.sub}</p>
-                  <ChevronRight size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 transition-transform group-hover:translate-x-0.5 group-hover:text-white/60" />
-                </motion.button>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/80">
+                    <Icon size={18} className={card.iconColor} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-display text-lg font-extrabold leading-tight text-[#0F172A]">{card.value} {card.label.toLowerCase()}</span>
+                    <span className="block truncate text-xs text-[#475569]">{card.sub}</span>
+                  </span>
+                </button>
               );
             })}
-          </motion.div>
+          </div>
         </div>
-      </section>
+      </div>
 
       {/* ── Sticky Tab Navigation ── */}
-      <div className="sticky top-16 z-40 bg-white/95 backdrop-blur-xl">
+      <div className="sticky top-14 z-40 mt-8 border-b border-[#ECE7DF] bg-[#F7F5F2]">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
           <div className="relative">
-            {/* Bottom border line */}
-            <div className="absolute inset-x-0 bottom-0 h-px bg-gray-200" />
 
             <nav className="no-scrollbar flex gap-0.5 overflow-x-auto py-0">
-              {sections.map(({ id, label }, i) => {
+              {sections.map(({ id, label }) => {
                 const isActive = activeSection === id;
                 return (
                   <button
@@ -233,21 +219,16 @@ const ExamInfoPage: FC = () => {
                     onClick={() => scrollTo(id)}
                     className={`relative flex items-center gap-1.5 whitespace-nowrap px-4 py-3 text-[13px] font-semibold transition-colors sm:px-5 sm:text-sm ${
                       isActive
-                        ? 'text-[#5841EA]'
-                        : 'text-gray-400 hover:text-gray-600'
+                        ? 'text-[#4F6EF7]'
+                        : 'text-[#64748B] hover:text-[#0F172A]'
                     }`}
                   >
-                    <span className={`hidden h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold sm:flex ${
-                      isActive ? 'bg-[#5841EA] text-white' : 'bg-gray-100 text-gray-400'
-                    }`}>
-                      {i + 1}
-                    </span>
                     {label}
                     {/* Active indicator */}
                     {isActive && (
                       <motion.div
                         layoutId="activeInfoTab"
-                        className="absolute inset-x-3 -bottom-px h-[2.5px] rounded-full bg-[#5841EA]"
+                        className="absolute inset-x-3 -bottom-px h-[2.5px] rounded-full bg-[#4F6EF7]"
                         transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                       />
                     )}
@@ -273,9 +254,9 @@ const ExamInfoPage: FC = () => {
           />
 
           {/* Overview */}
-          <div className="mb-8 rounded-2xl bg-gradient-to-r from-violet-50 to-indigo-50 p-5 ring-1 ring-violet-100 sm:p-6">
+          <div className="mb-8 rounded-2xl bg-[#EFF4FF] p-5 ring-1 ring-blue-100 sm:p-6">
             <p className="text-[15px] leading-relaxed text-gray-700">
-              MSAT terdiri dari <span className="font-bold text-[#5841EA]">3 stage</span>, masing-masing berisi <span className="font-bold text-[#5841EA]">12 soal pilihan ganda</span>. Setiap stage terdiri dari 4 soal Knowing, 4 soal Applying, dan 4 soal Reasoning. Tingkat kesulitan soal di Stage 2 dan 3 <span className="font-bold">menyesuaikan performamu</span> di stage sebelumnya — ini yang disebut <span className="font-bold text-[#5841EA]">adaptif</span>.
+              MSAT terdiri dari <span className="font-bold text-[#4F6EF7]">3 stage</span>, masing-masing berisi <span className="font-bold text-[#4F6EF7]">12 soal pilihan ganda</span>. Setiap stage terdiri dari 4 soal Knowing, 4 soal Applying, dan 4 soal Reasoning. Tingkat kesulitan soal di Stage 2 dan 3 <span className="font-bold">menyesuaikan performamu</span> di stage sebelumnya — ini yang disebut <span className="font-bold text-[#4F6EF7]">adaptif</span>.
             </p>
           </div>
 
@@ -287,26 +268,22 @@ const ExamInfoPage: FC = () => {
               return (
                 <motion.div
                   key={s.stage}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
                 >
                   <button
                     onClick={() => setExpandedStage(isOpen ? null : s.stage)}
-                    className={`w-full rounded-2xl ${s.bg} p-5 ring-1 ${s.ring} text-left transition-all hover:shadow-md sm:p-6`}
+                    className={`w-full rounded-2xl ${s.bg} p-5 ring-1 ${s.ring} text-left transition sm:p-6`}
                   >
                     <div className="flex items-start gap-4">
-                      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${s.gradient} text-white shadow-sm`}>
+                      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${s.gradient}`}>
                         <Icon size={24} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Stage {s.stage}</span>
-                          <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${s.text} bg-white ring-1 ${s.ring}`}>{s.difficulty}</span>
-                          <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-medium text-gray-500 ring-1 ring-gray-200">{s.questions} soal</span>
+                          <span className="text-xs font-bold text-gray-400">Stage {s.stage}</span>
+                          <span className={`rounded px-2.5 py-0.5 text-[10px] font-bold ${s.text} bg-white ring-1 ${s.ring}`}>{s.difficulty}</span>
+                          <span className="rounded bg-white/80 px-2 py-0.5 text-[10px] font-medium text-gray-500 ring-1 ring-gray-200">{s.questions} soal</span>
                         </div>
-                        <p className="mt-2 text-sm font-bold text-[#0E1E47] sm:text-base">{s.desc}</p>
+                        <p className="mt-2 text-sm font-bold text-[#0F172A] sm:text-base">{s.desc}</p>
                       </div>
                       <div className="shrink-0">
                         {isOpen ? <ChevronUp size={18} className="text-gray-400" /> : <ChevronDown size={18} className="text-gray-400" />}
@@ -317,7 +294,7 @@ const ExamInfoPage: FC = () => {
                   <AnimatePresence>
                     {isOpen && (
                       <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }} className="overflow-hidden">
-                        <div className="mt-2 rounded-2xl bg-white p-5 shadow-lg shadow-black/[0.04] ring-1 ring-black/[0.04] sm:p-6">
+                        <div className="mt-2 rounded-2xl bg-white p-5 ring-1 ring-[#ECE7DF] sm:p-6">
                           <div className="grid gap-4 sm:grid-cols-2">
                             <InfoItem label="Komposisi Soal" value={s.breakdown} />
                             <InfoItem label="Kriteria Lulus" value={s.passCriteria} />
@@ -340,8 +317,8 @@ const ExamInfoPage: FC = () => {
           </div>
 
           {/* Flow Diagram */}
-          <div className="mt-8 rounded-2xl bg-white p-5 shadow-lg shadow-black/[0.04] ring-1 ring-black/[0.04] sm:p-6">
-            <h3 className="mb-4 text-sm font-bold text-[#0E1E47]">Alur Adaptif</h3>
+          <div className="mt-8 rounded-2xl bg-white p-5 ring-1 ring-[#ECE7DF] sm:p-6">
+            <h3 className="mb-4 text-sm font-bold text-[#0F172A]">Alur Adaptif</h3>
             <div className="overflow-x-auto">
               <div className="min-w-[600px]">
                 {/* Visual flow */}
@@ -385,7 +362,7 @@ const ExamInfoPage: FC = () => {
           />
 
           {/* Scoring explanation */}
-          <div className="mb-8 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 p-5 ring-1 ring-amber-100 sm:p-6">
+          <div className="mb-8 rounded-2xl bg-[#FFF7E6] p-5 ring-1 ring-amber-100 sm:p-6">
             <h3 className="mb-2 text-sm font-bold text-amber-800">Bagaimana Predikat Ditentukan?</h3>
             <p className="text-[14px] leading-relaxed text-amber-900/80">
               Predikat <span className="font-bold">bukan</span> berdasarkan skor numerik (persentase), melainkan berdasarkan <span className="font-bold">jalur kesulitan stage</span> yang kamu tempuh dan <span className="font-bold">kelulusan di Stage 3</span>. Semakin tinggi jalur yang berhasil kamu lalui, semakin tinggi predikatmu.
@@ -393,15 +370,15 @@ const ExamInfoPage: FC = () => {
           </div>
 
           {/* Predikat Table */}
-          <div className="overflow-hidden rounded-2xl bg-white shadow-lg shadow-black/[0.04] ring-1 ring-black/[0.04]">
+          <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-[#ECE7DF]">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 bg-gray-50">
-                    <th className="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">Predikat</th>
-                    <th className="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">Peringkat</th>
-                    <th className="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">Jalur Stage 3</th>
-                    <th className="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">Kondisi</th>
+                    <th className="px-5 py-3.5 text-xs font-bold text-gray-400">Predikat</th>
+                    <th className="px-5 py-3.5 text-xs font-bold text-gray-400">Peringkat</th>
+                    <th className="px-5 py-3.5 text-xs font-bold text-gray-400">Jalur Stage 3</th>
+                    <th className="px-5 py-3.5 text-xs font-bold text-gray-400">Kondisi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -416,7 +393,7 @@ const ExamInfoPage: FC = () => {
                           <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gray-100 text-xs font-black text-gray-600">{p.rank}</span>
                         </td>
                         <td className="px-5 py-4">
-                          <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${c.badge}`}>{p.path}</span>
+                          <span className={`inline-block rounded px-2.5 py-0.5 text-[11px] font-bold ${c.badge}`}>{p.path}</span>
                         </td>
                         <td className="px-5 py-4 text-xs text-gray-500">{p.condition}</td>
                       </tr>
@@ -436,9 +413,9 @@ const ExamInfoPage: FC = () => {
                 <div key={p.name}>
                   <button
                     onClick={() => setExpandedPredikat(isOpen ? null : p.name)}
-                    className={`flex w-full items-center gap-3 rounded-2xl ${c.bg} p-4 ring-1 ${c.ring} text-left transition-all hover:shadow-sm sm:p-5`}
+                    className={`flex w-full items-center gap-3 rounded-2xl ${c.bg} p-4 ring-1 ${c.ring} text-left transition sm:p-5`}
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-black text-gray-600 shadow-sm">{p.rank}</div>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-black text-[#475569]">{p.rank}</div>
                     <div className="flex-1 min-w-0">
                       <span className={`text-base font-bold ${c.text}`}>{p.name}</span>
                       <p className="mt-0.5 text-[11px] text-gray-500">{p.condition}</p>
@@ -471,7 +448,7 @@ const ExamInfoPage: FC = () => {
             subtitle="3 aspek kompetensi yang diukur di setiap stage"
           />
 
-          <div className="mb-8 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 p-5 ring-1 ring-emerald-100 sm:p-6">
+          <div className="mb-8 rounded-2xl bg-[#ECFBF2] p-5 ring-1 ring-emerald-100 sm:p-6">
             <p className="text-[14px] leading-relaxed text-gray-700">
               Setiap stage terdiri dari <span className="font-bold text-emerald-700">12 soal</span> yang dibagi rata ke dalam 3 domain kognitif: <span className="font-bold">Knowing</span> (pemahaman), <span className="font-bold">Applying</span> (penerapan), dan <span className="font-bold">Reasoning</span> (penalaran). Skor per domain dihitung independen dan menghasilkan <span className="font-bold">3 simpulan kognitif</span> tambahan di luar predikat keseluruhan.
             </p>
@@ -484,14 +461,10 @@ const ExamInfoPage: FC = () => {
               return (
                 <motion.div
                   key={d.id}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
                   className={`rounded-2xl ${c.bg} p-5 ring-1 ${c.ring} sm:p-6`}
                 >
                   <div className="flex items-start gap-4">
-                    <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${d.gradient} text-white shadow-sm`}>
+                    <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${d.gradient}`}>
                       <Icon size={24} />
                     </div>
                     <div className="flex-1">
@@ -500,7 +473,7 @@ const ExamInfoPage: FC = () => {
                       <p className="mt-2 text-[13px] leading-relaxed text-gray-600">{d.desc}</p>
 
                       <div className="mt-4">
-                        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-gray-400">Yang Diuji</p>
+                        <p className="mb-2 text-xs font-bold text-gray-400">Yang Diuji</p>
                         <div className="grid gap-1.5 sm:grid-cols-2">
                           {d.whatItTests.map((item, j) => (
                             <div key={j} className="flex items-start gap-2">
@@ -523,8 +496,8 @@ const ExamInfoPage: FC = () => {
           </div>
 
           {/* Level explanation */}
-          <div className="mt-6 rounded-2xl bg-white p-5 shadow-lg shadow-black/[0.04] ring-1 ring-black/[0.04] sm:p-6">
-            <h3 className="mb-4 text-sm font-bold text-[#0E1E47]">Level Kompetensi per Domain</h3>
+          <div className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-[#ECE7DF] sm:p-6">
+            <h3 className="mb-4 text-sm font-bold text-[#0F172A]">Level Kompetensi per Domain</h3>
             <div className="grid gap-3 sm:grid-cols-3">
               {[
                 { level: 'Tinggi', range: '≥75%', desc: 'Menguasai dan konsisten', color: 'emerald' },
@@ -565,16 +538,12 @@ const ExamInfoPage: FC = () => {
               return (
                 <motion.div
                   key={i}
-                  initial={{ opacity: 0, y: 8 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.05 }}
-                  className="rounded-2xl bg-white p-5 shadow-md shadow-black/[0.03] ring-1 ring-black/[0.04]"
+                  className="rounded-2xl bg-white p-5 ring-1 ring-[#ECE7DF]"
                 >
                   <div className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-${item.color}-50`}>
                     <Icon size={20} className={`text-${item.color}-600`} />
                   </div>
-                  <h3 className="text-sm font-bold text-[#0E1E47]">{item.title}</h3>
+                  <h3 className="text-sm font-bold text-[#0F172A]">{item.title}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-gray-500">{item.desc}</p>
                 </motion.div>
               );
@@ -582,8 +551,8 @@ const ExamInfoPage: FC = () => {
           </div>
 
           {/* Timeline */}
-          <div className="mt-8 rounded-2xl bg-white p-5 shadow-lg shadow-black/[0.04] ring-1 ring-black/[0.04] sm:p-6">
-            <h3 className="mb-5 text-sm font-bold text-[#0E1E47]">Alur Waktu Ujian</h3>
+          <div className="mt-8 rounded-2xl bg-white p-5 ring-1 ring-[#ECE7DF] sm:p-6">
+            <h3 className="mb-5 text-sm font-bold text-[#0F172A]">Alur Waktu Ujian</h3>
             <div className="relative space-y-0">
               {[
                 { time: 'Mulai', label: 'Masuk dengan kode ujian', desc: 'Tunggu di ruang tunggu jika mode manual' },
@@ -597,15 +566,15 @@ const ExamInfoPage: FC = () => {
                 <div key={i} className="flex gap-4">
                   <div className="flex flex-col items-center">
                     <div className={`flex h-8 w-8 items-center justify-center rounded-full text-[10px] font-bold ${
-                      item.time === 'Selesai' ? 'bg-emerald-100 text-emerald-600' : item.time === 'Istirahat' ? 'bg-amber-100 text-amber-600' : 'bg-violet-100 text-violet-600'
+                      item.time === 'Selesai' ? 'bg-emerald-100 text-emerald-600' : item.time === 'Istirahat' ? 'bg-amber-100 text-amber-600' : 'bg-blue-100 text-blue-600'
                     }`}>
                       {i + 1}
                     </div>
                     {i < 6 && <div className="h-full w-px bg-gray-200" />}
                   </div>
                   <div className="pb-6">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{item.time}</p>
-                    <p className="text-sm font-bold text-[#0E1E47]">{item.label}</p>
+                    <p className="text-xs font-bold text-gray-400">{item.time}</p>
+                    <p className="text-sm font-bold text-[#0F172A]">{item.label}</p>
                     <p className="text-xs text-gray-500">{item.desc}</p>
                   </div>
                 </div>
@@ -627,9 +596,9 @@ const ExamInfoPage: FC = () => {
 
           <div className="grid gap-6 sm:grid-cols-2">
             {/* Before exam */}
-            <div className="rounded-2xl bg-white p-5 shadow-lg shadow-black/[0.04] ring-1 ring-black/[0.04] sm:p-6">
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-[#0E1E47]">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-violet-100 text-[10px] font-bold text-violet-600">1</span>
+            <div className="rounded-2xl bg-white p-5 ring-1 ring-[#ECE7DF] sm:p-6">
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-[#0F172A]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-600">1</span>
                 Sebelum Ujian
               </h3>
               <div className="space-y-2.5">
@@ -641,7 +610,7 @@ const ExamInfoPage: FC = () => {
                   'Siapkan perangkat dan koneksi internet yang stabil',
                 ].map((tip, i) => (
                   <div key={i} className="flex items-start gap-2.5">
-                    <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-violet-400" />
+                    <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-blue-400" />
                     <span className="text-[13px] text-gray-600">{tip}</span>
                   </div>
                 ))}
@@ -649,8 +618,8 @@ const ExamInfoPage: FC = () => {
             </div>
 
             {/* During exam */}
-            <div className="rounded-2xl bg-white p-5 shadow-lg shadow-black/[0.04] ring-1 ring-black/[0.04] sm:p-6">
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-[#0E1E47]">
+            <div className="rounded-2xl bg-white p-5 ring-1 ring-[#ECE7DF] sm:p-6">
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-[#0F172A]">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-600">2</span>
                 Selama Ujian
               </h3>
@@ -673,7 +642,7 @@ const ExamInfoPage: FC = () => {
           </div>
 
           {/* Key insight */}
-          <div className="mt-6 rounded-2xl bg-gradient-to-r from-[#5841EA] to-[#7B6AEF] p-6 text-white sm:p-8">
+          <div className="mt-6 rounded-2xl bg-[#4F6EF7] p-6 text-white sm:p-8">
             <div className="flex items-start gap-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20">
                 <Sparkles size={20} />
@@ -705,17 +674,13 @@ const ExamInfoPage: FC = () => {
               return (
                 <motion.div
                   key={i}
-                  initial={{ opacity: 0 }}
-                  whileInView={{ opacity: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.03 }}
                 >
                   <button
                     onClick={() => setExpandedFaq(isOpen ? null : i)}
-                    className="flex w-full items-center gap-3 rounded-xl bg-white px-5 py-4 text-left shadow-sm ring-1 ring-black/[0.04] transition-all hover:bg-gray-50 hover:shadow-md"
+                    className="flex w-full items-center gap-3 rounded-2xl bg-white px-5 py-4 text-left ring-1 ring-[#ECE7DF] transition hover:bg-[#FBFAF8]"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#5841EA]/10 text-[11px] font-bold text-[#5841EA]">{i + 1}</span>
-                    <span className="flex-1 text-sm font-semibold text-[#0E1E47]">{item.q}</span>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#4F6EF7]/10 text-[11px] font-bold text-[#4F6EF7]">{i + 1}</span>
+                    <span className="flex-1 text-sm font-semibold text-[#0F172A]">{item.q}</span>
                     {isOpen ? <ChevronUp size={16} className="shrink-0 text-gray-400" /> : <ChevronDown size={16} className="shrink-0 text-gray-400" />}
                   </button>
                   <AnimatePresence>
@@ -735,12 +700,12 @@ const ExamInfoPage: FC = () => {
 
         {/* ── CTA ── */}
         <section className="mt-16 text-center sm:mt-20">
-          <div className="rounded-3xl bg-gradient-to-br from-[#5841EA] to-[#7B6AEF] p-8 text-white shadow-xl shadow-[#5841EA]/20 sm:p-10">
+          <div className="rounded-3xl bg-gradient-to-br from-[#4F6EF7] to-[#38BDF8] p-8 text-white sm:p-10">
             <h2 className="font-display text-2xl font-extrabold sm:text-3xl">Siap Menguji Kompetensimu?</h2>
             <p className="mx-auto mt-3 max-w-md text-sm text-white/70">Masukkan kode ujian dari gurumu dan buktikan penguasaan konsep kiamu!</p>
             <Link
               href="/exam"
-              className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-white px-8 py-3.5 text-sm font-bold text-[#5841EA] shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-white px-8 py-3.5 text-sm font-bold text-[#4F6EF7] transition hover:bg-[#F8FAFF]"
             >
               Mulai Ujian <ArrowRight size={16} />
             </Link>
@@ -754,16 +719,15 @@ const ExamInfoPage: FC = () => {
 
 /* ── Helper Components ── */
 
-const SectionHeader: FC<{ number: string; icon: LucideIcon; title: string; subtitle: string }> = ({ number, icon: Icon, title, subtitle }) => (
-  <div className="mb-8">
-    <div className="mb-3 flex items-center gap-3">
-      <span className="font-display text-3xl font-black text-[#5841EA]/20">{number}</span>
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5841EA]/10">
-        <Icon size={20} className="text-[#5841EA]" />
-      </div>
+const SectionHeader: FC<{ number?: string; icon: LucideIcon; title: string; subtitle: string }> = ({ icon: Icon, title, subtitle }) => (
+  <div className="mb-6 flex items-start gap-3">
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EDF1FE]">
+      <Icon size={20} className="text-[#4F6EF7]" />
+    </span>
+    <div>
+      <h2 className="font-display text-xl font-extrabold text-[#0F172A] sm:text-2xl">{title}</h2>
+      <p className="mt-0.5 text-sm text-[#475569]">{subtitle}</p>
     </div>
-    <h2 className="font-display text-2xl font-extrabold text-[#0E1E47] sm:text-3xl">{title}</h2>
-    <p className="mt-1 text-sm text-gray-400">{subtitle}</p>
   </div>
 );
 
@@ -771,7 +735,7 @@ const InfoItem: FC<{ label: string; value: string; icon?: React.ReactNode }> = (
   <div className="flex items-start gap-2">
     {icon && <span className="mt-0.5 shrink-0">{icon}</span>}
     <div>
-      <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{label}</p>
+      <p className="text-xs font-bold text-gray-400">{label}</p>
       <p className="mt-0.5 text-[13px] text-gray-600">{value}</p>
     </div>
   </div>
@@ -781,7 +745,7 @@ const FlowNode: FC<{ label: string; sub: string; color: string }> = ({ label, su
   const colors: Record<string, string> = {
     amber: 'bg-amber-50 ring-amber-200 text-amber-700',
     blue: 'bg-blue-50 ring-blue-200 text-blue-700',
-    violet: 'bg-violet-50 ring-violet-200 text-violet-700',
+    violet: 'bg-blue-50 ring-blue-200 text-blue-700',
     rose: 'bg-rose-50 ring-rose-200 text-rose-700',
     orange: 'bg-orange-50 ring-orange-200 text-orange-700',
     slate: 'bg-slate-50 ring-slate-200 text-slate-600',

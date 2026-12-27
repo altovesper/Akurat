@@ -1,107 +1,209 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase-admin';
+import { randomBytes, randomInt } from 'crypto';
+import { adminAuth, adminDb, runTransaction } from '@/lib/firebase-admin';
 import { FieldValue } from '@/lib/pg-firestore';
-import { mockPurchasesAllowed } from '@/lib/token-ledger';
 import { JOIN_TOKEN_COST, getPaywallState } from '@/lib/token-paywall';
+import { getPaymentSettings } from '@/lib/payment-settings';
+import { toMillis } from '@/lib/msat-session';
+import { consumeRateLimit } from '@/lib/rate-limit-server';
+import { rateLimitMessage } from '@/lib/rate-limit';
+import {
+  ADMIN_EMAIL,
+  MAX_OPEN_ORDERS,
+  ORDER_RATE_LIMIT,
+  QRIS_INFO,
+  TOKEN_PACKAGES,
+} from '@/lib/payment-config';
+import { serializeOrder } from '@/lib/token-orders-server';
+import {
+  expiryFrom,
+  findPackage,
+  generateOrderCode,
+  isOpen,
+  randomUniqueCode,
+  totalWithCode,
+} from '@/lib/token-orders';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * GET /api/exam/tokens — list user's token history
- * POST /api/exam/tokens — purchase tokens (mock for dev)
- */
-export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+type Data = Record<string, unknown>;
 
+async function authenticate(req: NextRequest) {
+  const header = req.headers.get('Authorization');
+  if (!header?.startsWith('Bearer ')) return null;
   try {
-    const decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
-
-    // Get token balance
-    const userDoc = await adminDb.collection('exam_users').doc(decoded.uid).get();
-    const tokenBalance = userDoc.exists ? (userDoc.data()?.tokenBalance ?? 0) : 0;
-
-    // Get token history
-    const tokensSnap = await adminDb.collection('exam_tokens')
-      .where('userId', '==', decoded.uid)
-      .orderBy('purchasedAt', 'desc')
-      .limit(50)
-      .get();
-
-    const tokens = tokensSnap.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-
-    const paywall = await getPaywallState();
-    return NextResponse.json({ tokenBalance, tokens, paywallEnabled: paywall.enabled, joinCost: JOIN_TOKEN_COST });
+    return await adminAuth.verifyIdToken(header.slice(7));
   } catch {
-    return NextResponse.json({ error: 'Token tidak valid' }, { status: 401 });
+    return null;
   }
 }
 
 /**
- * POST /api/exam/tokens — purchase tokens (mock for dev)
- * Body: { quantity: number, amount: number }
+ * GET /api/exam/tokens
+ * Balance, payment switches, packages, the participant's orders and their ledger.
+ */
+export async function GET(req: NextRequest) {
+  const decoded = await authenticate(req);
+  if (!decoded) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  try {
+    const [userDoc, paywall, payment, ordersSnap, ledgerSnap] = await Promise.all([
+      adminDb.collection('exam_users').doc(decoded.uid).get(),
+      getPaywallState(),
+      getPaymentSettings(),
+      adminDb.collection('token_orders').where('userId', '==', decoded.uid).orderBy('createdAt', 'desc').limit(20).get(),
+      adminDb.collection('exam_token_ledger').where('userId', '==', decoded.uid).orderBy('createdAt', 'desc').limit(20).get(),
+    ]);
+
+    const rawBalance = userDoc.data()?.tokenBalance;
+    const nowMs = Date.now();
+
+    return NextResponse.json({
+      tokenBalance: typeof rawBalance === 'number' ? rawBalance : 0,
+      paywallEnabled: paywall.enabled,
+      joinCost: JOIN_TOKEN_COST,
+      qrisEnabled: payment.qrisEnabled,
+      packages: TOKEN_PACKAGES,
+      payee: {
+        name: QRIS_INFO.displayName,
+        merchantName: QRIS_INFO.merchantName,
+        nmid: QRIS_INFO.nmid,
+        qrisImage: QRIS_INFO.imagePath,
+        adminEmail: ADMIN_EMAIL,
+      },
+      maxOpenOrders: MAX_OPEN_ORDERS,
+      orders: ordersSnap.docs.map((d) => serializeOrder(d.id, d.data() as Data, nowMs)),
+      ledger: ledgerSnap.docs.map((d) => {
+        const l = d.data() as Data;
+        return {
+          id: d.id,
+          delta: Number(l.delta ?? 0),
+          balanceAfter: Number(l.balanceAfter ?? 0),
+          type: String(l.type ?? ''),
+          reason: String(l.reason ?? ''),
+          createdAtMs: toMillis(l.createdAt),
+        };
+      }),
+    });
+  } catch (err) {
+    console.error('[exam/tokens GET]', err);
+    return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 });
+  }
+}
+
+type CreateOutcome =
+  | { kind: 'rejected'; status: number; error: string }
+  | { kind: 'created'; id: string; data: Data };
+
+/**
+ * POST /api/exam/tokens
+ * Body: { packageId }
+ * Opens a QRIS order. Price, quantity and the unique amount come from the
+ * server; nothing about the amount is read from the request. Tokens are only
+ * credited later, when an admin confirms the payment.
  */
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const decoded = await authenticate(req);
+  if (!decoded) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  let decoded;
-  try {
-    decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
-  } catch {
-    return NextResponse.json({ error: 'Token tidak valid' }, { status: 401 });
-  }
-
-  let body: { quantity?: number; amount?: number };
+  let body: { packageId?: unknown };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Request body tidak valid' }, { status: 400 });
   }
 
-  // Without a payment provider this would hand out free tokens, so it stays off in production.
-  if (!mockPurchasesAllowed({ NODE_ENV: process.env.NODE_ENV, ALLOW_MOCK_TOKEN_PURCHASE: process.env.ALLOW_MOCK_TOKEN_PURCHASE })) {
-    return NextResponse.json({ error: 'Pembelian token belum tersedia. Hubungi administrator untuk menambah token.', code: 'payments-unavailable' }, { status: 403 });
-  }
+  const pkg = findPackage(body.packageId);
+  if (!pkg) return NextResponse.json({ error: 'Paket token tidak dikenal' }, { status: 400 });
 
-  const quantity = body.quantity;
-  if (!quantity || quantity < 1 || quantity > 100) {
-    return NextResponse.json({ error: 'Jumlah token tidak valid (1-100)' }, { status: 400 });
-  }
+  const limit = await consumeRateLimit(`token_order:${decoded.uid}`, ORDER_RATE_LIMIT.limit, ORDER_RATE_LIMIT.windowMs);
+  if (!limit.allowed) return NextResponse.json({ error: rateLimitMessage(limit.retryAfterSec) }, { status: 429 });
 
   try {
-    // Create token records
-    const batch = adminDb.batch();
-    for (let i = 0; i < quantity; i++) {
-      const tokenRef = adminDb.collection('exam_tokens').doc();
-      batch.set(tokenRef, {
-        userId: decoded.uid,
-        status: 'active',
-        purchasedAt: FieldValue.serverTimestamp(),
-        usedAt: null,
-        examSessionId: null,
-        amount: body.amount ?? 0,
-        paymentMethod: 'mock',
-        paymentRef: `MOCK-${Date.now()}-${i}`,
-      });
+    const payment = await getPaymentSettings();
+    if (!payment.qrisEnabled) {
+      return NextResponse.json({ error: 'Pembayaran sedang ditutup. Hubungi admin untuk menambah token.', code: 'payments-closed' }, { status: 403 });
     }
 
-    // Update user balance
-    const userRef = adminDb.collection('exam_users').doc(decoded.uid);
-    batch.update(userRef, { tokenBalance: FieldValue.increment(quantity) });
+    const userDoc = await adminDb.collection('exam_users').doc(decoded.uid).get();
+    const user = userDoc.exists() ? (userDoc.data() as Data) : null;
+    if (!user || user.isActive !== true) {
+      return NextResponse.json({ error: 'Akun peserta tidak aktif' }, { status: 403 });
+    }
 
-    await batch.commit();
+    const outcome = await runTransaction(async (tx): Promise<CreateOutcome> => {
+      // One global lock keeps unique amounts unique across everyone's open orders.
+      await tx.lock('token_order_create');
+      const nowMs = Date.now();
 
-    return NextResponse.json({ success: true, added: quantity }, { status: 201 });
+      const openSnap = await adminDb.collection('token_orders').where('status', '==', 'pending').get();
+      const open = openSnap.docs
+        .map((d) => d.data() as Data)
+        .filter((d) => isOpen({ status: 'pending', expiresAtMs: toMillis(d.expiresAt) }, nowMs));
+
+      const mine = open.filter((d) => d.userId === decoded.uid).length;
+      if (mine >= MAX_OPEN_ORDERS) {
+        return {
+          kind: 'rejected',
+          status: 409,
+          error: `Kamu masih punya ${mine} order yang belum dibayar. Selesaikan atau batalkan dulu sebelum membuat order baru.`,
+        };
+      }
+
+      const taken = new Set(open.map((d) => Number(d.totalAmount)));
+      let uniqueCode = 0;
+      for (let i = 0; i < 99; i++) {
+        const candidate = randomUniqueCode(randomInt);
+        if (!taken.has(totalWithCode(pkg.price, candidate))) { uniqueCode = candidate; break; }
+      }
+      if (uniqueCode === 0) {
+        for (let c = 1; c <= 99; c++) {
+          if (!taken.has(totalWithCode(pkg.price, c))) { uniqueCode = c; break; }
+        }
+      }
+      if (uniqueCode === 0) {
+        return { kind: 'rejected', status: 503, error: 'Antrean pembayaran sedang penuh. Coba lagi beberapa saat lagi.' };
+      }
+
+      let orderCode = '';
+      for (let i = 0; i < 5; i++) {
+        const candidate = generateOrderCode(new Date(nowMs), () => randomBytes(1)[0]);
+        const clash = await adminDb.collection('token_orders').where('orderCode', '==', candidate).limit(1).get();
+        if (clash.empty) { orderCode = candidate; break; }
+      }
+      if (!orderCode) return { kind: 'rejected', status: 503, error: 'Gagal membuat kode order. Coba lagi.' };
+
+      const ref = adminDb.collection('token_orders').doc();
+      const data: Data = {
+        orderCode,
+        userId: decoded.uid,
+        userName: (user.displayName as string) ?? '',
+        userEmail: (user.email as string) ?? '',
+        method: 'qris_manual',
+        packageId: pkg.id,
+        quantity: pkg.quantity,
+        baseAmount: pkg.price,
+        uniqueCode,
+        totalAmount: totalWithCode(pkg.price, uniqueCode),
+        status: 'pending',
+        createdAt: FieldValue.serverTimestamp(),
+        expiresAt: new Date(expiryFrom(nowMs)),
+        reportedAt: null,
+        reviewedAt: null,
+        reviewedById: null,
+        reviewNote: '',
+        ledgerId: null,
+      };
+      await tx.set(ref, data);
+      return { kind: 'created', id: ref.id, data };
+    });
+
+    if (outcome.kind === 'rejected') return NextResponse.json({ error: outcome.error }, { status: outcome.status });
+
+    const fresh = await adminDb.collection('token_orders').doc(outcome.id).get();
+    return NextResponse.json({ order: serializeOrder(outcome.id, fresh.data() as Data, Date.now()) }, { status: 201 });
   } catch (err) {
-    console.error('Token purchase error:', err);
+    console.error('[exam/tokens POST]', err);
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 });
   }
 }

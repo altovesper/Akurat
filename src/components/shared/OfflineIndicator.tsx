@@ -1,29 +1,36 @@
 'use client';
 
 import { FC, useEffect, useState } from 'react';
-import { WifiOff } from 'lucide-react';
 
+type State = 'online' | 'offline' | 'back';
+
+/** Quiet while online. Grey dots while the line is down, coloured ones once it returns. */
 export const OfflineIndicator: FC = () => {
-  const [offline, setOffline] = useState(false);
+  const [state, setState] = useState<State>('online');
 
   useEffect(() => {
-    setOffline(!navigator.onLine);
-    const handleOffline = () => setOffline(true);
-    const handleOnline = () => setOffline(false);
-    window.addEventListener('offline', handleOffline);
-    window.addEventListener('online', handleOnline);
+    let timer: ReturnType<typeof setTimeout>;
+    if (!navigator.onLine) setState('offline');
+    const onOffline = () => { clearTimeout(timer); setState('offline'); };
+    const onOnline = () => { setState('back'); timer = setTimeout(() => setState('online'), 2600); };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     return () => {
-      window.removeEventListener('offline', handleOffline);
-      window.removeEventListener('online', handleOnline);
+      clearTimeout(timer);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
     };
   }, []);
 
-  if (!offline) return null;
-
   return (
-    <div className="fixed left-0 right-0 top-0 z-[300] bg-gray-900 px-4 py-2 text-center text-xs font-medium text-white">
-      <WifiOff size={12} className="mr-1.5 inline" />
-      Kamu sedang offline
+    <div role="status" className="net-bar" data-state={state}>
+      {state !== 'online' && (
+        <>
+          <span className="net-dots" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+          {state === 'offline' ? 'Internetmu putus. Jangan tutup halaman ini, tunggu sampai tersambung lagi.' : 'Sudah tersambung lagi.'}
+        </>
+      )}
     </div>
   );
 };

@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   PlusCircle, BookOpen, Clock, Edit3, Trash2, Eye, EyeOff,
   Search, Filter, Lock, History, ChevronDown, ChevronUp, X,
-  ShieldCheck, User, Download, FileJson,
+  ShieldCheck, Download, FileJson,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { RoleGuard } from '@/components/guards/RoleGuard';
@@ -257,72 +257,62 @@ const TeacherMaterials: FC = () => {
 
   return (
     <RoleGuard allowedRoles={['teacher', 'admin']}>
-      <div className="mx-auto max-w-5xl py-8">
-        {/* ── Header ──────────────────────────────────────────────────────── */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-6 rounded-3xl bg-gradient-to-br from-primary via-blue-600 to-indigo-700 p-6 text-white shadow-sm"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="font-display text-2xl font-extrabold">Kelola Materi</h1>
-              <p className="mt-1 text-sm text-white/80">
-                {materials.filter(m => m.status === 'published').length} dipublikasi · {materials.length} total
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={exportFormat}
-                className="flex items-center gap-2 rounded-xl bg-white/20 px-4 py-2 text-sm font-medium text-white backdrop-blur-sm hover:bg-white/30 transition-colors"
-                title="Download template format import"
-              >
-                <FileJson size={15} />
-                Template
-              </button>
-              <button
-                onClick={openCreate}
-                className="flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 transition-colors"
-              >
-                <PlusCircle size={16} /> Tambah Materi
-              </button>
-            </div>
+      <div className="mx-auto max-w-5xl pb-24 pt-2 sm:pt-6">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-display text-2xl font-extrabold text-[#0F172A] sm:text-[28px]">Materi belajar</h1>
+            <p className="mt-1 text-sm text-[#475569]">
+              {materials.filter(m => m.status === 'published').length} dari {materials.length} materi sudah bisa dibaca siswa.
+            </p>
           </div>
-        </motion.div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={exportFormat}
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] ring-1 ring-[#ECE7DF] transition hover:ring-[#4F6EF7]/40"
+              title="Unduh contoh format untuk impor materi"
+            >
+              <FileJson size={15} className="text-[#4F6EF7]" />
+              Unduh format impor
+            </button>
+            <button
+              onClick={openCreate}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#4F6EF7] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#3D5BE0]"
+            >
+              <PlusCircle size={16} /> Tambah materi
+            </button>
+          </div>
+        </header>
 
         {/* ── Filters ─────────────────────────────────────────────────────── */}
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.06 }}
           className="mb-6 flex flex-wrap items-center gap-3"
         >
           <div className="relative flex-1 min-w-52">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
             <input
-              placeholder="Cari materi..."
+              placeholder="Cari judul atau topik materi"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 bg-white py-2 pl-9 pr-4 text-sm outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100"
+              className="w-full rounded-xl border border-[#E5E0D8] bg-white py-2 pl-9 pr-4 text-sm outline-none focus:border-[#4F6EF7]/60 focus:ring-2 focus:ring-[#4F6EF7]/20"
             />
           </div>
           <div className="flex items-center gap-2">
-            <Filter size={14} className="text-gray-400" />
+            <Filter size={14} className="text-[#94A3B8]" />
             <select
               value={filterTopic}
               onChange={e => setFilterTopic(e.target.value)}
-              className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 outline-none focus:border-emerald-300"
+              className="rounded-xl border border-[#E5E0D8] bg-white px-3 py-2 text-sm text-[#475569] outline-none focus:border-[#4F6EF7]/60"
             >
-              <option value="">Semua Topik</option>
+              <option value="">Semua topik</option>
               {TOPICS.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
             <select
               value={filterStatus}
               onChange={e => setFilterStatus(e.target.value)}
-              className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 outline-none focus:border-emerald-300"
+              className="rounded-xl border border-[#E5E0D8] bg-white px-3 py-2 text-sm text-[#475569] outline-none focus:border-[#4F6EF7]/60"
             >
-              <option value="">Semua Status</option>
-              <option value="published">Publik</option>
+              <option value="">Semua status</option>
+              <option value="published">Terbit</option>
               <option value="draft">Draf</option>
             </select>
           </div>
@@ -332,10 +322,9 @@ const TeacherMaterials: FC = () => {
         {adminMaterials.length > 0 && (
           <div className="mb-8">
             <div className="mb-3 flex items-center gap-2">
-              <ShieldCheck size={15} className="text-primary" />
-              <h2 className="text-sm font-bold text-gray-700">Materi dari Admin</h2>
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                Read-only untuk guru
+              <h2 className="font-display text-lg font-extrabold text-[#0F172A]">Materi dari admin</h2>
+              <span className="rounded bg-[#FFF7E6] px-2.5 py-0.5 text-xs font-semibold text-[#B45309]">
+                Hanya bisa dibaca
               </span>
             </div>
             <div className="space-y-3">
@@ -360,16 +349,15 @@ const TeacherMaterials: FC = () => {
         {/* ── Teacher Materials Section ────────────────────────────────────── */}
         <div>
           <div className="mb-3 flex items-center gap-2">
-            <User size={15} className="text-emerald-600" />
-            <h2 className="text-sm font-bold text-gray-700">Materi dari Guru</h2>
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-              Dapat diedit semua guru
+            <h2 className="font-display text-lg font-extrabold text-[#0F172A]">Materi dari guru</h2>
+            <span className="rounded bg-[#ECFBF2] px-2.5 py-0.5 text-xs font-semibold text-[#00873A]">
+              Bisa diubah semua guru
             </span>
           </div>
           {teacherMaterials.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-gray-200 py-16 text-center">
+            <div className="rounded-2xl border-2 border-dashed border-[#E5E0D8] py-16 text-center">
               <BookOpen size={32} className="mx-auto mb-3 text-gray-300" />
-              <p className="text-sm font-medium text-gray-400">Belum ada materi</p>
+              <p className="text-sm font-medium text-[#94A3B8]">Belum ada materi</p>
               <button
                 onClick={openCreate}
                 className="mt-4 rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary/90"
@@ -402,8 +390,6 @@ const TeacherMaterials: FC = () => {
       <AnimatePresence>
         {modal && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 px-4 py-8 backdrop-blur-sm"
             onClick={e => { if (e.target === e.currentTarget) closeModal(); }}
@@ -415,9 +401,9 @@ const TeacherMaterials: FC = () => {
               className="w-full max-w-3xl rounded-2xl bg-white shadow-2xl"
             >
               {/* Modal header */}
-              <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+              <div className="flex items-center justify-between border-b border-[#F1EDE6] px-6 py-4">
                 <div>
-                  <h2 className="font-display text-lg font-bold text-gray-900">
+                  <h2 className="font-display text-lg font-bold text-[#0F172A]">
                     {modal === 'create' ? 'Tambah Materi Baru' : `Edit: ${editTarget?.title}`}
                   </h2>
                   {modal === 'edit' && editTarget?.createdByRole === 'admin' && (
@@ -426,7 +412,7 @@ const TeacherMaterials: FC = () => {
                     </p>
                   )}
                 </div>
-                <button onClick={closeModal} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+                <button onClick={closeModal} className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#F1EDE6] hover:text-[#475569]">
                   <X size={18} />
                 </button>
               </div>
@@ -436,87 +422,87 @@ const TeacherMaterials: FC = () => {
                 {/* Meta fields */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="sm:col-span-2">
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Judul *</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Judul *</label>
                     <input
                       value={form.title}
                       onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                       placeholder="Judul materi"
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-[#4F6EF7]/60 focus:ring-2 focus:ring-[#4F6EF7]/20"
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Deskripsi</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Deskripsi</label>
                     <input
                       value={form.description}
                       onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                       placeholder="Deskripsi singkat"
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-[#4F6EF7]/60 focus:ring-2 focus:ring-[#4F6EF7]/20"
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Topik</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Topik</label>
                     <select
                       value={form.topic}
                       onChange={e => setForm(f => ({ ...f, topic: e.target.value }))}
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-300"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-[#4F6EF7]/60"
                     >
                       {TOPICS.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Subtopik</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Subtopik</label>
                     <input
                       value={form.subtopic}
                       onChange={e => setForm(f => ({ ...f, subtopic: e.target.value }))}
                       placeholder="mis. konsep-mol"
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-[#4F6EF7]/60 focus:ring-2 focus:ring-[#4F6EF7]/20"
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Estimasi Waktu (menit)</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Estimasi Waktu (menit)</label>
                     <input
                       type="number"
                       min={1}
                       value={form.estimatedTime}
                       onChange={e => setForm(f => ({ ...f, estimatedTime: Number(e.target.value) }))}
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-[#4F6EF7]/60 focus:ring-2 focus:ring-[#4F6EF7]/20"
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Urutan</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Urutan</label>
                     <input
                       type="number"
                       min={0}
                       value={form.order}
                       onChange={e => setForm(f => ({ ...f, order: Number(e.target.value) }))}
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-[#4F6EF7]/60 focus:ring-2 focus:ring-[#4F6EF7]/20"
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Tujuan Pembelajaran (satu per baris)</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Tujuan Pembelajaran (satu per baris)</label>
                     <textarea
                       value={form.learningObjectives}
                       onChange={e => setForm(f => ({ ...f, learningObjectives: e.target.value }))}
                       rows={3}
                       placeholder="Siswa dapat memahami..."
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-[#4F6EF7]/60 focus:ring-2 focus:ring-[#4F6EF7]/20"
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Prasyarat (satu per baris)</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Prasyarat (satu per baris)</label>
                     <textarea
                       value={form.prerequisites}
                       onChange={e => setForm(f => ({ ...f, prerequisites: e.target.value }))}
                       rows={3}
                       placeholder="Konsep-konsep yang harus dikuasai..."
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-[#4F6EF7]/60 focus:ring-2 focus:ring-[#4F6EF7]/20"
                     />
                   </div>
                 </div>
 
                 {/* Rich content editor */}
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-gray-700">Konten Materi</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Konten Materi</label>
                   <RichEditor
                     value={form.content}
                     onChange={v => setForm(f => ({ ...f, content: v }))}
@@ -528,24 +514,24 @@ const TeacherMaterials: FC = () => {
                 {/* Edit note (for edits) */}
                 {modal === 'edit' && (
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">
-                      Catatan Perubahan <span className="font-normal text-gray-400">(opsional)</span>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
+                      Catatan Perubahan <span className="font-normal text-[#94A3B8]">(opsional)</span>
                     </label>
                     <input
                       value={form.editNote}
                       onChange={e => setForm(f => ({ ...f, editNote: e.target.value }))}
                       placeholder="Apa yang diubah? mis. Perbaikan contoh soal bagian 3"
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-emerald-300 focus:ring-2 focus:ring-emerald-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-[#4F6EF7]/60 focus:ring-2 focus:ring-[#4F6EF7]/20"
                     />
                   </div>
                 )}
               </div>
 
               {/* Modal footer */}
-              <div className="flex items-center justify-end gap-3 border-t border-gray-100 px-6 py-4">
+              <div className="flex items-center justify-end gap-3 border-t border-[#F1EDE6] px-6 py-4">
                 <button
                   onClick={closeModal}
-                  className="rounded-xl border border-gray-200 px-5 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                  className="rounded-xl border border-[#E5E0D8] px-5 py-2 text-sm font-medium text-[#475569] hover:bg-[#F7F5F2]"
                 >
                   Batal
                 </button>
@@ -555,7 +541,7 @@ const TeacherMaterials: FC = () => {
                   className="flex items-center gap-2 rounded-xl bg-primary px-6 py-2 text-sm font-semibold text-white shadow-md disabled:opacity-50"
                 >
                   {saving && <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
-                  {modal === 'create' ? 'Buat Materi' : 'Simpan Perubahan'}
+                  {modal === 'create' ? 'Buat Materi' : 'Simpan perubahan'}
                 </button>
               </div>
             </motion.div>
@@ -583,60 +569,51 @@ const MaterialCard: FC<{
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.03 }}
-      className={`group rounded-2xl bg-white shadow-sm transition-shadow hover:shadow-md ${
-        isAdminMaterial ? 'border border-primary/30' : ''
-      }`}
+      className="group rounded-3xl bg-white ring-1 ring-[#ECE7DF] transition hover:ring-[#4F6EF7]/40"
     >
       <div className="flex items-center gap-4 p-5">
         {/* Icon */}
         <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
           isAdminMaterial
-            ? 'bg-gradient-to-br from-primary to-blue-500'
-            : 'bg-gradient-to-br from-primary/10 to-blue-50'
+            ? 'bg-[#FFF7E6]'
+            : 'bg-[#EDF1FE]'
         }`}>
           {isAdminMaterial
-            ? <ShieldCheck size={20} className="text-primary" />
-            : <BookOpen size={20} className="text-emerald-600" />}
+            ? <ShieldCheck size={20} className="text-[#D97706]" />
+            : <BookOpen size={20} className="text-[#4F6EF7]" />}
         </div>
 
         {/* Info */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="truncate text-sm font-bold text-gray-900">{m.title}</h3>
+            <h3 className="truncate font-semibold text-[#0F172A]">{m.title}</h3>
             {isAdminMaterial && (
-              <span className="shrink-0 rounded-full bg-primary/5 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                Admin
+              <span className="shrink-0 rounded bg-[#FFF7E6] px-2.5 py-0.5 text-xs font-semibold text-[#B45309]">
+                Dari admin
               </span>
             )}
           </div>
-          <p className="mt-0.5 line-clamp-1 text-xs text-gray-500">{m.description}</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="flex items-center gap-1 text-[11px] text-gray-400">
-              <Clock size={11} /> {m.estimatedTime} menit
-            </span>
-            <span className="text-[11px] text-gray-400">{m.topic}</span>
-            {m.subtopic && <span className="text-[11px] text-gray-400">· {m.subtopic}</span>}
-            <span className="text-[11px] text-gray-300">
-              oleh <span className="text-gray-500">{m.createdByName}</span> · {fmtDate(m.createdAt)}
-            </span>
-          </div>
+          <p className="mt-0.5 line-clamp-1 text-sm text-[#475569]">{m.description}</p>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#64748B]">
+            <span className="inline-flex items-center gap-1"><Clock size={12} /> {m.estimatedTime} menit</span>
+            <span>{m.topic}{m.subtopic ? `, ${m.subtopic}` : ''}</span>
+            <span>{m.createdByName && m.createdByName !== 'Unknown' ? `Dibuat ${m.createdByName}, ` : 'Dibuat '}{fmtDate(m.createdAt)}</span>
+          </p>
         </div>
 
         {/* Status + Actions */}
         <div className="flex shrink-0 items-center gap-2">
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            m.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
+          <span className={`rounded px-3 py-1 text-xs font-semibold ${
+            m.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F1EDE6] text-[#64748B]'
           }`}>
-            {m.status === 'published' ? 'Publik' : 'Draf'}
+            {m.status === 'published' ? 'Terbit' : 'Draf'}
           </span>
           {canEdit && (
             <button
               onClick={onTogglePublish}
-              className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
-              title={m.status === 'published' ? 'Sembunyikan' : 'Publikasikan'}
+              className="rounded-lg p-2 text-[#94A3B8] transition-colors hover:bg-[#F1EDE6] hover:text-[#334155]"
+              title={m.status === 'published' ? 'Sembunyikan dari siswa' : 'Terbitkan untuk siswa'}
+              aria-label={m.status === 'published' ? 'Sembunyikan dari siswa' : 'Terbitkan untuk siswa'}
             >
               {m.status === 'published' ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
@@ -644,8 +621,8 @@ const MaterialCard: FC<{
           {canEdit ? (
             <button
               onClick={onEdit}
-              className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600"
-              title="Edit materi"
+              className="rounded-lg p-2 text-[#94A3B8] transition-colors hover:bg-emerald-50 hover:text-emerald-600"
+              title="Ubah materi" aria-label="Ubah materi"
             >
               <Edit3 size={15} />
             </button>
@@ -657,7 +634,7 @@ const MaterialCard: FC<{
           {canDelete && (
             <button
               onClick={onDelete}
-              className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500"
+              className="rounded-lg p-2 text-[#94A3B8] transition-colors hover:bg-red-50 hover:text-red-500"
               title="Hapus materi"
             >
               <Trash2 size={15} />
@@ -671,7 +648,7 @@ const MaterialCard: FC<{
         <div className="border-t border-gray-50">
           <button
             onClick={() => setExpandedLog(logOpen ? null : m.id)}
-            className="flex w-full items-center gap-2 px-5 py-2 text-xs text-gray-400 hover:text-gray-600 transition-colors"
+            className="flex w-full items-center gap-2 px-5 py-2 text-xs text-[#94A3B8] hover:text-[#475569] transition-colors"
           >
             <History size={12} />
             {m.editLog.length} riwayat perubahan
@@ -687,15 +664,15 @@ const MaterialCard: FC<{
               >
                 <div className="space-y-2 px-5 pb-4">
                   {[...m.editLog].reverse().map((entry, i) => (
-                    <div key={i} className="flex items-start gap-3 rounded-xl bg-gray-50 px-3 py-2.5">
-                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-blue-500 text-[10px] font-bold text-white">
+                    <div key={i} className="flex items-start gap-3 rounded-xl bg-[#F7F5F2] px-3 py-2.5">
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#4F6EF7] text-xs font-bold text-white">
                         {entry.editedByName?.charAt(0).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-gray-700">{entry.editedByName}</p>
-                        {entry.note && <p className="mt-0.5 text-xs text-gray-500">{entry.note}</p>}
+                        <p className="text-xs font-semibold text-[#334155]">{entry.editedByName}</p>
+                        {entry.note && <p className="mt-0.5 text-xs text-[#64748B]">{entry.note}</p>}
                       </div>
-                      <p className="shrink-0 text-[10px] text-gray-400">{fmtTime(entry.editedAt)}</p>
+                      <p className="shrink-0 text-xs text-[#94A3B8]">{fmtTime(entry.editedAt)}</p>
                     </div>
                   ))}
                 </div>

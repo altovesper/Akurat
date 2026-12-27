@@ -7,20 +7,16 @@ interface PageHeaderProps {
 }
 
 export const headerPrimaryButton =
-  'inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-primary shadow-sm transition-transform hover:scale-[1.03]';
+  'inline-flex items-center gap-2 rounded-xl bg-[#4F6EF7] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#3D5BE0]';
 export const headerSecondaryButton =
-  'inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/25';
+  'inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] ring-1 ring-[#ECE7DF] transition hover:ring-[#4F6EF7]/40';
 
 export const PageHeader: FC<PageHeaderProps> = ({ title, subtitle, actions }) => (
-  <header className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-blue-600 to-indigo-700 p-6 text-white shadow-lg shadow-blue-200/60 sm:p-7">
-    <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full bg-white/10" />
-    <div className="pointer-events-none absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-white/10" />
-    <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="max-w-xl">
-        <h1 className="font-display text-2xl font-extrabold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1.5 text-sm leading-relaxed text-blue-100">{subtitle}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+  <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="max-w-xl">
+      <h1 className="font-display text-2xl font-extrabold text-[#0F172A] sm:text-[28px]">{title}</h1>
+      {subtitle && <p className="mt-1 text-sm leading-relaxed text-[#475569]">{subtitle}</p>}
     </div>
+    {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
   </header>
 );

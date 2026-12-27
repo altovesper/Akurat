@@ -239,9 +239,9 @@ export const RichEditor: FC<RichEditorProps> = ({
   const toolbarBtn = 'flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors';
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div className="flex flex-col overflow-hidden rounded-xl border border-[#E5E0D8] bg-white shadow-sm">
       {/* ── Toolbar ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-0.5 border-b border-gray-100 bg-gray-50 px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-0.5 border-b border-[#F1EDE6] bg-[#F7F5F2] px-2 py-1.5">
         {/* Format group */}
         <button type="button" className={toolbarBtn} title="Tebal (Ctrl+B)" onClick={() => insert('**', '**')}>
           <Bold size={14} />
@@ -304,7 +304,7 @@ export const RichEditor: FC<RichEditorProps> = ({
         <div className="relative">
           <button
             type="button"
-            className={`${toolbarBtn} gap-0.5 w-auto px-2 text-xs font-semibold ${showMath ? 'bg-violet-100 text-violet-700' : ''}`}
+            className={`${toolbarBtn} gap-0.5 w-auto px-2 text-xs font-semibold ${showMath ? 'bg-blue-100 text-blue-700' : ''}`}
             title="Simbol matematika"
             onClick={() => setShowMath(v => !v)}
           >
@@ -312,22 +312,22 @@ export const RichEditor: FC<RichEditorProps> = ({
             <ChevronDown size={10} />
           </button>
           {showMath && (
-            <div className="absolute left-0 top-full z-50 mt-1 w-80 rounded-xl border border-gray-200 bg-white shadow-lg">
-              <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
-                <p className="text-xs font-semibold text-gray-700">Simbol Matematika</p>
-                <button type="button" onClick={() => setShowMath(false)} className="text-gray-400 hover:text-gray-600">
+            <div className="absolute left-0 top-full z-50 mt-1 w-80 rounded-xl border border-[#E5E0D8] bg-white shadow-lg">
+              <div className="flex items-center justify-between border-b border-[#F1EDE6] px-3 py-2">
+                <p className="text-xs font-semibold text-[#334155]">Simbol Matematika</p>
+                <button type="button" onClick={() => setShowMath(false)} className="text-[#94A3B8] hover:text-[#475569]">
                   <X size={14} />
                 </button>
               </div>
               {/* Category tabs */}
-              <div className="flex gap-1 overflow-x-auto border-b border-gray-100 px-2 py-1">
+              <div className="flex gap-1 overflow-x-auto border-b border-[#F1EDE6] px-2 py-1">
                 {MATH_CATEGORIES.map((c, i) => (
                   <button
                     key={i}
                     type="button"
                     onClick={() => setMathCat(i)}
-                    className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                      mathCat === i ? 'bg-violet-600 text-white' : 'text-gray-500 hover:bg-gray-100'
+                    className={`shrink-0 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                      mathCat === i ? 'bg-blue-600 text-white' : 'text-[#64748B] hover:bg-[#F1EDE6]'
                     }`}
                   >
                     {c.label}
@@ -345,18 +345,18 @@ export const RichEditor: FC<RichEditorProps> = ({
                       insert(`$${item.l}$`);
                       setShowMath(false);
                     }}
-                    className="flex h-10 w-full items-center justify-center rounded-lg border border-gray-100 text-sm hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 transition-colors"
+                    className="flex h-10 w-full items-center justify-center rounded-lg border border-[#ECE7DF] text-sm hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 transition-colors"
                   >
                     {item.d}
                   </button>
                 ))}
               </div>
-              <div className="border-t border-gray-100 px-3 py-2">
-                <p className="mb-1 text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Display formula</p>
+              <div className="border-t border-[#F1EDE6] px-3 py-2">
+                <p className="mb-1 text-xs font-semibold text-[#64748B]">Rumus baris sendiri</p>
                 <button
                   type="button"
                   onClick={() => { insert('$$\n', '\n$$'); setShowMath(false); }}
-                  className="w-full rounded-lg border border-dashed border-violet-200 py-1.5 text-xs text-violet-600 hover:bg-violet-50"
+                  className="w-full rounded-lg border border-dashed border-blue-200 py-1.5 text-xs text-blue-600 hover:bg-blue-50"
                 >
                   Masukkan blok rumus $$...$$
                 </button>
@@ -379,14 +379,14 @@ export const RichEditor: FC<RichEditorProps> = ({
       </div>
 
       {/* ── Mode tabs ────────────────────────────────────────────────────── */}
-      <div className="flex border-b border-gray-100 bg-gray-50 px-3">
+      <div className="flex border-b border-[#F1EDE6] bg-[#F7F5F2] px-3">
         <button
           type="button"
           onClick={() => setMode('write')}
           className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
             mode === 'write'
               ? 'border-emerald-500 text-emerald-700'
-              : 'border-transparent text-gray-400 hover:text-gray-700'
+              : 'border-transparent text-[#94A3B8] hover:text-[#334155]'
           }`}
         >
           <PenLine size={12} /> Tulis
@@ -397,7 +397,7 @@ export const RichEditor: FC<RichEditorProps> = ({
           className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
             mode === 'preview'
               ? 'border-emerald-500 text-emerald-700'
-              : 'border-transparent text-gray-400 hover:text-gray-700'
+              : 'border-transparent text-[#94A3B8] hover:text-[#334155]'
           }`}
         >
           <Eye size={12} /> Preview
@@ -412,7 +412,7 @@ export const RichEditor: FC<RichEditorProps> = ({
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
           style={{ minHeight }}
-          className="w-full resize-y bg-white px-4 py-3 font-mono text-sm text-gray-800 placeholder-gray-300 outline-none"
+          className="w-full resize-y bg-white px-4 py-3 font-mono text-sm text-[#0F172A] placeholder-gray-300 outline-none"
           spellCheck={false}
         />
       ) : (
@@ -429,9 +429,9 @@ export const RichEditor: FC<RichEditorProps> = ({
       )}
 
       {/* ── Footer hint ─────────────────────────────────────────────────── */}
-      <div className="border-t border-gray-100 bg-gray-50 px-4 py-1.5">
-        <p className="text-[10px] text-gray-400">
-          Markdown didukung · <span className="font-mono">$rumus$</span> inline · <span className="font-mono">$$rumus$$</span> display · <span className="font-mono">![alt](url)</span> gambar · <span className="font-mono">```youtube ID```</span> video
+      <div className="border-t border-[#F1EDE6] bg-[#F7F5F2] px-4 py-1.5">
+        <p className="text-xs text-[#94A3B8]">
+          Markdown didukung, <span className="font-mono">$rumus$</span> inline, <span className="font-mono">$$rumus$$</span> display, <span className="font-mono">![alt](url)</span> gambar, <span className="font-mono">```youtube ID```</span> video
         </p>
       </div>
 

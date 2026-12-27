@@ -161,21 +161,21 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
   };
 
   return (
-      <motion.div key="tugas" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+      <motion.div key="tugas" exit={{ opacity: 0 }}>
         <div className="mb-4 flex items-center justify-between">
-          <p className="text-sm text-gray-500">{assignments.length} tugas</p>
+          <p className="text-sm text-[#64748B]">{assignments.length} tugas</p>
           <button
             onClick={() => setShowCreateAsgn(true)}
-            className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600"
+            className="flex items-center gap-1.5 rounded-xl bg-[#4F6EF7] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#3D5BE0]"
           >
-            <PlusCircle size={14} /> Buat Tugas
+            <PlusCircle size={15} /> Buat tugas
           </button>
         </div>
 
         {loadingAsgn ? (
           <div className="flex justify-center py-12"><div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-400 border-t-transparent" /></div>
         ) : assignments.length === 0 ? (
-          <EmptyState icon={<ClipboardCheck size={32} />} title="Belum ada tugas" description="Buat tugas untuk siswa di kelas ini" />
+          <EmptyState icon={<ClipboardCheck size={32} />} title="Belum ada tugas" description="Tugas yang kamu buat akan muncul di halaman siswa beserta tenggat waktunya. Klik Buat tugas untuk memulai." />
         ) : (
           <div className="space-y-3">
             {assignments.map((a, i) => {
@@ -184,30 +184,27 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
               return (
                 <motion.div
                   key={a.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.04 }}
-                  className="rounded-2xl bg-white p-5 shadow-sm"
+                  className="rounded-2xl bg-white p-5 ring-1 ring-[#ECE7DF]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-gray-900">{a.title}</p>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        <p className="font-semibold text-[#0F172A]">{a.title}</p>
+                        <span className={`rounded px-2 py-0.5 text-xs font-bold ${
                           isOverdue ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-700'
                         }`}>
                           {isOverdue ? 'Lewat batas' : a.status === 'published' ? 'Aktif' : 'Draf'}
                         </span>
                         {a.allowLate && (
-                          <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-600">
+                          <span className="rounded bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-600">
                             Boleh terlambat
                           </span>
                         )}
                       </div>
                       {plainDesc && (
-                        <p className="mt-1 line-clamp-2 text-xs text-gray-500">{plainDesc}</p>
+                        <p className="mt-1 line-clamp-2 text-xs text-[#64748B]">{plainDesc}</p>
                       )}
-                      <div className="mt-2 flex items-center gap-3 text-xs text-gray-400">
+                      <div className="mt-2 flex items-center gap-3 text-xs text-[#94A3B8]">
                         {a.dueDate && (
                           <span className={`flex items-center gap-1 ${isOverdue ? 'text-red-500' : ''}`}>
                             <Calendar size={10} /> Batas: {fmtDate(a.dueDate)}
@@ -220,13 +217,13 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                         className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100 transition-colors"
                       >
                         <ClipboardCheck size={12} />
-                        {a.submissionCount ?? 0} pengumpulan · Lihat Detail
+                        {a.submissionCount ?? 0} pengumpulan, Lihat Detail
                       </button>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => handleDeleteAssignment(a.id)}
-                        className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                        className="rounded-lg p-2 text-[#94A3B8] hover:bg-red-50 hover:text-red-500 transition-colors"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -242,8 +239,6 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
         <AnimatePresence>
           {viewSubmissions && (
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm"
               onClick={e => { if (e.target === e.currentTarget) setViewSubmissions(null); }}
@@ -254,12 +249,12 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                 exit={{ opacity: 0, scale: 0.96 }}
                 className="w-full max-w-lg rounded-2xl bg-white shadow-2xl"
               >
-                <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+                <div className="flex items-center justify-between border-b border-[#F1EDE6] px-5 py-4">
                   <div>
-                    <h3 className="font-semibold text-gray-900">Pengumpulan Tugas</h3>
-                    <p className="text-xs text-gray-400">{viewSubmissions.title}</p>
+                    <h3 className="font-semibold text-[#0F172A]">Pengumpulan Tugas</h3>
+                    <p className="text-xs text-[#94A3B8]">{viewSubmissions.title}</p>
                   </div>
-                  <button onClick={() => setViewSubmissions(null)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+                  <button onClick={() => setViewSubmissions(null)} className="text-[#94A3B8] hover:text-[#475569]"><X size={18} /></button>
                 </div>
                 <div className="max-h-[60vh] overflow-y-auto">
                   {loadingSubmissions ? (
@@ -268,31 +263,31 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                     <>
                       {submissionsData.submitted.length > 0 && (
                         <div className="p-4">
-                          <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-emerald-600">Sudah Mengumpulkan ({submissionsData.submitted.length})</p>
+                          <p className="mb-2 text-xs font-bold text-emerald-600">Sudah mengumpulkan ({submissionsData.submitted.length})</p>
                           <div className="space-y-2">
                             {submissionsData.submitted.map(s => (
                               <div key={s.studentId} className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 space-y-2">
                                 <div className="flex flex-wrap items-center gap-2 justify-between">
-                                  <p className="text-sm font-semibold text-gray-800">{s.studentName}</p>
+                                  <p className="text-sm font-semibold text-[#0F172A]">{s.studentName}</p>
                                   <div className="flex items-center gap-1.5">
                                     {s.isLate && (
-                                      <span className="flex items-center gap-0.5 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-600">
+                                      <span className="flex items-center gap-0.5 rounded bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-600">
                                         <AlertTriangle size={9} /> Terlambat
                                       </span>
                                     )}
                                     {s.submittedAt && (
-                                      <span className="text-[10px] text-gray-400">{fmtDateTime(s.submittedAt)}</span>
+                                      <span className="text-xs text-[#94A3B8]">{fmtDateTime(s.submittedAt)}</span>
                                     )}
                                   </div>
                                 </div>
                                 {s.text && (
-                                  <p className="text-xs text-gray-600 whitespace-pre-wrap">{s.text}</p>
+                                  <p className="text-xs text-[#475569] whitespace-pre-wrap">{s.text}</p>
                                 )}
                                 {s.links && s.links.length > 0 && (
                                   <div className="space-y-1">
                                     {s.links.map((link, i) => (
                                       <a key={i} href={link} target="_blank" rel="noopener noreferrer"
-                                        className="flex items-center gap-1.5 text-xs text-violet-600 hover:underline truncate">
+                                        className="flex items-center gap-1.5 text-xs text-blue-600 hover:underline truncate">
                                         <Link2 size={11} className="shrink-0" /> {link}
                                       </a>
                                     ))}
@@ -301,9 +296,9 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                                 {/* Grading */}
                                 <div className="border-t border-emerald-200 pt-2">
                                   {typeof s.grade === 'number' && (
-                                    <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-violet-600">
+                                    <p className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-blue-600">
                                       <Star size={11} /> Nilai saat ini: {s.grade}/{viewSubmissions!.maxScore}
-                                      {s.gradeNote && <span className="font-normal text-gray-500"> — {s.gradeNote}</span>}
+                                      {s.gradeNote && <span className="font-normal text-[#64748B]"> — {s.gradeNote}</span>}
                                     </p>
                                   )}
                                   <div className="flex items-center gap-2">
@@ -314,19 +309,19 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                                       value={gradeInputs[s.studentId]?.grade ?? ''}
                                       onChange={e => setGradeInputs(g => ({ ...g, [s.studentId]: { ...(g[s.studentId] ?? { grade: '', note: '' }), grade: e.target.value } }))}
                                       placeholder={`0–${viewSubmissions!.maxScore}`}
-                                      className="w-20 rounded-lg border border-gray-200 px-2 py-1.5 text-sm outline-none focus:border-violet-300 focus:ring-1 focus:ring-violet-100"
+                                      className="w-20 rounded-lg border border-[#E5E0D8] px-2 py-1.5 text-sm outline-none focus:border-blue-300 focus:ring-1 focus:ring-blue-100"
                                     />
                                     <input
                                       type="text"
                                       value={gradeInputs[s.studentId]?.note ?? ''}
                                       onChange={e => setGradeInputs(g => ({ ...g, [s.studentId]: { ...(g[s.studentId] ?? { grade: '', note: '' }), note: e.target.value } }))}
                                       placeholder="Catatan (opsional)"
-                                      className="flex-1 rounded-lg border border-gray-200 px-2 py-1.5 text-sm outline-none focus:border-violet-300 focus:ring-1 focus:ring-violet-100"
+                                      className="flex-1 rounded-lg border border-[#E5E0D8] px-2 py-1.5 text-sm outline-none focus:border-blue-300 focus:ring-1 focus:ring-blue-100"
                                     />
                                     <button
                                       onClick={() => handleGradeSubmission(viewSubmissions!.id, s.studentId, viewSubmissions!.maxScore)}
                                       disabled={savingGrade[s.studentId] || !gradeInputs[s.studentId]?.grade}
-                                      className="flex items-center gap-1 rounded-lg bg-violet-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-600 disabled:opacity-40 whitespace-nowrap"
+                                      className="flex items-center gap-1 rounded-lg bg-[#4F6EF7] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#3D5BE0] disabled:opacity-40 whitespace-nowrap"
                                     >
                                       {savingGrade[s.studentId] ? <Loader2 size={11} className="animate-spin" /> : <Star size={11} />}
                                       Simpan
@@ -341,11 +336,11 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                       {submissionsData.notSubmitted.length > 0 && (
                         <div className="border-t border-gray-50 p-4">
                           <div className="mb-2 flex items-center justify-between gap-2">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-red-500">Belum Mengumpulkan ({submissionsData.notSubmitted.length})</p>
+                            <p className="text-xs font-bold text-red-500">Belum mengumpulkan ({submissionsData.notSubmitted.length})</p>
                             <button
                               onClick={() => handleRemind(viewSubmissions.id)}
                               disabled={reminding}
-                              className="flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 hover:bg-amber-100 disabled:opacity-50"
+                              className="flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 disabled:opacity-50"
                             >
                               {reminding ? <Loader2 size={11} className="animate-spin" /> : <Bell size={11} />}
                               Ingatkan semua
@@ -353,18 +348,18 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                           </div>
                           <div className="space-y-1.5">
                             {submissionsData.notSubmitted.map(s => (
-                              <div key={s.studentId} className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2">
-                                <div className="h-6 w-6 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-bold text-gray-500">
+                              <div key={s.studentId} className="flex items-center gap-2 rounded-lg bg-[#F7F5F2] px-3 py-2">
+                                <div className="h-6 w-6 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-[#64748B]">
                                   {s.studentName.charAt(0).toUpperCase()}
                                 </div>
-                                <p className="text-sm text-gray-600">{s.studentName}</p>
+                                <p className="text-sm text-[#475569]">{s.studentName}</p>
                               </div>
                             ))}
                           </div>
                         </div>
                       )}
                       {submissionsData.submitted.length === 0 && submissionsData.notSubmitted.length === 0 && (
-                        <p className="py-10 text-center text-sm text-gray-400">Belum ada siswa di kelas ini</p>
+                        <p className="py-10 text-center text-sm text-[#94A3B8]">Belum ada siswa di kelas ini.</p>
                       )}
                     </>
                   ) : null}
@@ -378,8 +373,6 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
         <AnimatePresence>
           {showCreateAsgn && (
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 px-4 py-8 backdrop-blur-sm"
               onClick={e => { if (e.target === e.currentTarget) setShowCreateAsgn(false); }}
@@ -390,22 +383,22 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                 exit={{ opacity: 0, y: 16, scale: 0.97 }}
                 className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl"
               >
-                <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-                  <h3 className="font-display text-lg font-bold text-gray-900">Buat Tugas Baru</h3>
-                  <button onClick={() => setShowCreateAsgn(false)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100"><X size={18} /></button>
+                <div className="flex items-center justify-between border-b border-[#F1EDE6] px-6 py-4">
+                  <h3 className="font-display text-lg font-bold text-[#0F172A]">Buat tugas baru</h3>
+                  <button onClick={() => setShowCreateAsgn(false)} className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#F1EDE6]"><X size={18} /></button>
                 </div>
                 <div className="space-y-4 px-6 py-5">
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Judul Tugas *</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Judul Tugas *</label>
                     <input
                       value={asgnForm.title}
                       onChange={e => setAsgnForm(f => ({ ...f, title: e.target.value }))}
                       placeholder="mis. Latihan Soal Stoikiometri Bab 1"
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-100"
+                      className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-100"
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-gray-700">Deskripsi / Instruksi</label>
+                    <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Deskripsi / Instruksi</label>
                     <RichEditor
                       value={asgnForm.description}
                       onChange={v => setAsgnForm(f => ({ ...f, description: v }))}
@@ -415,22 +408,22 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Batas Waktu</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Batas Waktu</label>
                       <input
                         type="datetime-local"
                         value={asgnForm.dueDate}
                         onChange={e => setAsgnForm(f => ({ ...f, dueDate: e.target.value }))}
-                        className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-100"
+                        className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-100"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-gray-700">Nilai Maksimum</label>
+                      <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Nilai Maksimum</label>
                       <input
                         type="number"
                         min={1}
                         value={asgnForm.maxScore}
                         onChange={e => setAsgnForm(f => ({ ...f, maxScore: Number(e.target.value) }))}
-                        className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-100"
+                        className="w-full rounded-xl border border-[#E5E0D8] px-4 py-2.5 text-sm outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-100"
                       />
                     </div>
                   </div>
@@ -441,7 +434,7 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                       className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${
                         asgnForm.allowLate
                           ? 'border-orange-200 bg-orange-50 text-orange-700'
-                          : 'border-gray-200 text-gray-500 hover:bg-gray-50'
+                          : 'border-[#E5E0D8] text-[#64748B] hover:bg-[#F7F5F2]'
                       }`}
                     >
                       <div className={`flex h-4 w-4 items-center justify-center rounded border-2 transition-colors ${
@@ -453,20 +446,20 @@ export const AssignmentsTab: FC<AssignmentsTabProps> = ({ classId, authToken }) 
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center justify-end gap-3 border-t border-gray-100 px-6 py-4">
+                <div className="flex items-center justify-end gap-3 border-t border-[#F1EDE6] px-6 py-4">
                   <button
                     onClick={() => setShowCreateAsgn(false)}
-                    className="rounded-xl border border-gray-200 px-5 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                    className="rounded-xl border border-[#E5E0D8] px-5 py-2 text-sm font-medium text-[#475569] hover:bg-[#F7F5F2]"
                   >
                     Batal
                   </button>
                   <button
                     onClick={handleCreateAssignment}
                     disabled={savingAsgn || !asgnForm.title.trim()}
-                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-400 px-6 py-2 text-sm font-semibold text-white shadow-md disabled:opacity-50"
+                    className="flex items-center gap-2 rounded-xl bg-[#F97316] px-6 py-2 text-sm font-semibold text-white hover:bg-[#EA580C] disabled:opacity-50"
                   >
                     {savingAsgn && <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
-                    Buat Tugas
+                    Buat tugas
                   </button>
                 </div>
               </motion.div>

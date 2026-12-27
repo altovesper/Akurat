@@ -239,43 +239,38 @@ const BankSoalPage: FC = () => {
           <button type="button" onClick={() => setActionError('')} className="font-semibold underline">Tutup</button>
         </div>
       )}
-      <div className="flex h-[calc(100vh-5rem)] gap-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <div className="flex h-[calc(100vh-7rem)] gap-0 overflow-hidden rounded-3xl bg-white ring-1 ring-[#ECE7DF]">
 
         {/* ── Left Sidebar ─────────────────────────────────────────── */}
-        <div className="flex w-64 shrink-0 flex-col border-r border-gray-100">
-          {/* Sidebar header */}
-          <div className="bg-gradient-to-br from-primary to-indigo-700 px-4 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20">
-                  <Layers size={16} className="text-white" />
-                </div>
-                <span className="font-bold text-white">Bank Soal</span>
+        <div className="flex w-72 shrink-0 flex-col border-r border-[#F1EDE6] bg-[#FBFAF8]">
+          <div className="px-4 pb-3 pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h1 className="font-display text-lg font-extrabold text-[#0F172A]">Bank soal</h1>
+                <p className="text-xs text-[#64748B]">Soal dikelompokkan per tujuan pembelajaran</p>
               </div>
               <button
                 onClick={() => { setEditTP(null); setTPForm(emptyTPForm()); setShowTPForm(true); }}
-                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/20 text-white hover:bg-white/30 transition-colors"
-                title="Buat TP Baru"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4F6EF7] text-white transition hover:bg-[#3D5BE0]"
+                title="Buat tujuan pembelajaran baru" aria-label="Buat tujuan pembelajaran baru"
               >
-                <Plus size={14} />
+                <Plus size={16} />
               </button>
             </div>
-          </div>
-
-          {/* Sidebar tabs */}
-          <div className="flex border-b border-gray-100">
-            <button
-              onClick={() => setTpTab('mine')}
-              className={`flex-1 py-2.5 text-xs font-semibold transition-colors ${tpTab === 'mine' ? 'border-b-2 border-primary/60 text-primary' : 'text-gray-400 hover:text-gray-600'}`}
-            >
-              Private
-            </button>
-            <button
-              onClick={() => setTpTab('global')}
-              className={`flex-1 py-2.5 text-xs font-semibold transition-colors ${tpTab === 'global' ? 'border-b-2 border-primary/60 text-primary' : 'text-gray-400 hover:text-gray-600'}`}
-            >
-              Public
-            </button>
+            <div role="tablist" aria-label="Pemilik soal" className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-[#F1EDE6] p-1">
+              <button role="tab" aria-selected={tpTab === 'mine'}
+                onClick={() => setTpTab('mine')}
+                className={`rounded-lg py-1.5 text-sm font-semibold transition ${tpTab === 'mine' ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]' : 'text-[#64748B] hover:text-[#0F172A]'}`}
+              >
+                Milik saya
+              </button>
+              <button role="tab" aria-selected={tpTab === 'global'}
+                onClick={() => setTpTab('global')}
+                className={`rounded-lg py-1.5 text-sm font-semibold transition ${tpTab === 'global' ? 'bg-white text-[#0F172A] shadow-[0_1px_2px_rgba(15,23,42,0.08)]' : 'text-[#64748B] hover:text-[#0F172A]'}`}
+              >
+                Bersama
+              </button>
+            </div>
           </div>
 
           {/* TP List */}
@@ -290,12 +285,12 @@ const BankSoalPage: FC = () => {
                   <>
                     {myTPs.length === 0 ? (
                       <div className="px-4 py-6 text-center">
-                        <p className="text-xs text-gray-400">Belum ada TP pribadi</p>
+                        <p className="text-sm text-[#64748B]">Kamu belum punya tujuan pembelajaran sendiri.</p>
                         <button
                           onClick={() => { setEditTP(null); setTPForm(emptyTPForm()); setShowTPForm(true); }}
-                          className="mt-2 text-xs font-semibold text-primary hover:underline"
+                          className="mt-3 rounded-xl bg-[#EDF1FE] px-3.5 py-2 text-sm font-semibold text-[#4F6EF7]"
                         >
-                          + Buat TP Baru
+                          Buat yang pertama
                         </button>
                       </div>
                     ) : (
@@ -318,7 +313,7 @@ const BankSoalPage: FC = () => {
                 {tpTab === 'global' && (
                   <>
                     {globalTPs.length === 0 ? (
-                      <p className="px-4 py-6 text-center text-xs text-gray-400">Belum ada TP publik</p>
+                      <p className="px-4 py-6 text-center text-xs text-[#94A3B8]">Belum ada TP publik</p>
                     ) : (
                       globalTPs.map(tp => (
                         <TPItem
@@ -345,16 +340,14 @@ const BankSoalPage: FC = () => {
         <div className="flex flex-1 flex-col overflow-hidden">
           {!selectedTP ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100">
-                <BookOpen size={28} className="text-gray-300" />
-              </div>
-              <p className="text-sm font-semibold text-gray-500">Pilih Tujuan Pembelajaran</p>
-              <p className="text-xs text-gray-400">Pilih TP dari sidebar untuk melihat dan mengelola soal</p>
+              <img src="/icons/topic-chemistry-flask.svg" alt="" className="h-24 w-auto" />
+              <p className="font-display text-lg font-extrabold text-[#0F172A]">Pilih tujuan pembelajaran</p>
+              <p className="max-w-xs text-sm text-[#64748B]">Klik salah satu di daftar sebelah kiri untuk melihat, menambah, atau mengubah soalnya.</p>
             </div>
           ) : (
             <>
               {/* TP Header */}
-              <div className="border-b border-gray-100 bg-gray-50/60 px-6 py-4">
+              <div className="border-b border-[#F1EDE6] bg-gray-50/60 px-6 py-4">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -362,27 +355,27 @@ const BankSoalPage: FC = () => {
                         {selectedTP.code}
                       </span>
                       {selectedTP.scope === 'global' ? (
-                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
+                        <span className="flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-600">
                           <Globe size={9} /> Public
                         </span>
                       ) : (
-                        <span className="flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-500">
+                        <span className="flex items-center gap-1 rounded bg-[#F1EDE6] px-2 py-0.5 text-xs font-semibold text-[#64748B]">
                           <Lock size={9} /> Pribadi
                         </span>
                       )}
                       {selectedTP.isComplete ? (
-                        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
+                        <span className="flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-600">
                           <CheckCircle2 size={9} /> Lengkap
                         </span>
                       ) : (
-                        <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-600">
+                        <span className="flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-600">
                           <AlertCircle size={9} /> Belum Lengkap
                         </span>
                       )}
                     </div>
-                    <h2 className="mt-1 truncate text-base font-bold text-gray-900">{selectedTP.name}</h2>
+                    <h2 className="mt-1 truncate text-base font-bold text-[#0F172A]">{selectedTP.name}</h2>
                     {selectedTP.subject && (
-                      <p className="text-xs text-gray-400">{selectedTP.subject}</p>
+                      <p className="text-xs text-[#94A3B8]">{selectedTP.subject}</p>
                     )}
                     {!selectedTP.isComplete && selectedTP.questionCounts && (
                       <div className="mt-1.5 flex flex-wrap gap-1">
@@ -391,8 +384,8 @@ const BankSoalPage: FC = () => {
                           return (
                             <span
                               key={tp.value}
-                              className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold ${
-                                count > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-400'
+                              className={`rounded-md px-1.5 py-0.5 text-xs font-bold ${
+                                count > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-[#F1EDE6] text-[#94A3B8]'
                               }`}
                               title={`${tp.label}: ${count} soal`}
                             >
@@ -406,7 +399,7 @@ const BankSoalPage: FC = () => {
 
                   {/* Total question count */}
                   <div className="hidden lg:flex items-center">
-                    <span className="rounded-xl bg-gray-100 px-3 py-1 text-sm font-bold text-gray-600">
+                    <span className="rounded-xl bg-[#F1EDE6] px-3 py-1 text-sm font-bold text-[#475569]">
                       {selectedTP.totalQuestions} soal
                     </span>
                   </div>
@@ -414,27 +407,27 @@ const BankSoalPage: FC = () => {
               </div>
 
               {/* View tabs */}
-              <div className="flex items-center gap-4 border-b border-gray-100 px-6">
+              <div className="flex items-center gap-4 border-b border-[#F1EDE6] px-6">
                 <button
                   onClick={() => setQView('mine')}
-                  className={`border-b-2 py-3 text-sm font-semibold transition-colors ${qView === 'mine' ? 'border-primary/60 text-primary' : 'border-transparent text-gray-400 hover:text-gray-600'}`}
+                  className={`border-b-2 py-3 text-sm font-semibold transition-colors ${qView === 'mine' ? 'border-primary/60 text-primary' : 'border-transparent text-[#94A3B8] hover:text-[#475569]'}`}
                 >
                   Soal Saya
                 </button>
                 <button
                   onClick={() => setQView('global')}
-                  className={`border-b-2 py-3 text-sm font-semibold transition-colors ${qView === 'global' ? 'border-primary/60 text-primary' : 'border-transparent text-gray-400 hover:text-gray-600'}`}
+                  className={`border-b-2 py-3 text-sm font-semibold transition-colors ${qView === 'global' ? 'border-primary/60 text-primary' : 'border-transparent text-[#94A3B8] hover:text-[#475569]'}`}
                 >
                   Soal Public
                 </button>
                 <div className="ml-auto flex items-center gap-2 py-2">
                   <div className="relative">
-                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
                     <input
                       value={qSearch}
                       onChange={e => setQSearch(e.target.value)}
                       placeholder="Cari soal..."
-                      className="rounded-xl border border-gray-200 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-primary/30 focus:ring-1 focus:ring-primary/20"
+                      className="rounded-xl border border-[#E5E0D8] py-1.5 pl-8 pr-3 text-xs outline-none focus:border-primary/30 focus:ring-1 focus:ring-primary/20"
                     />
                   </div>
                   {qView === 'mine' && (
@@ -461,10 +454,10 @@ const BankSoalPage: FC = () => {
                   </div>
                 ) : filteredQ.length === 0 ? (
                   <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F1EDE6]">
                       <ClipboardList size={24} className="text-gray-300" />
                     </div>
-                    <p className="text-sm font-semibold text-gray-500">
+                    <p className="text-sm font-semibold text-[#64748B]">
                       {qView === 'mine' ? 'Belum ada soal pribadi' : 'Belum ada soal publik'}
                     </p>
                     {qView === 'mine' && (
@@ -538,10 +531,10 @@ const BankSoalPage: FC = () => {
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 mb-4">
               <Trash2 size={20} className="text-rose-600" />
             </div>
-            <h3 className="mb-2 font-bold text-gray-900">Hapus Soal?</h3>
-            <p className="mb-5 text-sm text-gray-500">Soal yang dihapus tidak bisa dikembalikan.</p>
+            <h3 className="mb-2 font-bold text-[#0F172A]">Hapus Soal?</h3>
+            <p className="mb-5 text-sm text-[#64748B]">Soal yang dihapus tidak bisa dikembalikan.</p>
             <div className="flex gap-2">
-              <button onClick={() => setDeleteConfirm(null)} className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-600">Batal</button>
+              <button onClick={() => setDeleteConfirm(null)} className="flex-1 rounded-xl border border-[#E5E0D8] py-2.5 text-sm font-semibold text-[#475569]">Batal</button>
               <button onClick={() => handleDeleteQuestion(deleteConfirm)} className="flex-1 rounded-xl bg-rose-600 py-2.5 text-sm font-bold text-white hover:bg-rose-700">Hapus</button>
             </div>
           </Modal>

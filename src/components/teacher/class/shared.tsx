@@ -51,14 +51,14 @@ export const EmptyState: FC<{
   description: string;
   highlight?: string;
 }> = ({ icon, title, description, highlight }) => (
-  <div className="rounded-2xl bg-white py-16 text-center shadow-sm">
-    <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-50 text-gray-300">
+  <div className="rounded-3xl bg-white px-6 py-14 text-center ring-1 ring-[#ECE7DF]">
+    <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EDF1FE] text-[#4F6EF7]">
       {icon}
     </div>
-    <p className="text-sm font-medium text-gray-500">{title}</p>
-    <p className="mt-1 text-xs text-gray-400">
+    <p className="font-display text-lg font-extrabold text-[#0F172A]">{title}</p>
+    <p className="mx-auto mt-1 max-w-sm text-sm text-[#64748B]">
       {description}
-      {highlight && <> <strong className="font-mono text-gray-600">{highlight}</strong> ke siswa</>}
+      {highlight && <> <strong className="text-[#475569]">{highlight}</strong> ke siswa</>}
     </p>
   </div>
 );

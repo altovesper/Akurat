@@ -21,7 +21,7 @@ export const ItemAnalysisTable: FC<ItemAnalysisTableProps> = ({ items, responden
 
   if (items.length === 0) {
     return (
-      <p className="py-10 text-center text-sm text-gray-400">
+      <p className="py-10 text-center text-sm text-[#94A3B8]">
         Analisis soal akan muncul setelah ada siswa yang menyelesaikan ujian.
       </p>
     );
@@ -31,7 +31,7 @@ export const ItemAnalysisTable: FC<ItemAnalysisTableProps> = ({ items, responden
 
   return (
     <div>
-      <p className="border-b border-gray-50 px-6 py-3 text-xs text-gray-500">
+      <p className="border-b border-gray-50 px-6 py-3 text-xs text-[#64748B]">
         Berdasarkan {respondents} siswa (percobaan terbaik). Diurutkan dari soal tersulit.
         {flagged > 0 && <span className="ml-1 font-semibold text-amber-600">{flagged} soal perlu ditinjau.</span>}
       </p>
@@ -46,29 +46,29 @@ export const ItemAnalysisTable: FC<ItemAnalysisTableProps> = ({ items, responden
                 type="button"
                 onClick={() => setOpen(expanded ? null : item.questionId)}
                 aria-expanded={expanded}
-                className="flex w-full items-center gap-4 px-6 py-3 text-left hover:bg-gray-50"
+                className="flex w-full items-center gap-4 px-6 py-3 text-left hover:bg-[#F7F5F2]"
               >
                 <div className="w-14 shrink-0">
-                  <p className="text-sm font-bold tabular-nums text-gray-900">{item.percentCorrect}%</p>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100">
+                  <p className="text-sm font-bold tabular-nums text-[#0F172A]">{item.percentCorrect}%</p>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#F1EDE6]">
                     <div className={`h-full rounded-full ${style.bar}`} style={{ width: `${item.percentCorrect}%` }} />
                   </div>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-sm text-gray-800">{item.stem.replace(/\s+/g, ' ')}</p>
-                  {item.label && <p className="mt-0.5 truncate text-[11px] text-gray-400">{item.label}</p>}
+                  <p className="line-clamp-2 text-sm text-[#0F172A]">{item.stem.replace(/\s+/g, ' ')}</p>
+                  {item.label && <p className="mt-0.5 truncate text-xs text-[#94A3B8]">{item.label}</p>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${style.badge}`}>{style.label}</span>
+                  <span className={`rounded px-2 py-0.5 text-xs font-bold ${style.badge}`}>{style.label}</span>
                   {item.flags.length > 0 && (
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Tinjau</span>
+                    <span className="rounded bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">Tinjau</span>
                   )}
                 </div>
               </button>
 
               {expanded && (
                 <div className="space-y-3 bg-gray-50/60 px-6 py-4">
-                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-600">
+                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-[#475569]">
                     <span>{item.correct} dari {item.attempts} menjawab benar</span>
                     {item.correctAnswer && <span>Kunci: <strong>{item.correctAnswer}</strong></span>}
                     <span>
@@ -83,7 +83,7 @@ export const ItemAnalysisTable: FC<ItemAnalysisTableProps> = ({ items, responden
                       const isKey = key === item.correctAnswer;
                       return (
                         <div key={key} className="flex items-center gap-2 text-xs">
-                          <span className={`w-5 shrink-0 text-center font-bold ${isKey ? 'text-emerald-600' : 'text-gray-500'}`}>
+                          <span className={`w-5 shrink-0 text-center font-bold ${isKey ? 'text-emerald-600' : 'text-[#64748B]'}`}>
                             {key === '-' ? '–' : key}
                           </span>
                           <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-200">
@@ -92,7 +92,7 @@ export const ItemAnalysisTable: FC<ItemAnalysisTableProps> = ({ items, responden
                               style={{ width: `${(count / maxCount) * 100}%` }}
                             />
                           </div>
-                          <span className="w-16 shrink-0 text-right tabular-nums text-gray-500">
+                          <span className="w-16 shrink-0 text-right tabular-nums text-[#64748B]">
                             {count} ({Math.round((count / item.attempts) * 100)}%)
                           </span>
                         </div>

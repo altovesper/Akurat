@@ -22,7 +22,7 @@ export const TeacherNavbar: FC = () => {
   const { user, profile } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 hidden h-16 border-b border-gray-200 bg-white shadow-xs md:block">
+    <header className="sticky top-0 z-50 hidden h-16 border-b border-[#ECE7DF] bg-white md:block">
       <nav className="mx-auto flex h-full max-w-7xl items-center justify-between px-4">
         <Link href="/teacher" className="flex items-center gap-2.5">
           <Image
@@ -32,29 +32,31 @@ export const TeacherNavbar: FC = () => {
             height={53}
             className="h-10 w-auto object-contain"
           />
-          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+          <span className="rounded-full bg-[#ECFBF2] px-2.5 py-0.5 text-xs font-bold text-[#00873A]">
             Guru
           </span>
         </Link>
 
         {user && (
-          <ul className="flex items-center gap-1">
+          <ul className="flex items-center gap-1 self-stretch">
             {teacherNavLinks.map((link) => {
               const isActive =
                 link.href === '/teacher'
                   ? pathname === '/teacher'
                   : pathname.startsWith(link.href);
               return (
-                <li key={link.href}>
+                <li key={link.href} className="h-full">
                   <Link
                     href={link.href}
-                    className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`relative flex h-full items-center px-3 text-sm font-semibold transition-colors ${
                       isActive
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                        ? 'text-[#4F6EF7]'
+                        : 'text-[#475569] hover:text-[#0F172A]'
                     }`}
                   >
                     {link.label}
+                    {isActive && <span className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-[#4F6EF7]" aria-hidden="true" />}
                   </Link>
                 </li>
               );
@@ -67,10 +69,10 @@ export const TeacherNavbar: FC = () => {
             <NotificationDropdown />
             <div className="group relative flex items-center gap-2.5">
               <div className="hidden text-right sm:block">
-                <p className="whitespace-nowrap text-xs font-semibold leading-tight text-gray-800">
+                <p className="whitespace-nowrap text-sm font-semibold leading-tight text-[#0F172A]">
                   {profile?.displayName ?? 'Guru'}
                 </p>
-                <p className="text-[10px] text-gray-400">
+                <p className="text-xs text-[#94A3B8]">
                   {profile?.role === 'admin' ? 'Admin' : 'Guru'}
                 </p>
               </div>
@@ -85,12 +87,12 @@ export const TeacherNavbar: FC = () => {
                     className="h-10 w-10 rounded-full object-cover ring-1 ring-gray-200"
                   />
                 ) : (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-sm font-bold text-emerald-600 ring-1 ring-gray-200">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ECFBF2] text-sm font-bold text-[#00873A] ring-1 ring-[#ECE7DF]">
                     {profile?.displayName?.charAt(0).toUpperCase() || 'T'}
                   </div>
                 )}
               </button>
-              <div className="invisible absolute right-0 top-full mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 opacity-0 shadow-md transition-all group-hover:visible group-hover:opacity-100">
+              <div className="invisible absolute right-0 top-full mt-1 w-48 rounded-2xl border border-[#ECE7DF] bg-white py-1.5 opacity-0 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.18)] transition-all group-hover:visible group-hover:opacity-100">
                 <Link
                   href="/profile"
                   className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"

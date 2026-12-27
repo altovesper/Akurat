@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sedang offline, AKURAT</title>
+<style>
+@font-face { font-family: Nunito; src: url(/fonts/nunito-latin.woff2) format('woff2'); font-weight: 200 1000; }
+* { box-sizing: border-box; margin: 0; }
+body { position: relative; min-height: 100vh; min-height: 100svh; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); align-items: center; gap: 32px clamp(28px, 4vw, 80px); padding: 110px max(clamp(20px, 5vw, 96px), calc((100vw - 1680px) / 2)) 70px; font: 18px/1.5 Nunito, system-ui, sans-serif; color: #150c3a; background: #fff; overflow-x: hidden; }
+.logo { position: absolute; top: 24px; left: max(clamp(20px, 5vw, 96px), calc((100vw - 1680px) / 2)); height: 38px; width: auto; }
+.disc { position: absolute; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(var(--turn), #fff0 46%, var(--ink)); }
+.disc::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, var(--ink) 3.4px, #fff0 4px) 0 0 / 11px 19px, radial-gradient(circle, var(--ink) 3.4px, #fff0 4px) 5.5px 9.5px / 11px 19px; -webkit-mask-image: linear-gradient(var(--turn), #0000 22%, #000 70%); mask-image: linear-gradient(var(--turn), #0000 22%, #000 70%); }
+.disc.a { width: max(480px, 54vw); right: -10vw; top: -8vw; --turn: 70deg; --ink: #ece7ff; }
+.disc.b { width: max(240px, 24vw); left: -14vw; bottom: -12vw; --turn: 220deg; --ink: #e3ecff; }
+.page { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+h1 { font-weight: 900; font-size: clamp(38px, 4.9vw, 94px); line-height: 1; letter-spacing: -.045em; }
+h1 span { display: block; white-space: nowrap; }
+h1 b { font-weight: 900; color: var(--c); text-shadow: .008em .012em 0 var(--e), .018em .026em 0 var(--e), .028em .04em 0 var(--e), .038em .054em 0 var(--e); }
+.loose { --c: #fec41f; --e: #c47f00; }
+.firm { --c: #8048ff; --e: #4a23a8; }
+p { max-width: 31em; font-size: clamp(18px, 1.3vw, 22px); font-weight: 500; color: #575073; }
+#say { margin: 22px 0 28px; }
+button { min-height: 54px; padding: 10px 26px; border: 0; border-radius: 14px; background: #5b2be0; color: #fff; font: 700 18px Nunito, system-ui, sans-serif; cursor: pointer; }
+button:hover { background: #4a1fc4; }
+button:focus-visible { outline: 3px solid #2f6bff; outline-offset: 3px; }
+#since { margin-top: 14px; font-size: 17px; font-variant-numeric: tabular-nums; }
+.exam { margin-top: 26px; padding-top: 20px; border-top: 2px solid #ddd7f1; font-size: 17px; }
+.exam strong { color: #150c3a; }
+canvas { display: block; width: 100%; height: min(560px, 62vh); }
+@media (max-width: 860px) { body { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 14px; padding-block: 84px 40px; } canvas { order: -1; height: 32vh; } .logo { height: 32px; } h1 { font-size: clamp(34px, 10.4vw, 72px); } }
+</style>
+</head>
+<body>
+<div class="page" aria-hidden="true"><i class="disc a"></i><i class="disc b"></i></div>
+<svg class="logo" viewBox="38 108 1530 392" role="img" aria-label="AKURAT"><g transform="translate(-10.9 28.9) scale(.8333)"><rect x="48" y="453.9" width="550" height="100" rx="50" transform="rotate(-45 48 453.9)" fill="#7133FD" /><rect x="82.8" y="302.9" width="300" height="50" rx="25" transform="rotate(-45 82.8 302.9)" fill="#457CFF" /><rect x="375.5" y="286.7" width="250" height="100" rx="50" transform="rotate(45 375.5 286.7)" fill="#BFB3FD" /><circle cx="300" cy="447" r="40" fill="#FEC41F" /></g><g fill="#5012DD" transform="translate(0 7)"><path d="M144.8 174.5 84 0h47.6l60.8 174.5zM47.6 174.5 108.3 0H60.8L0 174.5z" transform="translate(509 212.5)" /><path d="M730.2 387V212.5h36.9v76.9h2.3l62.8-76.9h44.2l-64.8 78.1L877.2 387H833l-47.8-71.8-18.1 22.2V387z" /><path transform="translate(0 -4)" d="M1009 216.5h36.9v113.3c0 12.7-3 23.9-9.1 33.4-6 9.5-14.5 17-25.3 22.3-10.9 5.3-23.5 7.9-37.9 7.9-14.5 0-27.2-2.6-38-7.9-10.9-5.3-19.3-12.8-25.3-22.3-6-9.5-9.1-20.7-9.1-33.4V216.5h36.9v110.2c0 6.6 1.4 12.5 4.3 17.7 3 5.2 7.1 9.2 12.4 12.2 5.4 2.9 11.6 4.4 18.7 4.4s13.4-1.5 18.7-4.4c5.3-3 9.4-7 12.3-12.2 3-5.2 4.5-11.1 4.5-17.7z" /><path transform="translate(0 -7)" d="M1082.2 394V219.5h68.8c13.2 0 24.5 2.4 33.8 7.1 9.4 4.7 16.5 11.3 21.4 19.8 4.9 8.5 7.4 18.6 7.4 30.1 0 11.6-2.5 21.6-7.5 29.9-5 8.3-12.2 14.7-21.7 19.1-9.5 4.4-20.9 6.6-34.3 6.6H1104v-29.6h40.1c7.1 0 12.9-1 17.6-2.9s8.1-4.8 10.4-8.7c2.3-3.9 3.5-8.7 3.5-14.4 0-5.8-1.2-10.7-3.5-14.7-2.3-4-5.8-7-10.5-9-4.6-2.1-10.5-3.2-17.6-3.2h-24.9V394zm94.2-79.4 43.4 79.4h-40.7l-42.5-79.4z" /><path d="M144.8 174.5 84 0h47.6l60.8 174.5zM47.6 174.5 108.3 0H60.8L0 174.5z" transform="translate(1238 212.5)" /><path transform="translate(0 -13)" d="M1418.5 255.9v-30.4h143.4v30.4h-53.5V400H1472V255.9z" /></g><circle cx="605.2" cy="365" r="17.5" fill="#BFB3FD"/><circle cx="1334.2" cy="365" r="17.5" fill="#FEC41F"/></svg>
+<main>
+  <h1><span>Internetnya <b class="loose">putus.</b></span><span>Kami <b class="firm">tunggu.</b></span></h1>
+  <p id="say" role="status">Periksa Wi-Fi atau paket datamu. Begitu tersambung, halaman ini terbuka sendiri.</p>
+  <button type="button" onclick="location.reload()">Coba sekarang</button>
+  <p id="since"></p>
+  <p class="exam"><strong>Sedang ujian?</strong> Jawaban yang sudah tersimpan tidak hilang. Waktunya tetap berjalan, jadi sambungkan secepatnya, misalnya lewat hotspot HP.</p>
+</main>
+<canvas id="art" aria-hidden="true"></canvas>
+<script>
+(function () {
+  // The Wi-Fi sign: solid and grey, with its colours showing wherever it stands open in dots.
+  var cv = document.getElementById('art'), g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ink = ['#fec41f', '#5b2be0', '#457cff', '#7133fd'], radii = [0, 112, 206, 300], half = 0.8, wide = 58, step = 9.5;
+  var back = false, lit = [0, 0, 0, 0], lens = { x: 0, y: -160, r: 0 }, mouse = null, was = performance.now(), dots = [];
+  for (var y = -340, row = 0; y < 60; y += step * 0.866, row++) for (var x = -260 + (row % 2) * step / 2; x < 260; x += step) {
+    var d = Math.hypot(x, y), a = Math.abs(Math.atan2(x, -y));
+    if (d < 40) dots.push([x, y, 0]);
+    else for (var i = 1; i < 4; i++) {
+      var end = Math.hypot(Math.abs(x) - Math.sin(half) * radii[i], y + Math.cos(half) * radii[i]);
+      if ((a <= half && Math.abs(d - radii[i]) < wide / 2 - 2) || end < wide / 2 - 2) { dots.push([x, y, i]); break; }
+    }
+  }
+  function band(i, c, dx, dy) {
+    g.fillStyle = g.strokeStyle = c; g.beginPath();
+    if (!i) { g.arc(dx, dy, 42, 0, 7); g.fill(); return; }
+    g.lineWidth = wide; g.lineCap = 'round'; g.arc(dx, dy, radii[i], -Math.PI / 2 - half, -Math.PI / 2 + half); g.stroke();
+  }
+  function solid(t) {
+    var i;
+    for (i = 0; i < 4; i++) band(i, '#dcd4f6', 6, 11);
+    for (i = 0; i < 4; i++) { band(i, '#cbc3df', 0, 0); if (lit[i] > 0.01) { g.globalAlpha = lit[i]; band(i, ink[i], 0, 0); g.globalAlpha = 1; } }
+  }
+  function draw(now) {
+    var dt = Math.min(0.05, (now - was) / 1000), t = now / 1000, w = cv.clientWidth, h = cv.clientHeight, k = Math.min(2, devicePixelRatio || 1), z = Math.min(w / 560, h / 410);
+    was = now;
+    if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); }
+    // While it looks for a connection, one band after another lights up and fades.
+    for (var i = 0; i < 4; i++) { var want = back ? 1 : still ? (i ? 0 : 1) : (t * 1.5) % 6 >= i && (t * 1.5) % 6 < 4.6 ? 1 : 0; lit[i] += (want - lit[i]) * (still ? 1 : 1 - Math.exp(-dt * (back ? 5 : 7))); }
+    var box = cv.getBoundingClientRect(), goal = mouse ? [(mouse[0] - box.left - w / 2) / z, (mouse[1] - box.top - h / 2) / z - 135] : [Math.sin(t * 0.7) * 170, -170 + Math.cos(t * 0.9) * 110], f = 1 - Math.exp(-dt * (mouse ? 12 : 3));
+    lens.x += (goal[0] - lens.x) * f; lens.y += (goal[1] - lens.y) * f; lens.r += ((back || still ? 0 : 92) - lens.r) * (1 - Math.exp(-dt * 6));
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); g.translate(w / 2, h / 2); g.scale(z, z); g.translate(0, 135);
+    if (lens.r < 2) solid(t);
+    else {
+      g.save(); g.beginPath(); g.rect(-900, -900, 1800, 1800); g.moveTo(lens.x + lens.r, lens.y); g.arc(lens.x, lens.y, lens.r, 0, 6.2832, true); g.clip('evenodd'); solid(t); g.restore();
+      dots.forEach(function (p) {
+        var dx = p[0] - lens.x, dy = p[1] - lens.y, d = Math.hypot(dx, dy) || 1; if (d > lens.r + 7) return;
+        var n = Math.min(1, d / lens.r), out = Math.sin(n * Math.PI) * 9;
+        g.fillStyle = ink[p[2]]; g.beginPath(); g.arc(p[0] + dx / d * out, p[1] + dy / d * out, step * (0.27 + 0.29 * n * n * (3 - 2 * n)), 0, 7); g.fill();
+      });
+    }
+    if (!still) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  if (still) addEventListener('resize', function () { requestAnimationFrame(draw); });
+  addEventListener('pointermove', function (e) { mouse = [e.clientX, e.clientY]; });
+  addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') mouse = null; });
+  document.documentElement.addEventListener('pointerleave', function () { mouse = null; });
+
+  var start = Date.now(), since = document.getElementById('since');
+  function tick() { var s = Math.floor((Date.now() - start) / 1000), m = Math.floor(s / 60); since.textContent = back ? '' : 'Menunggu sambungan, ' + (m ? m + ' menit ' : '') + (s % 60) + ' detik'; }
+  tick(); setInterval(tick, 1000);
+  function open() { if (back) return; back = true; tick(); if (still) requestAnimationFrame(draw); document.getElementById('say').textContent = 'Sudah tersambung. Membuka halamannya.'; setTimeout(function () { location.reload(); }, 1300); }
+  // "online" only means there is a network, so ask the site itself as well.
+  function ask() { if (!back && !document.hidden) fetch('/scripta.png', { method: 'HEAD', cache: 'no-store' }).then(function (r) { if (r.ok) open(); }).catch(function () {}); }
+  addEventListener('online', ask); setInterval(ask, 10000);
+})();
+</script>
+</body>
+</html>

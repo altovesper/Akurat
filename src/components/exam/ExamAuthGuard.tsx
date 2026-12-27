@@ -2,28 +2,14 @@
 
 import { FC, ReactNode, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { DataTrouble, ProfileMissing } from '@/components/ui/DataTrouble';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { useExamAuth } from '@/context/ExamAuthContext';
 import { activateExamAccount, examSignOut } from '@/services/exam-auth';
 
 interface ExamAuthGuardProps {
   children: ReactNode;
 }
-
-const Spinner: FC = () => (
-  <div className="flex min-h-screen items-center justify-center">
-    <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#4F6EF7] border-t-transparent" />
-  </div>
-);
-
-const Notice: FC<{ title: string; text: string; children: ReactNode }> = ({ title, text, children }) => (
-  <div className="flex min-h-screen items-center justify-center bg-[#F7F5F2] px-4">
-    <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center ring-1 ring-[#ECE7DF]">
-      <h1 className="font-display text-lg font-extrabold text-[#0F172A]">{title}</h1>
-      <p className="mt-2 text-sm text-[#475569]">{text}</p>
-      <div className="mt-5 flex flex-col gap-2">{children}</div>
-    </div>
-  </div>
-);
 
 /**
  * Guard component for exam pages.
@@ -40,18 +26,10 @@ export const ExamAuthGuard: FC<ExamAuthGuardProps> = ({ children }) => {
     if (!loading && !user) router.replace('/exam/login');
   }, [loading, user, router]);
 
-  if (loading || (user && profileStatus === 'loading')) return <Spinner />;
+  if (loading || (user && profileStatus === 'loading')) return <PageLoader />;
   if (!user) return null;
 
-  if (profileStatus === 'error') {
-    return (
-      <Notice title="Profil belum bisa dimuat" text="Server data sedang tidak bisa dihubungi. Periksa koneksimu atau coba lagi sebentar lagi.">
-        <button onClick={() => refreshProfile()} className="rounded-xl bg-[#4F6EF7] px-4 py-2.5 text-sm font-semibold text-white">
-          Coba lagi
-        </button>
-      </Notice>
-    );
-  }
+  if (profileStatus === 'error') return <DataTrouble inside retry={refreshProfile} />;
 
   if (profileStatus === 'missing') {
     const activate = async () => {
@@ -67,21 +45,10 @@ export const ExamAuthGuard: FC<ExamAuthGuardProps> = ({ children }) => {
       setBusy(false);
     };
     return (
-      <Notice
-        title="Akun belum terdaftar di Exam"
-        text="Akun ini belum punya profil peserta AKURAT Exam. Aktifkan untuk mengikuti ujian, lalu lengkapi data identitasmu."
-      >
-        {error && <p role="alert" className="text-xs text-rose-600">{error}</p>}
-        <button onClick={activate} disabled={busy} className="rounded-xl bg-[#4F6EF7] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-          {busy ? 'Mengaktifkan...' : 'Aktifkan akun Exam'}
-        </button>
-        <button
-          onClick={async () => { await examSignOut(); router.replace('/exam/login'); }}
-          className="rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-700"
-        >
-          Keluar
-        </button>
-      </Notice>
+      <ProfileMissing inside lines={['Sedikit lagi', 'bisa *ujian.*']} text="Akun ini belum punya profil peserta AKURAT Exam. Aktifkan dulu, lalu lengkapi data identitasmu." error={error}>
+        <button type="button" className="ak-btn" onClick={activate} disabled={busy}>{busy ? 'Mengaktifkan' : 'Aktifkan akun Exam'}</button>
+        <button type="button" className="ak-btn ak-btn-soft" onClick={async () => { await examSignOut(); router.replace('/exam/login'); }}>Keluar</button>
+      </ProfileMissing>
     );
   }
 

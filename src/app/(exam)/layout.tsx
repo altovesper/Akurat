@@ -1,9 +1,9 @@
 'use client';
 
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { AkuratLogo } from '@/components/brand/AkuratLogo';
 import { Home, History, Award, CreditCard, Info, User, LogOut, Loader2 } from 'lucide-react';
 import { ExamAuthProvider, useExamAuth } from '@/context/ExamAuthContext';
 import { AdminPreviewBanner } from '@/components/admin/AdminPreviewBanner';
@@ -98,13 +98,7 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-50 border-b border-[#ECE7DF] bg-white">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
           <Link href="/exam" className="flex items-center gap-2">
-            <Image src="/icons/Akurat_Logo.svg" alt="AKURAT" width={24} height={24} />
-            <span className="font-display text-sm font-extrabold tracking-tight text-[#0F172A]">
-              AKURAT
-            </span>
-            <span className="rounded-md bg-[#FFEDD5] px-1.5 py-0.5 text-[11px] font-bold text-[#C2410C]">
-              Exam
-            </span>
+            <AkuratLogo exam className="h-7 w-auto" />
           </Link>
 
           <nav className="hidden items-center gap-1 self-stretch sm:flex">

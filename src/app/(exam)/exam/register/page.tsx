@@ -2,12 +2,11 @@
 
 import { FC, FormEvent, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import {
-  Mail, Lock, User, Phone, MapPin, Building2, Calendar,
-  AlertCircle, Loader2, ChevronRight, ChevronLeft,
-} from 'lucide-react';
+import { AuthScene } from '@/components/auth/AuthScene';
+import { useSettled } from '@/components/auth/useGreeting';
+import { firstName, keepName } from '@/lib/name-atom';
+import { Alert, Field, Wrong } from '@/components/auth/fields';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { validateRegistration, sanitizeInput } from '@/lib/exam-validation';
@@ -15,20 +14,11 @@ import { getAuthErrorMessage } from '@/lib/auth-errors';
 import { getExamUserProfile } from '@/services/exam-auth';
 import type { ExamRegistrationData, ExamUserGender, ExamUserIdentityType } from '@/types/exam-user';
 
-const fieldClass =
-  'w-full rounded-lg border border-[#DCE5F2] bg-white py-3 pl-10 pr-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10';
-
-const fieldClassNoIcon =
-  'w-full rounded-lg border border-[#DCE5F2] bg-white py-3 px-3.5 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10';
-
-const selectClass =
-  'w-full appearance-none rounded-lg border border-[#DCE5F2] bg-white py-3 pl-3.5 pr-8 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10';
-
 const STEPS = [
-  { label: 'Akun', desc: 'Email dan kata sandi' },
-  { label: 'Identitas', desc: 'Data pribadi' },
-  { label: 'Institusi', desc: 'Asal dan nomor induk' },
-  { label: 'Selesai', desc: 'Konfirmasi' },
+  { label: 'Akun', title: 'Buat akun ujian', desc: '' },
+  { label: 'Identitas', title: 'Tentang kamu', desc: 'Dipakai penyelenggara untuk memastikan pesertanya benar.' },
+  { label: 'Institusi', title: 'Asal sekolahmu', desc: 'Sekolah, kampus, atau tempatmu belajar.' },
+  { label: 'Periksa', title: 'Sudah benar semua?', desc: 'Periksa sekali lagi, terutama ejaan namamu.' },
 ];
 
 const ExamRegisterPage: FC = () => {
@@ -157,6 +147,7 @@ const ExamRegisterPage: FC = () => {
         throw new Error(data.error || 'Gagal mendaftar');
       }
 
+      keepName(form.displayName);
       router.push('/exam');
     } catch (err) {
       const message = getAuthErrorMessage(err);
@@ -166,311 +157,93 @@ const ExamRegisterPage: FC = () => {
     }
   };
 
+  const name = firstName(useSettled(form.displayName)).slice(0, 24);
+  const field = (key: keyof ExamRegistrationData) => ({ id: `daftar-${key}`, value: form[key], wrong: fieldErrors[key], onChange: (e: { target: { value: string } }) => set(key, e.target.value) });
+
   return (
-    <div className="flex min-h-screen">
-      {/* Left — branding (desktop) */}
-      <div className="hidden w-[440px] shrink-0 flex-col justify-between bg-[#EDF1FE] p-10 lg:flex">
-        <div>
-          <Link href="/exam" className="flex items-center gap-2.5">
-            <Image src="/icons/Akurat_Logo.svg" alt="AKURAT" width={28} height={28} />
-            <span className="font-display text-[15px] font-extrabold tracking-tight text-[#0F172A]">
-              AKURAT Exam
-            </span>
-          </Link>
-        </div>
+    <AuthScene kind="ujian" art="kartu" step={step} ticket={{ name: form.displayName.trim(), school: form.institution.trim() }}
+      lines={step === 3 ? ['Kartumu jadi.', `Cocok, *${name}?*`] : name ? ['Kartu ini punya', `*${name}.*`] : ['Kartumu masih', '~kosong.~']}
+      text={step === 3 ? 'Nama di kartu ini yang nanti tertulis di sertifikatmu.' : 'Isi formulirnya, dan kartu ini ikut terisi. Tiap langkah yang selesai membuka jalurnya.'}>
+      <ol className="ak-steps" aria-label="Langkah pendaftaran">
+        {STEPS.map((s, i) => <li key={s.label} data-done={i <= step} aria-current={i === step ? 'step' : undefined}>{s.label}</li>)}
+      </ol>
+      <h2>{STEPS[step].title}</h2>
+      <p>{step === 0 ? <>Sudah punya akun? <Link href="/exam/login">Masuk ujian</Link></> : STEPS[step].desc}</p>
+      <Alert text={error} />
 
-        <div>
-          <h1 className="font-display text-[28px] font-extrabold leading-[1.1] text-[#0F172A]">
-            Daftar akun<br />AKURAT Exam.
-          </h1>
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#475569]">
-            Satu akun untuk semua kebutuhan ujian adaptif kimia kamu.
-          </p>
-        </div>
-
-        {/* Step indicator — desktop */}
-        <div className="space-y-4">
-          {STEPS.map((s, i) => (
-            <div key={s.label} className="flex items-center gap-3">
-              <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
-                i < step ? 'bg-[#4F6EF7] text-white' :
-                i === step ? 'bg-[#4F6EF7] text-white' :
-                'bg-[#DCE5F2] text-[#9CA3AF]'
-              }`}>
-                {i < step ? '\u2713' : i + 1}
-              </div>
-              <div>
-                <p className={`text-sm font-semibold ${i <= step ? 'text-[#0F172A]' : 'text-[#9CA3AF]'}`}>{s.label}</p>
-                <p className="text-xs text-[#9CA3AF]">{s.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <p className="text-xs text-[#9CA3AF]">&copy; {new Date().getFullYear()} AKURAT</p>
-      </div>
-
-      {/* Right — form */}
-      <div className="flex flex-1 items-center justify-center px-6 py-12">
-        <div className="w-full max-w-[440px]">
-          {/* Mobile header */}
-          <div className="mb-6 lg:hidden">
-            <Link href="/exam" className="flex items-center gap-2">
-              <Image src="/icons/Akurat_Logo.svg" alt="AKURAT" width={24} height={24} />
-              <span className="font-display text-sm font-extrabold text-[#0F172A]">AKURAT Exam</span>
-            </Link>
+      <form onSubmit={handleSubmit} style={{ marginTop: 22 }}>
+        {step === 0 && (
+          <div className="ak-fields">
+            <Field label="Nama lengkap" autoComplete="name" placeholder="Tanpa gelar" {...field('displayName')} />
+            <Field label="Email aktif" type="email" autoComplete="email" placeholder="nama@email.com" {...field('email')} />
+            <Field label="Kata sandi" type="password" autoComplete="new-password" placeholder="Minimal 8 karakter" {...field('password')} />
+            <Field id="daftar-ulang" label="Ulangi kata sandi" type="password" autoComplete="new-password" value={confirmPassword} wrong={fieldErrors.confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setError(''); }} />
           </div>
+        )}
 
-          {/* Mobile step indicator */}
-          <div className="mb-6 flex items-center gap-2 lg:hidden">
-            {STEPS.map((_, i) => (
-              <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-[#4F6EF7]' : 'bg-[#DCE5F2]'}`} />
-            ))}
+        {step === 1 && (
+          <div className="ak-fields">
+            <Field label="Nomor HP atau WhatsApp" type="tel" autoComplete="tel" placeholder="08xxxxxxxxxx" {...field('phoneNumber')} />
+            <fieldset className="ak-field" aria-describedby={fieldErrors.gender ? 'daftar-gender-salah' : undefined}>
+              <legend>Jenis kelamin</legend>
+              <div className="ak-choose">
+                {(['L', 'P'] as const).map((g) => <button key={g} type="button" aria-pressed={form.gender === g} onClick={() => set('gender', g)}>{g === 'L' ? 'Laki-laki' : 'Perempuan'}</button>)}
+              </div>
+              <Wrong id="daftar-gender" text={fieldErrors.gender} />
+            </fieldset>
+            <div className="ak-pair">
+              <Field label="Tempat lahir" placeholder="Kota" {...field('birthPlace')} />
+              <Field label="Tanggal lahir" type="date" autoComplete="bday" {...field('birthDate')} />
+            </div>
           </div>
+        )}
 
-          <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
-            {STEPS[step].label}
-          </h2>
-          <p className="mt-1.5 text-sm text-[#475569]">
-            {step === 0 && 'Sudah punya akun? '}
-            {step === 0 && (
-              <Link href="/exam/login" className="font-semibold text-[#4F6EF7] hover:underline">Masuk</Link>
-            )}
-            {step > 0 && step < 3 && STEPS[step].desc}
-            {step === 3 && 'Periksa data kamu sebelum mendaftar.'}
-          </p>
-
-          {error && (
-            <div className="mt-5 flex items-start gap-2.5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-100">
-              <AlertCircle size={15} className="mt-0.5 shrink-0" />
-              <span>{error}</span>
+        {step === 2 && (
+          <div className="ak-fields">
+            <div className="ak-pair">
+              <div className="ak-field">
+                <label htmlFor="daftar-identityType">Tipe identitas</label>
+                <div className="ak-in">
+                  <select id="daftar-identityType" value={form.identityType} aria-invalid={!!fieldErrors.identityType || undefined} aria-describedby={fieldErrors.identityType ? 'daftar-identityType-salah' : undefined} onChange={(e) => set('identityType', e.target.value)}>
+                    <option value="">Pilih tipe</option>
+                    <option value="NIM">NIM</option>
+                    <option value="NIK">NIK</option>
+                    <option value="NISN">NISN</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+                <Wrong id="daftar-identityType" text={fieldErrors.identityType} />
+              </div>
+              <Field label="Nomor identitas" placeholder="Nomor induk" {...field('identityNumber')} />
             </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="mt-6">
-            {/* Step 0: Akun */}
-            {step === 0 && (
-              <div className="space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                    Nama Lengkap <span className="text-red-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
-                    <input type="text" value={form.displayName} onChange={(e) => set('displayName', e.target.value)}
-                      placeholder="Tanpa gelar" className={fieldClass} />
-                  </div>
-                  {fieldErrors.displayName && <p className="mt-1 text-xs text-red-500">{fieldErrors.displayName}</p>}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                    Email Aktif <span className="text-red-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
-                    <input type="email" value={form.email} onChange={(e) => set('email', e.target.value)}
-                      placeholder="nama@email.com" className={fieldClass} />
-                  </div>
-                  {fieldErrors.email && <p className="mt-1 text-xs text-red-500">{fieldErrors.email}</p>}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                    Kata Sandi <span className="text-red-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
-                    <input type="password" value={form.password} onChange={(e) => set('password', e.target.value)}
-                      placeholder="Minimal 8 karakter" minLength={8} className={fieldClass} />
-                  </div>
-                  {fieldErrors.password && <p className="mt-1 text-xs text-red-500">{fieldErrors.password}</p>}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                    Konfirmasi Kata Sandi <span className="text-red-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
-                    <input type="password" value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setError(''); }}
-                      placeholder="Ulangi kata sandi" className={fieldClass} />
-                  </div>
-                  {fieldErrors.confirmPassword && <p className="mt-1 text-xs text-red-500">{fieldErrors.confirmPassword}</p>}
-                </div>
+            <Field label="Sekolah atau institusi" autoComplete="organization" placeholder="Nama sekolah atau universitas" {...field('institution')} />
+            <div className="ak-field">
+              <label htmlFor="daftar-address">Alamat lengkap</label>
+              <div className="ak-in">
+                <textarea id="daftar-address" rows={3} autoComplete="street-address" placeholder="Jalan, kota, provinsi" value={form.address} aria-invalid={!!fieldErrors.address || undefined} aria-describedby={fieldErrors.address ? 'daftar-address-salah' : undefined} onChange={(e) => set('address', e.target.value)} />
               </div>
-            )}
-
-            {/* Step 1: Identitas */}
-            {step === 1 && (
-              <div className="space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                    Nomor HP / WhatsApp <span className="text-red-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
-                    <input type="tel" value={form.phoneNumber} onChange={(e) => set('phoneNumber', e.target.value)}
-                      placeholder="08xxxxxxxxxx" className={fieldClass} />
-                  </div>
-                  {fieldErrors.phoneNumber && <p className="mt-1 text-xs text-red-500">{fieldErrors.phoneNumber}</p>}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                    Jenis Kelamin <span className="text-red-400">*</span>
-                  </label>
-                  <div className="flex gap-3">
-                    {(['L', 'P'] as const).map((g) => (
-                      <button key={g} type="button" onClick={() => set('gender', g)}
-                        className={`flex-1 rounded-lg border py-3 text-sm font-semibold transition ${
-                          form.gender === g
-                            ? 'border-[#4F6EF7] bg-[#4F6EF7]/5 text-[#4F6EF7]'
-                            : 'border-[#DCE5F2] text-[#475569] hover:border-[#4F6EF7]/40'
-                        }`}>
-                        {g === 'L' ? 'Laki-laki' : 'Perempuan'}
-                      </button>
-                    ))}
-                  </div>
-                  {fieldErrors.gender && <p className="mt-1 text-xs text-red-500">{fieldErrors.gender}</p>}
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                      Tempat Lahir <span className="text-red-400">*</span>
-                    </label>
-                    <div className="relative">
-                      <MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
-                      <input type="text" value={form.birthPlace} onChange={(e) => set('birthPlace', e.target.value)}
-                        placeholder="Kota" className={fieldClass} />
-                    </div>
-                    {fieldErrors.birthPlace && <p className="mt-1 text-xs text-red-500">{fieldErrors.birthPlace}</p>}
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                      Tanggal Lahir <span className="text-red-400">*</span>
-                    </label>
-                    <div className="relative">
-                      <Calendar size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
-                      <input type="date" value={form.birthDate} onChange={(e) => set('birthDate', e.target.value)}
-                        className={fieldClass} />
-                    </div>
-                    {fieldErrors.birthDate && <p className="mt-1 text-xs text-red-500">{fieldErrors.birthDate}</p>}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Step 2: Institusi */}
-            {step === 2 && (
-              <div className="space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                      Tipe Identitas <span className="text-red-400">*</span>
-                    </label>
-                    <select value={form.identityType} onChange={(e) => set('identityType', e.target.value)}
-                      className={selectClass}>
-                      <option value="">Pilih tipe</option>
-                      <option value="NIM">NIM</option>
-                      <option value="NIK">NIK</option>
-                      <option value="NISN">NISN</option>
-                      <option value="Lainnya">Lainnya</option>
-                    </select>
-                    {fieldErrors.identityType && <p className="mt-1 text-xs text-red-500">{fieldErrors.identityType}</p>}
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                      Nomor Identitas <span className="text-red-400">*</span>
-                    </label>
-                    <input type="text" value={form.identityNumber} onChange={(e) => set('identityNumber', e.target.value)}
-                      placeholder="Nomor induk" className={fieldClassNoIcon} />
-                    {fieldErrors.identityNumber && <p className="mt-1 text-xs text-red-500">{fieldErrors.identityNumber}</p>}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                    Institusi / Sekolah <span className="text-red-400">*</span>
-                  </label>
-                  <div className="relative">
-                    <Building2 size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
-                    <input type="text" value={form.institution} onChange={(e) => set('institution', e.target.value)}
-                      placeholder="Nama sekolah atau universitas" className={fieldClass} />
-                  </div>
-                  {fieldErrors.institution && <p className="mt-1 text-xs text-red-500">{fieldErrors.institution}</p>}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
-                    Alamat Lengkap <span className="text-red-400">*</span>
-                  </label>
-                  <textarea value={form.address} onChange={(e) => set('address', e.target.value)}
-                    placeholder="Jl. ..., Kota, Provinsi" rows={3}
-                    className="w-full resize-none rounded-lg border border-[#DCE5F2] bg-white px-3.5 py-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10" />
-                  {fieldErrors.address && <p className="mt-1 text-xs text-red-500">{fieldErrors.address}</p>}
-                </div>
-              </div>
-            )}
-
-            {/* Step 3: Konfirmasi */}
-            {step === 3 && (
-              <div className="space-y-3">
-                <div className="rounded-lg bg-[#F7F5F2] p-4 ring-1 ring-[#E5E7EB]">
-                  <h4 className="text-xs font-bold text-[#9CA3AF]">Akun</h4>
-                  <p className="mt-1 text-sm font-semibold text-[#0F172A]">{form.displayName}</p>
-                  <p className="text-sm text-[#475569]">{form.email}</p>
-                </div>
-                <div className="rounded-lg bg-[#F7F5F2] p-4 ring-1 ring-[#E5E7EB]">
-                  <h4 className="text-xs font-bold text-[#9CA3AF]">Identitas</h4>
-                  <p className="mt-1 text-sm text-[#475569]">
-                    {form.gender === 'L' ? 'Laki-laki' : 'Perempuan'} &middot; {form.birthPlace}, {form.birthDate}
-                  </p>
-                  <p className="text-sm text-[#475569]">{form.phoneNumber}</p>
-                </div>
-                <div className="rounded-lg bg-[#F7F5F2] p-4 ring-1 ring-[#E5E7EB]">
-                  <h4 className="text-xs font-bold text-[#9CA3AF]">Institusi</h4>
-                  <p className="mt-1 text-sm font-semibold text-[#0F172A]">{form.institution}</p>
-                  <p className="text-sm text-[#475569]">{form.identityType}: {form.identityNumber}</p>
-                  <p className="text-sm text-[#475569]">{form.address}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Navigation */}
-            <div className="mt-8 flex items-center gap-3">
-              {step > 0 && (
-                <button type="button" onClick={handleBack}
-                  className="flex items-center gap-1.5 rounded-lg border border-[#DCE5F2] px-4 py-3 text-sm font-semibold text-[#475569] transition-colors hover:bg-gray-50">
-                  <ChevronLeft size={15} /> Kembali
-                </button>
-              )}
-
-              {step < 3 ? (
-                <button type="button" onClick={handleNext}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#4F6EF7] py-3 text-sm font-bold text-white transition-colors hover:bg-[#3D5BE0]">
-                  Lanjut <ChevronRight size={15} />
-                </button>
-              ) : (
-                <button type="submit" disabled={loading}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#4F6EF7] py-3 text-sm font-bold text-white transition-colors hover:bg-[#3D5BE0] disabled:opacity-40">
-                  {loading ? <Loader2 size={15} className="animate-spin" /> : null}
-                  {loading ? 'Mendaftar...' : 'Daftar Sekarang'}
-                </button>
-              )}
+              <Wrong id="daftar-address" text={fieldErrors.address} />
             </div>
-          </form>
+          </div>
+        )}
 
-          <p className="mt-8 text-center text-xs text-[#9CA3AF]">
-            Dengan mendaftar, kamu menyetujui{' '}
-            <Link href="/terms" className="text-[#4F6EF7] hover:underline">Syarat Layanan</Link>
-            {' '}dan{' '}
-            <Link href="/privacy" className="text-[#4F6EF7] hover:underline">Kebijakan Privasi</Link>.
-          </p>
+        {step === 3 && (
+          <dl className="ak-recap">
+            <div><dt>Akun</dt><dd>{form.displayName}</dd><dd>{form.email}</dd></div>
+            <div><dt>Identitas</dt><dd>{form.gender === 'L' ? 'Laki-laki' : 'Perempuan'}, lahir di {form.birthPlace}, {form.birthDate}</dd><dd>{form.phoneNumber}</dd></div>
+            <div><dt>Institusi</dt><dd>{form.institution}</dd><dd>{form.identityType} {form.identityNumber}</dd><dd>{form.address}</dd></div>
+          </dl>
+        )}
+
+        <div className="ak-row">
+          {step > 0 && <button type="button" className="ak-btn ak-btn-soft" onClick={handleBack}>Kembali</button>}
+          {step < 3
+            ? <button key="lanjut" type="button" className="ak-btn" onClick={handleNext}>Lanjut</button>
+            : <button key="daftar" type="submit" className="ak-btn" disabled={loading}>{loading ? 'Mendaftar' : 'Daftar sekarang'}</button>}
         </div>
-      </div>
-    </div>
+      </form>
+      <p className="ak-small">Dengan mendaftar, kamu menyetujui <Link href="/terms">Syarat Layanan</Link> dan <Link href="/privacy">Kebijakan Privasi</Link>.</p>
+    </AuthScene>
   );
 };
 

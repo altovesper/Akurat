@@ -164,3 +164,61 @@ export function stripAnswerKey<T extends Record<string, unknown>>(question: T): 
   void _explanation;
   return rest;
 }
+
+/** An attempt may run at most this many times its planned length. */
+export const TIMEOUT_FACTOR = 2;
+/** Time to open the next stage after it becomes available before its clock starts anyway. */
+export const STAGE_START_GRACE_MS = 5 * 60_000;
+
+export interface ExamTiming {
+  totalStages?: unknown;
+  durationPerStage?: unknown;
+  breakDuration?: unknown;
+}
+
+const positive = (v: unknown, fallback: number) => (typeof v === 'number' && v > 0 ? v : fallback);
+
+/** Planned length of one attempt: every stage plus the breaks between them. */
+export function plannedSessionMs(exam: ExamTiming | null | undefined): number {
+  const stages = positive(exam?.totalStages, 3);
+  const stageMin = positive(exam?.durationPerStage, 30);
+  const breakMin = typeof exam?.breakDuration === 'number' && exam.breakDuration >= 0 ? exam.breakDuration : 10;
+  return (stages * stageMin + Math.max(0, stages - 1) * breakMin) * 60_000;
+}
+
+/**
+ * When a stage's clock starts. Opening the questions late does not buy extra
+ * time: past the grace period the clock counts from when the stage became
+ * available.
+ */
+export function stageStartMs(nowMs: number, readyAtMs: number | null): number {
+  if (readyAtMs === null || nowMs - readyAtMs <= STAGE_START_GRACE_MS) return nowMs;
+  return readyAtMs + STAGE_START_GRACE_MS;
+}
+
+/** Latest moment a stage's answers are still taken from the participant. */
+export function stageHardDeadlineMs(state: StageState): number {
+  return state.startedAtMs + TIMEOUT_FACTOR * Math.max(0, state.endsAtMs - state.startedAtMs);
+}
+
+/** Latest moment an attempt may still be running, or null before it has started. */
+export function sessionDeadlineMs(
+  session: { stageState?: unknown; startedAt?: unknown },
+  exam: ExamTiming | null | undefined,
+): number | null {
+  const first = (session.stageState as Record<string, StageState> | undefined)?.['1']?.startedAtMs;
+  const started = toMillis(session.startedAt);
+  const candidates = [first, started].filter((v): v is number => typeof v === 'number' && v > 0);
+  if (candidates.length === 0) return null;
+  return Math.min(...candidates) + TIMEOUT_FACTOR * plannedSessionMs(exam);
+}
+
+export function isSessionOverdue(
+  session: { status?: unknown; stageState?: unknown; startedAt?: unknown },
+  exam: ExamTiming | null | undefined,
+  nowMs: number,
+): boolean {
+  if (session.status !== 'in_progress' && session.status !== 'on_break') return false;
+  const deadline = sessionDeadlineMs(session, exam);
+  return deadline !== null && nowMs > deadline;
+}

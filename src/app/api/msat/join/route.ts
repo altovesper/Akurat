@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb, runTransaction } from '@/lib/firebase-admin';
 import { FieldValue } from '@/lib/pg-firestore';
-import { advanceBreakIfDue } from '@/lib/msat-server';
+import { advanceBreakIfDue, expireIfOverdue } from '@/lib/msat-server';
 import { ACTIVE_SESSION_STATUSES } from '@/lib/msat-session';
 import { consumeRateLimit } from '@/lib/rate-limit-server';
 import { rateLimitMessage } from '@/lib/rate-limit';
@@ -28,11 +28,14 @@ function examPayload(id: string, exam: Data) {
 type JoinOutcome =
   | { kind: 'rejected'; status: number; error: string }
   | { kind: 'existing'; sessionId: string; status: string }
-  | { kind: 'created'; sessionId: string; status: string; exam: Data };
+  | { kind: 'created'; sessionId: string; status: string; exam: Data }
+  | { kind: 'preview'; exam: Data; cost: number; balance: number | null; startsNow: boolean };
 
 /**
  * POST /api/msat/join
  * Student enters exam code → validate → create session or enter waiting room.
+ * With { preview: true } it runs every check but creates nothing and spends
+ * no token, so the participant can see the cost before confirming.
  * Joins for one exam are serialised so use limits and one-session-per-student
  * cannot be bypassed with concurrent requests.
  */
@@ -47,12 +50,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  let body: { code?: string };
+  let body: { code?: string; preview?: boolean };
   try { body = await req.json(); } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
   const { code } = body;
+  const preview = body.preview === true;
   if (!code || typeof code !== 'string') {
     return NextResponse.json({ error: 'Kode ujian diperlukan' }, { status: 400 });
   }
@@ -122,6 +126,19 @@ export async function POST(req: NextRequest) {
 
       const examIsActive = exam.status === 'in_progress' || exam.waitingRoom === false;
       const initialStatus = examIsActive ? 'in_progress' : 'waiting';
+
+      if (preview) {
+        let balance: number | null = null;
+        if (paywallOn) {
+          const raw = (await tx.get(adminDb.collection('exam_users').doc(decoded.uid))).data()?.tokenBalance;
+          balance = typeof raw === 'number' ? raw : 0;
+          if (!canJoinWithBalance(balance)) {
+            return { kind: 'rejected', status: 402, error: `Token tidak cukup. Ujian ini memakai ${JOIN_TOKEN_COST} token, saldo kamu ${balance}.` };
+          }
+        }
+        return { kind: 'preview', exam, cost: paywallOn ? JOIN_TOKEN_COST : 0, balance, startsNow: examIsActive };
+      }
+
       const sessionRef = adminDb.collection('msat_sessions').doc();
 
       if (paywallOn) {
@@ -199,8 +216,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: outcome.error }, { status: outcome.status });
     }
 
+    if (outcome.kind === 'preview') {
+      return NextResponse.json({
+        preview: true,
+        exam: examPayload(examId, outcome.exam),
+        cost: outcome.cost,
+        balance: outcome.balance,
+        startsNow: outcome.startsNow,
+      });
+    }
+
     if (outcome.kind === 'existing') {
-      const status = (await advanceBreakIfDue(outcome.sessionId)) ?? outcome.status;
+      await advanceBreakIfDue(outcome.sessionId);
+      const status = (await expireIfOverdue(outcome.sessionId)) ?? outcome.status;
       const examSnap = await examRef.get();
       return NextResponse.json({
         sessionId: outcome.sessionId,

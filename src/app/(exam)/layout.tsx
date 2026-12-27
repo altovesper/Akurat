@@ -11,6 +11,14 @@ import { ExamAuthGuard } from '@/components/exam/ExamAuthGuard';
 import { NotificationDropdown } from '@/components/layout/NotificationDropdown';
 import { examSignOut } from '@/services/exam-auth';
 
+// Sub pages keep their section highlighted: checkout and invoice belong to
+// Token, a result page belongs to Riwayat.
+function navActive(pathname: string, href: string): boolean {
+  if (href === '/exam') return pathname === '/exam';
+  if (href === '/exam/history' && pathname.startsWith('/exam/results/')) return true;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 const navItems = [
   { label: 'Beranda', icon: Home, href: '/exam' },
   { label: 'Riwayat', icon: History, href: '/exam/history' },
@@ -77,7 +85,7 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
 
   if (isFullScreen) {
     return (
-      <div className="flex min-h-screen flex-col bg-[#F8F7FF]">
+      <div className="flex min-h-screen flex-col bg-[#F7F5F2]">
         <main className="flex-1">{content}</main>
         <AdminPreviewBanner />
       </div>
@@ -85,36 +93,36 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8F7FF]">
+    <div className="flex min-h-screen flex-col bg-[#F7F5F2]">
       {/* Top bar */}
-      <header className="sticky top-0 z-50 border-b border-[#DCE5F2] bg-white/90 backdrop-blur-sm">
+      <header className="sticky top-0 z-50 border-b border-[#ECE7DF] bg-white">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
           <Link href="/exam" className="flex items-center gap-2">
             <Image src="/icons/Akurat_Logo.svg" alt="AKURAT" width={24} height={24} />
-            <span className="font-display text-sm font-extrabold tracking-tight text-[#0E1E47]">
+            <span className="font-display text-sm font-extrabold tracking-tight text-[#0F172A]">
               AKURAT
             </span>
-            <span className="rounded-full bg-[#6320EE]/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#6320EE]">
+            <span className="rounded-md bg-[#FFEDD5] px-1.5 py-0.5 text-[11px] font-bold text-[#C2410C]">
               Exam
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-1 sm:flex">
+          <nav className="hidden items-center gap-1 self-stretch sm:flex">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = pathname === item.href;
+              const isActive = navActive(pathname, item.href);
               return (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-[#6320EE]/5 text-[#6320EE]'
-                      : 'text-[#5B6475] hover:bg-gray-50 hover:text-[#0E1E47]'
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative flex h-14 items-center gap-1.5 px-3 text-[13px] font-semibold transition-colors ${
+                    isActive ? 'text-[#4F6EF7]' : 'text-[#475569] hover:text-[#0F172A]'
                   }`}
                 >
-                  <Icon size={14} />
+                  <Icon size={15} />
                   {item.label}
+                  {isActive && <span className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-[#4F6EF7]" aria-hidden="true" />}
                 </Link>
               );
             })}
@@ -125,7 +133,7 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
             <div ref={accountMenuRef} className="relative flex items-center gap-2.5">
               <NotificationDropdown />
               <div className="hidden text-right sm:block">
-                <p className="whitespace-nowrap text-xs font-semibold leading-tight text-[#0E1E47]">
+                <p className="whitespace-nowrap text-xs font-semibold leading-tight text-[#0F172A]">
                   {examUser?.displayName ?? 'Peserta'}
                 </p>
                 <p className="text-[10px] text-[#9CA3AF]">
@@ -135,7 +143,7 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((open) => !open)}
-                className="rounded-full transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6320EE] focus-visible:ring-offset-2"
+                className="rounded-full transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6EF7] focus-visible:ring-offset-2"
                 aria-label="Menu akun"
                 aria-expanded={accountMenuOpen}
               >
@@ -146,7 +154,7 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
                     className="h-10 w-10 rounded-full object-cover ring-1 ring-[#DCE5F2]"
                   />
                 ) : (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F0EDFF] text-sm font-bold text-[#6320EE] ring-1 ring-[#DCE5F2]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EDF1FE] text-sm font-bold text-[#4F6EF7] ring-1 ring-[#DCE5F2]">
                     {examUser?.displayName?.charAt(0).toUpperCase() ?? <User size={17} />}
                   </div>
                 )}
@@ -155,7 +163,7 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
               {accountMenuOpen && (
                 <div className="absolute right-0 top-full mt-2 min-w-56 max-w-80 overflow-hidden rounded-xl border border-[#DCE5F2] bg-white py-1.5 shadow-lg">
                   <div className="border-b border-[#EEF2F7] px-4 py-2.5">
-                    <p className="whitespace-nowrap text-xs font-semibold text-[#0E1E47]">
+                    <p className="whitespace-nowrap text-xs font-semibold text-[#0F172A]">
                       {examUser?.displayName ?? 'Peserta'}
                     </p>
                     <p className="mt-0.5 truncate text-[10px] text-[#9CA3AF]">
@@ -164,7 +172,7 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
                   </div>
                   <Link
                     href="/exam/profile"
-                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-[#5B6475] transition-colors hover:bg-[#F8F7FF] hover:text-[#0E1E47]"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-[#475569] transition-colors hover:bg-[#F7F5F2] hover:text-[#0F172A]"
                   >
                     <User size={14} />
                     Profil
@@ -187,7 +195,7 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
 
           {!user && (
             <Link href="/exam/login"
-              className="rounded-lg bg-[#6320EE] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#5218C7]">
+              className="rounded-lg bg-[#4F6EF7] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#3D5BE0]">
               Masuk
             </Link>
           )}
@@ -195,17 +203,17 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
       </header>
 
       {/* Mobile nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#DCE5F2] bg-white/90 backdrop-blur-sm sm:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#ECE7DF] bg-white sm:hidden">
         <div className="mx-auto flex h-14 max-w-lg items-center justify-around px-2">
           {navItems.filter(i => i.label !== 'Info').map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const isActive = navActive(pathname, item.href);
             return (
               <Link
                 key={item.label}
                 href={item.href}
                 className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold transition-colors ${
-                  isActive ? 'text-[#6320EE]' : 'text-[#9CA3AF]'
+                  isActive ? 'text-[#4F6EF7]' : 'text-[#9CA3AF]'
                 }`}
               >
                 <Icon size={18} />
@@ -215,7 +223,7 @@ function ExamLayoutInner({ children }: { children: ReactNode }) {
           })}
           <Link href="/exam/profile"
             className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold transition-colors ${
-              pathname === '/exam/profile' ? 'text-[#6320EE]' : 'text-[#9CA3AF]'
+              pathname === '/exam/profile' ? 'text-[#4F6EF7]' : 'text-[#9CA3AF]'
             }`}>
             <User size={18} />
             Profil

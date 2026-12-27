@@ -397,17 +397,17 @@ const ExamSessionPage: FC = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F7FF]">
-        <Loader2 size={28} className="animate-spin text-violet-500" />
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F5F2]">
+        <Loader2 size={28} className="animate-spin text-blue-500" />
       </div>
     );
   }
 
   if (!session || questions.length === 0) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8F7FF] text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F7F5F2] text-center">
         <p className="max-w-xs text-gray-500">{loadError || 'Soal tidak ditemukan'}</p>
-        <button onClick={() => router.push('/exam')} className="rounded-xl bg-violet-600 px-6 py-2.5 text-sm font-semibold text-white">Kembali</button>
+        <button onClick={() => router.push('/exam')} className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white">Kembali</button>
       </div>
     );
   }
@@ -419,19 +419,19 @@ const ExamSessionPage: FC = () => {
   const timerDanger = timeLeft < 300;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8F7FF]">
+    <div className="flex min-h-screen flex-col bg-[#F7F5F2]">
       <ExamUtilityTools />
       {/* Fullscreen Gate */}
       <AnimatePresence>
         {showFullscreen && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] flex items-center justify-center bg-gray-950/90 backdrop-blur-sm">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0F172A]/85">
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} className="mx-4 w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-2xl">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100">
-                <Maximize className="text-violet-600" size={24} />
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100">
+                <Maximize className="text-blue-600" size={24} />
               </div>
               <h2 className="mb-2 text-lg font-bold text-gray-900">Layar Penuh Diperlukan</h2>
               <p className="mb-6 text-sm text-gray-500">Ujian harus dijalankan dalam mode layar penuh.</p>
-              <button onClick={async () => { try { await document.documentElement.requestFullscreen(); setShowFullscreen(false); } catch { setShowFullscreen(false); } }} className="w-full rounded-2xl bg-gradient-to-r from-violet-500 to-indigo-500 py-3.5 text-sm font-bold text-white shadow-lg">
+              <button onClick={async () => { try { await document.documentElement.requestFullscreen(); setShowFullscreen(false); } catch { setShowFullscreen(false); } }} className="w-full rounded-2xl bg-[#4F6EF7] py-3.5 text-sm font-bold text-white">
                 Masuk Layar Penuh
               </button>
             </motion.div>
@@ -442,7 +442,7 @@ const ExamSessionPage: FC = () => {
       {/* Tab Warning */}
       <AnimatePresence>
         {tabWarning && !terminated && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] flex items-center justify-center bg-gray-950/60 backdrop-blur-[2px]" onClick={() => setTabWarning(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0F172A]/55" onClick={() => setTabWarning(false)}>
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} onClick={e => e.stopPropagation()} className="mx-4 w-full max-w-xs rounded-2xl bg-white p-6 shadow-2xl">
               <div className="mb-4 flex items-start justify-between">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50"><AlertTriangle className="text-amber-500" size={20} /></div>
@@ -460,7 +460,7 @@ const ExamSessionPage: FC = () => {
       {/* Termination Popup */}
       <AnimatePresence>
         {terminated && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-gray-950/90 backdrop-blur-sm">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0F172A]/85">
             <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} className="mx-4 w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-2xl">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-100">
                 <Shield className="text-rose-600" size={24} />
@@ -479,7 +479,7 @@ const ExamSessionPage: FC = () => {
       {/* Submit Confirm */}
       <AnimatePresence>
         {showConfirm && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] flex items-center justify-center bg-gray-950/60 backdrop-blur-[2px]" onClick={() => setShowConfirm(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0F172A]/55" onClick={() => setShowConfirm(false)}>
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} onClick={e => e.stopPropagation()} className="mx-4 w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
               <h3 className="mb-2 text-base font-bold text-gray-900">Kumpulkan Jawaban?</h3>
               <p className="mb-1 text-sm text-gray-500">Kamu sudah menjawab <strong>{answeredCount}</strong> dari <strong>{questions.length}</strong> soal.</p>
@@ -487,7 +487,7 @@ const ExamSessionPage: FC = () => {
               {answeredCount >= questions.length && <div className="mb-4" />}
               <div className="flex gap-3">
                 <button onClick={() => setShowConfirm(false)} className="flex-1 rounded-xl bg-gray-100 py-2.5 text-sm font-semibold text-gray-700">Kembali</button>
-                <button onClick={() => handleSubmit(true)} className="flex-1 rounded-xl bg-[#5841EA] py-2.5 text-sm font-bold text-white">Kumpulkan</button>
+                <button onClick={() => handleSubmit(true)} className="flex-1 rounded-xl bg-[#4F6EF7] py-2.5 text-sm font-bold text-white">Kumpulkan</button>
               </div>
             </motion.div>
           </motion.div>
@@ -495,17 +495,17 @@ const ExamSessionPage: FC = () => {
       </AnimatePresence>
 
       {/* Top Bar — minimal, no distractions */}
-      <div className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 px-4 py-2.5 backdrop-blur-sm">
+      <div className="sticky top-0 z-30 border-b border-[#ECE7DF] bg-white px-4 py-2.5">
         <div className="mx-auto flex max-w-4xl items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-bold text-violet-700">
+            <span className="rounded bg-blue-100 px-2.5 py-1 text-[11px] font-bold text-blue-700">
               Stage {session.currentStage}/{session.exam?.totalStages ?? 3}
             </span>
             <span className="text-[11px] text-gray-400">{answeredCount}/{questions.length}</span>
           </div>
           <div className="flex items-center gap-2">
             {online ? <Wifi size={13} className="text-emerald-400" /> : <WifiOff size={13} className="text-rose-400" />}
-            <div className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold tabular-nums ${timerDanger ? 'animate-pulse bg-rose-50 text-rose-600' : 'bg-gray-100 text-gray-700'}`}>
+            <div className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-bold tabular-nums ${timerDanger ? 'animate-pulse bg-rose-50 text-rose-600' : 'bg-gray-100 text-gray-700'}`}>
               <Clock size={13} />
               {mins}:{secs.toString().padStart(2, '0')}
             </div>
@@ -521,7 +521,7 @@ const ExamSessionPage: FC = () => {
         )}
         <div className="mx-auto mt-2 max-w-4xl">
           <div className="h-1 overflow-hidden rounded-full bg-gray-100">
-            <motion.div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-indigo-500" animate={{ width: `${(answeredCount / questions.length) * 100}%` }} transition={{ duration: 0.3 }} />
+            <motion.div className="h-full rounded-full bg-[#4F6EF7]" animate={{ width: `${(answeredCount / questions.length) * 100}%` }} transition={{ duration: 0.3 }} />
           </div>
         </div>
       </div>
@@ -535,7 +535,7 @@ const ExamSessionPage: FC = () => {
               <motion.div key={currentQ.id} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.12 }}>
                 {/* Question number only — no cognitiveDomain, no difficulty */}
                 <div className="mb-3">
-                  <span className="rounded-lg bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-600">
+                  <span className="rounded-lg bg-blue-100 px-2 py-0.5 text-[11px] font-bold text-blue-600">
                     Soal {currentIdx + 1} dari {questions.length}
                   </span>
                 </div>
@@ -557,11 +557,11 @@ const ExamSessionPage: FC = () => {
                         whileTap={{ scale: 0.98 }}
                         onClick={() => handleAnswer(currentQ.id, key)}
                         className={`flex w-full items-start gap-3 rounded-2xl border-2 p-4 text-left transition-all ${
-                          selected ? 'border-violet-500 bg-violet-50 shadow-sm' : 'border-gray-200 bg-white hover:border-violet-300 hover:bg-violet-50/50'
+                          selected ? 'border-blue-500 bg-blue-50 shadow-sm' : 'border-gray-200 bg-white hover:border-blue-300 hover:bg-blue-50/50'
                         }`}
                       >
                         <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm font-black ${
-                          selected ? 'bg-violet-600 text-white' : 'bg-gray-100 text-gray-600'
+                          selected ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'
                         }`}>{key}</span>
                         <QuestionRenderer content={optText} className="mt-1 flex-1 text-sm leading-relaxed text-gray-700" />
                       </motion.button>
@@ -582,11 +582,11 @@ const ExamSessionPage: FC = () => {
               <ChevronLeft size={16} /> Sebelumnya
             </button>
             {currentIdx < questions.length - 1 ? (
-              <button onClick={() => setCurrentIdx(i => i + 1)} className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-violet-600 py-2.5 text-sm font-semibold text-white hover:bg-violet-700">
+              <button onClick={() => setCurrentIdx(i => i + 1)} className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
                 Berikutnya <ChevronRight size={16} />
               </button>
             ) : (
-              <button onClick={() => handleSubmit()} disabled={submitting} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white disabled:opacity-50 hover:bg-emerald-700">
+              <button onClick={() => handleSubmit()} disabled={submitting} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#4F6EF7] py-2.5 text-sm font-bold text-white disabled:opacity-50 hover:bg-[#3D5BE0]">
                 {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                 {submitting ? 'Mengirim...' : 'Kumpulkan Jawaban'}
               </button>
@@ -597,15 +597,15 @@ const ExamSessionPage: FC = () => {
         {/* Sidebar — Question dots */}
         <div className="hidden w-44 shrink-0 lg:block">
           <div className="sticky top-20 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
-            <h4 className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-gray-400">Navigasi</h4>
+            <h4 className="mb-2.5 text-xs font-bold text-gray-400">Navigasi</h4>
             <div className="grid grid-cols-4 gap-1.5">
               {questions.map((q, i) => (
                 <button
                   key={q.id}
                   onClick={() => setCurrentIdx(i)}
                   className={`flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-bold transition-colors ${
-                    i === currentIdx ? 'bg-violet-600 text-white shadow-md' :
-                    answers[q.id] ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                    i === currentIdx ? 'bg-blue-600 text-white shadow-md' :
+                    answers[q.id] ? 'bg-[#EDF1FE] text-[#4F6EF7]' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                   }`}
                 >
                   {i + 1}

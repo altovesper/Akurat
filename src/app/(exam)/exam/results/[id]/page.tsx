@@ -4,7 +4,7 @@ import { FC, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
-  Trophy, Target, Brain, BookOpen, Lightbulb, TrendingUp,
+  Target, Brain, BookOpen, Lightbulb, TrendingUp,
   Loader2, ChevronRight, ArrowLeft, CheckCircle2, XCircle, Award, BarChart3,
   Clock3, ShieldCheck,
 } from 'lucide-react';
@@ -25,12 +25,18 @@ interface ResultsData {
 }
 
 const DIFF_LABELS: Record<string, string> = { rendah: 'Rendah', medium: 'Medium', tinggi: 'Tinggi' };
-const DIFF_COLORS: Record<string, string> = { rendah: 'text-emerald-600 bg-emerald-50', medium: 'text-amber-600 bg-amber-50', tinggi: 'text-violet-600 bg-violet-50' };
+const DIFF_COLORS: Record<string, string> = { rendah: 'text-emerald-600 bg-emerald-50', medium: 'text-amber-600 bg-amber-50', tinggi: 'text-blue-600 bg-blue-50' };
 
 const DOMAIN_CONFIG = {
   knowing: { icon: BookOpen, label: 'Pemahaman Konsep', sublabel: 'Knowing', color: 'text-blue-600', bg: 'bg-blue-50', ring: 'ring-blue-100', barColor: 'bg-blue-500' },
-  applying: { icon: Target, label: 'Penerapan Konsep', sublabel: 'Applying', color: 'text-violet-600', bg: 'bg-violet-50', ring: 'ring-violet-100', barColor: 'bg-violet-500' },
+  applying: { icon: Target, label: 'Penerapan Konsep', sublabel: 'Applying', color: 'text-blue-600', bg: 'bg-blue-50', ring: 'ring-blue-100', barColor: 'bg-blue-500' },
   reasoning: { icon: Lightbulb, label: 'Penalaran Konsep', sublabel: 'Reasoning', color: 'text-pink-600', bg: 'bg-pink-50', ring: 'ring-pink-100', barColor: 'bg-pink-500' },
+};
+
+const END_REASON_TEXT: Record<string, string> = {
+  timeout: 'Sesi ini melewati batas waktu, jadi jawaban yang terakhir tersimpan yang dinilai. Hasil tampil setelah admin merilisnya.',
+  tab_violations: 'Ujian dihentikan karena kamu terlalu sering keluar dari halaman ujian. Hasil tampil setelah admin meninjaunya.',
+  admin: 'Ujian ini dihentikan oleh pengawas. Hasil tampil setelah admin meninjaunya.',
 };
 
 function getScoreColor(score: number): string {
@@ -53,6 +59,7 @@ const ExamResultsPage: FC = () => {
   const [results, setResults] = useState<ResultsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [waitingForRelease, setWaitingForRelease] = useState(false);
+  const [endReason, setEndReason] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -73,6 +80,8 @@ const ExamResultsPage: FC = () => {
           else router.push(`/exam/session/${id}`);
           return false;
         }
+
+        if (!cancelled) setEndReason(typeof sessionData.terminatedReason === 'string' ? sessionData.terminatedReason : null);
 
         if (!sessionData.resultsReleased && !finalizeIfHeld) {
           if (!cancelled) {
@@ -120,28 +129,28 @@ const ExamResultsPage: FC = () => {
   }, [user, id, router]);
 
   if (loading) {
-    return <div className="flex min-h-screen items-center justify-center bg-[#F8F7FF]"><Loader2 size={28} className="animate-spin text-violet-500" /></div>;
+    return <div className="flex min-h-screen items-center justify-center bg-[#F7F5F2]"><Loader2 size={28} className="animate-spin text-blue-500" /></div>;
   }
 
   if (waitingForRelease) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F7FF] px-4 py-10">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-xl shadow-violet-100/60 ring-1 ring-[#E5E0F5]">
-          <div className="relative mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-violet-50 text-[#5841EA]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F5F2] px-4 py-10">
+        <motion.div className="w-full max-w-md rounded-3xl bg-white p-8 text-center ring-1 ring-[#ECE7DF]">
+          <div className="relative mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#4F6EF7]">
             <Clock3 size={34} />
             <span className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white ring-4 ring-white">
               <ShieldCheck size={14} />
             </span>
           </div>
-          <h1 className="font-display text-2xl font-extrabold text-[#0E1E47]">Ujian telah selesai</h1>
-          <p className="mt-3 text-sm leading-6 text-[#5B6475]">
-            Hasil kamu sedang ditahan dan akan tampil setelah admin merilisnya.
+          <h1 className="font-display text-2xl font-extrabold text-[#0F172A]">{endReason === 'timeout' ? 'Waktu ujian habis' : 'Ujian telah selesai'}</h1>
+          <p className="mt-3 text-sm leading-6 text-[#475569]">
+            {END_REASON_TEXT[endReason ?? ''] ?? 'Hasil kamu sedang ditahan dan akan tampil setelah admin merilisnya.'}
           </p>
-          <div className="mt-6 flex items-center justify-center gap-2 rounded-2xl bg-[#F8F7FF] px-4 py-3 text-xs font-semibold text-[#5841EA] ring-1 ring-[#E5E0F5]">
+          <div className="mt-6 flex items-center justify-center gap-2 rounded-2xl bg-[#F7F5F2] px-4 py-3 text-xs font-semibold text-[#4F6EF7] ring-1 ring-[#ECE7DF]">
             <Loader2 size={15} className="animate-spin" />
             Menunggu rilis hasil dari admin
           </div>
-          <p className="mt-4 text-[11px] text-gray-400">Halaman ini akan memperbarui hasil secara otomatis.</p>
+          <p className="mt-4 text-xs text-gray-400">Halaman ini akan memperbarui hasil secara otomatis.</p>
         </motion.div>
       </div>
     );
@@ -149,9 +158,9 @@ const ExamResultsPage: FC = () => {
 
   if (!results) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F8F7FF] text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#F7F5F2] text-center">
         <p className="text-gray-500">Hasil tidak ditemukan</p>
-        <Link href="/exam" className="rounded-xl bg-violet-600 px-6 py-2.5 text-sm font-semibold text-white">Kembali</Link>
+        <Link href="/exam" className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white">Kembali</Link>
       </div>
     );
   }
@@ -161,31 +170,27 @@ const ExamResultsPage: FC = () => {
   const conclusions = results.conclusions;
 
   return (
-    <div className="min-h-screen bg-[#F8F7FF] px-4 py-8 sm:py-12">
+    <div className="min-h-screen bg-[#F7F5F2] px-4 py-8 sm:py-12">
       <div className="mx-auto max-w-2xl">
-        {/* Back */}
-        <Link href="/exam" className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-gray-600">
-          <ArrowLeft size={14} /> Kembali ke Beranda
+        <Link href="/exam/history" className="mb-5 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] ring-1 ring-[#ECE7DF] transition hover:ring-[#4F6EF7]/40">
+          <ArrowLeft size={15} /> Kembali
         </Link>
 
-        {/* ── Score Header ── */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#5841EA] to-[#7B6AEF] p-8 text-center text-white shadow-xl shadow-violet-200/40">
-          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.2, type: 'spring' }} className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm">
-            <Trophy size={28} />
-          </motion.div>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="font-display text-5xl font-black">{results.finalScore}</motion.p>
-          <p className="mt-1 text-sm text-white/70">Skor Akhir</p>
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/20 px-5 py-2 backdrop-blur-sm">
-            <Award size={16} />
+        <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#4F6EF7] to-[#38BDF8] p-6 text-white sm:p-8">
+          <img src="/icons/topic-chemistry-flask.svg" alt="" className="pointer-events-none absolute right-6 top-6 hidden h-24 w-auto sm:block" />
+          <p className="text-sm font-semibold text-white/80">Skor akhir</p>
+          <p className="mt-1 font-display text-6xl font-black leading-none">{results.finalScore}</p>
+          <div className="mt-5 inline-flex items-center gap-2 rounded bg-white px-4 py-2 text-[#0F172A]">
+            <Award size={16} className="text-[#4F6EF7]" />
             <span className="text-sm font-bold">{results.predikat}</span>
-            <span className="text-xs text-white/70">Peringkat {results.peringkat}</span>
+            <span className="text-xs text-[#64748B]">peringkat {results.peringkat}</span>
           </div>
-        </motion.div>
+        </div>
 
         {/* ── Certificate Banner ── */}
         {results.certificateGenerated && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-            className="mb-6 flex items-center gap-3 rounded-lg bg-blue-50 p-4 ring-1 ring-blue-200">
+          <motion.div
+            className="mb-6 flex items-center gap-3 rounded-2xl bg-[#EDF1FE] p-4">
             <Award size={20} className="shrink-0 text-blue-600" />
             <div className="flex-1">
               <p className="text-sm font-semibold text-blue-800">Sertifikat dalam proses</p>
@@ -196,10 +201,10 @@ const ExamResultsPage: FC = () => {
 
         {/* ── Simpulan 1: Keseluruhan ── */}
         {conclusions?.overall && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className={`mb-4 rounded-2xl bg-white p-6 ring-1 ${predColors.ring}`}>
+          <motion.div className={`mb-4 rounded-2xl bg-white p-6 ring-1 ${predColors.ring}`}>
             <div className="mb-3 flex items-center gap-2">
-              <TrendingUp size={16} className={predColors.text} />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400">Simpulan 1 — Keseluruhan</h3>
+              <TrendingUp size={18} className={predColors.text} />
+              <h3 className="font-display text-base font-extrabold text-[#0F172A]">Keseluruhan</h3>
             </div>
             <div className="mb-3 flex items-center gap-3">
               <span className={`rounded-xl px-4 py-2 text-2xl font-black ${predColors.bg} ${predColors.text}`}>
@@ -207,10 +212,10 @@ const ExamResultsPage: FC = () => {
               </span>
               <div>
                 <p className={`text-base font-bold ${predColors.text}`}>{conclusions.overall.predikat}</p>
-                <p className="text-[11px] text-stone-400">Peringkat {results.peringkat}</p>
+                <p className="text-xs text-[#64748B]">Peringkat {results.peringkat}</p>
               </div>
             </div>
-            <p className="text-[13px] leading-relaxed text-gray-600">{conclusions.overall.description}</p>
+            <p className="text-sm leading-relaxed text-[#475569]">{conclusions.overall.description}</p>
           </motion.div>
         )}
 
@@ -226,9 +231,6 @@ const ExamResultsPage: FC = () => {
             return (
               <motion.div
                 key={domain}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + i * 0.05 }}
                 className={`rounded-2xl bg-white p-6 ring-1 ${cfg.ring}`}
               >
                 <div className="mb-3 flex items-center justify-between">
@@ -237,11 +239,11 @@ const ExamResultsPage: FC = () => {
                       <Icon size={16} className={cfg.color} />
                     </div>
                     <div>
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400">Simpulan {i + 2} — {cfg.label}</h3>
-                      <p className="text-[10px] text-stone-300">{cfg.sublabel}</p>
+                      <h3 className="font-display text-base font-extrabold text-[#0F172A]">{cfg.label}</h3>
+                      <p className="text-xs text-[#64748B]">{cfg.sublabel}</p>
                     </div>
                   </div>
-                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ring-1 ${levelBadge.bg} ${levelBadge.color}`}>
+                  <span className={`rounded px-2.5 py-0.5 text-xs font-bold ring-1 ${levelBadge.bg} ${levelBadge.color}`}>
                     {levelBadge.text}
                   </span>
                 </div>
@@ -251,7 +253,7 @@ const ExamResultsPage: FC = () => {
                   <div className="mb-1 flex items-center justify-between">
                     <span className={`text-2xl font-black ${getScoreColor(data.score)}`}>{data.score}%</span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-stone-100">
+                  <div className="h-2 overflow-hidden rounded-full bg-[#F1EDE6]">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${data.score}%` }}
@@ -261,31 +263,31 @@ const ExamResultsPage: FC = () => {
                   </div>
                 </div>
 
-                <p className="text-[13px] leading-relaxed text-gray-600">{data.description}</p>
+                <p className="text-sm leading-relaxed text-[#475569]">{data.description}</p>
               </motion.div>
             );
           })}
         </div>
 
         {/* ── Jalur Stage ── */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mb-4 rounded-2xl bg-white p-6 ring-1 ring-stone-100">
+        <motion.div className="mb-4 rounded-2xl bg-white p-6 ring-1 ring-[#ECE7DF]">
           <div className="mb-4 flex items-center gap-2">
-            <BarChart3 size={16} className="text-stone-400" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400">Jalur Stage</h3>
+            <BarChart3 size={18} className="text-[#4F6EF7]" />
+            <h3 className="font-display text-base font-extrabold text-[#0F172A]">Jalur stage</h3>
           </div>
           <div className="flex items-center gap-2">
             {results.stagePath.map((diff, i) => {
               const sr = results.stageResponses[i];
               return (
                 <div key={i} className="flex items-center gap-2">
-                  <div className="flex-1 rounded-xl bg-stone-50 p-3 text-center ring-1 ring-stone-100">
-                    <p className="text-[10px] font-semibold text-stone-400">Stage {i + 1}</p>
-                    <p className={`text-xs font-bold ${DIFF_COLORS[diff]?.split(' ')[0] ?? 'text-stone-600'}`}>
+                  <div className="flex-1 rounded-xl bg-[#F7F5F2] p-3 text-center ring-1 ring-[#ECE7DF]">
+                    <p className="text-xs font-semibold text-[#64748B]">Stage {i + 1}</p>
+                    <p className={`text-xs font-bold ${DIFF_COLORS[diff]?.split(' ')[0] ?? 'text-[#475569]'}`}>
                       {DIFF_LABELS[diff] ?? diff}
                     </p>
                     {sr && (
                       <div className="mt-1 flex items-center justify-center gap-1">
-                        <span className="text-sm font-black text-stone-700">{sr.totalCorrect}/12</span>
+                        <span className="text-sm font-black text-[#0F172A]">{sr.totalCorrect}/12</span>
                         {sr.passed
                           ? <CheckCircle2 size={12} className="text-emerald-500" />
                           : <XCircle size={12} className="text-amber-400" />
@@ -294,7 +296,7 @@ const ExamResultsPage: FC = () => {
                     )}
                   </div>
                   {i < results.stagePath.length - 1 && (
-                    <ChevronRight size={14} className="shrink-0 text-stone-300" />
+                    <ChevronRight size={14} className="shrink-0 text-[#94A3B8]" />
                   )}
                 </div>
               );
@@ -303,59 +305,59 @@ const ExamResultsPage: FC = () => {
         </motion.div>
 
         {/* ── Kriteria Predikat ── */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.38 }} className="mb-4 rounded-2xl bg-white p-6 ring-1 ring-stone-100">
+        <motion.div className="mb-4 rounded-2xl bg-white p-6 ring-1 ring-[#ECE7DF]">
           <div className="mb-4 flex items-center gap-2">
-            <Award size={16} className="text-stone-400" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400">Kriteria Predikat</h3>
+            <Award size={18} className="text-[#4F6EF7]" />
+            <h3 className="font-display text-base font-extrabold text-[#0F172A]">Kriteria predikat</h3>
           </div>
 
           {/* Stage status summary */}
           <div className="mb-4 flex items-center gap-3">
             {results.stageResponses.map((sr, i) => (
               <div key={i} className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-stone-500">S{i + 1}:</span>
+                <span className="text-xs font-semibold text-[#475569]">S{i + 1}:</span>
                 {sr.passed
-                  ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">Lulus</span>
-                  : <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 ring-1 ring-rose-200">Tidak Lulus</span>
+                  ? <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">Lulus</span>
+                  : <span className="rounded bg-rose-50 px-2 py-0.5 text-xs font-bold text-rose-700 ring-1 ring-rose-200">Tidak Lulus</span>
                 }
               </div>
             ))}
-            <span className="text-xs text-stone-400">→</span>
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${predColors.bg} ${predColors.text} ${predColors.ring}`}>
+            <span className="text-xs text-[#64748B]">→</span>
+            <span className={`rounded px-3 py-1 text-xs font-bold ring-1 ${predColors.bg} ${predColors.text} ${predColors.ring}`}>
               {results.predikat}
             </span>
           </div>
 
           {/* Criteria explanation */}
-          <div className="rounded-xl bg-stone-50 p-4 ring-1 ring-stone-100">
-            <p className="text-[11px] font-semibold text-stone-500 mb-2">Kriteria berdasarkan jalur kesulitan stage:</p>
-            <div className="space-y-1.5 text-[11px] text-stone-600">
-              <p><span className="font-bold text-violet-700">Istimewa:</span> Jalur Lebih Tinggi — lulus stage 3 (S2=tinggi, S3=tinggi✓)</p>
-              <p><span className="font-bold text-blue-700">Unggul:</span> Jalur Lebih Tinggi — tidak lulus S3 (S2=tinggi, S3=tinggi✗) atau Jalur Medium Lebih Tinggi — lulus S3 (S2=tinggi, S3=medium✓)</p>
-              <p><span className="font-bold text-amber-700">Madya:</span> Jalur Medium Lebih Tinggi — tidak lulus S3 (S2=tinggi, S3=medium✗) atau Jalur Medium Lebih Rendah — lulus S3 (S2=rendah, S3=medium✓)</p>
-              <p><span className="font-bold text-orange-700">Semenjana:</span> Jalur Medium Lebih Rendah — tidak lulus S3 (S2=rendah, S3=medium✗) atau Jalur Lebih Rendah — lulus S3 (S2=rendah, S3=rendah✓)</p>
-              <p><span className="font-bold text-rose-700">Terbatas:</span> Jalur Lebih Rendah — tidak lulus stage 3 (S2=rendah, S3=rendah✗)</p>
+          <div className="rounded-xl bg-[#F7F5F2] p-4 ring-1 ring-[#ECE7DF]">
+            <p className="mb-2 text-xs font-semibold text-[#475569]">Kriteria berdasarkan jalur kesulitan stage:</p>
+            <div className="space-y-1.5 text-xs leading-relaxed text-[#475569]">
+              <p><span className="font-bold text-blue-700">Istimewa:</span> Jalur Lebih Tinggi, lulus stage 3 (S2=tinggi, S3=tinggi✓)</p>
+              <p><span className="font-bold text-blue-700">Unggul:</span> Jalur Lebih Tinggi, tidak lulus S3 (S2=tinggi, S3=tinggi✗) atau Jalur Medium Lebih Tinggi, lulus S3 (S2=tinggi, S3=medium✓)</p>
+              <p><span className="font-bold text-amber-700">Madya:</span> Jalur Medium Lebih Tinggi, tidak lulus S3 (S2=tinggi, S3=medium✗) atau Jalur Medium Lebih Rendah, lulus S3 (S2=rendah, S3=medium✓)</p>
+              <p><span className="font-bold text-orange-700">Semenjana:</span> Jalur Medium Lebih Rendah, tidak lulus S3 (S2=rendah, S3=medium✗) atau Jalur Lebih Rendah, lulus S3 (S2=rendah, S3=rendah✓)</p>
+              <p><span className="font-bold text-rose-700">Terbatas:</span> Jalur Lebih Rendah, tidak lulus stage 3 (S2=rendah, S3=rendah✗)</p>
             </div>
-            <p className="mt-2 text-[10px] text-stone-400">Lulus = minimal 8 dari 12 soal benar (≥60%) per stage</p>
+            <p className="mt-2 text-xs text-[#64748B]">Lulus = minimal 8 dari 12 soal benar (≥60%) per stage</p>
           </div>
         </motion.div>
 
         {/* ── Detail Per Stage ── */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="mb-8 rounded-2xl bg-white p-6 ring-1 ring-stone-100">
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-stone-400">Detail Per Stage</h3>
+        <motion.div className="mb-8 rounded-2xl bg-white p-6 ring-1 ring-[#ECE7DF]">
+          <h3 className="mb-3 font-display text-base font-extrabold text-[#0F172A]">Detail per stage</h3>
           <div className="space-y-2">
             {results.stageResponses.map((sr, i) => (
-              <div key={i} className="flex items-center gap-3 rounded-xl bg-stone-50 px-4 py-3">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-100 text-xs font-bold text-violet-600">{sr.stageNumber}</span>
+              <div key={i} className="flex items-center gap-3 rounded-xl bg-[#F7F5F2] px-4 py-3">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-600">{sr.stageNumber}</span>
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${DIFF_COLORS[sr.stageDifficulty] ?? 'bg-stone-100 text-stone-600'}`}>
+                    <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${DIFF_COLORS[sr.stageDifficulty] ?? 'bg-[#F1EDE6] text-[#475569]'}`}>
                       {DIFF_LABELS[sr.stageDifficulty] ?? sr.stageDifficulty}
                     </span>
-                    <span className="text-[10px] text-stone-400">K:{sr.knowingCorrect} A:{sr.applyingCorrect} R:{sr.reasoningCorrect}</span>
+                    <span className="text-xs text-[#64748B]">K:{sr.knowingCorrect} A:{sr.applyingCorrect} R:{sr.reasoningCorrect}</span>
                   </div>
                 </div>
-                <span className="text-sm font-bold text-stone-700">{sr.totalCorrect}/12</span>
+                <span className="text-sm font-bold text-[#0F172A]">{sr.totalCorrect}/12</span>
                 {sr.passed
                   ? <CheckCircle2 size={16} className="text-emerald-500" />
                   : <XCircle size={16} className="text-amber-400" />
@@ -367,8 +369,8 @@ const ExamResultsPage: FC = () => {
 
         {/* CTA */}
         <div className="flex justify-center">
-          <Link href="/exam" className="flex items-center gap-2 rounded-2xl bg-[#5841EA] px-8 py-3.5 text-sm font-bold text-white shadow-md shadow-violet-200/50 transition-all hover:-translate-y-0.5 hover:shadow-lg">
-            Selesai <ChevronRight size={16} />
+          <Link href="/exam" className="rounded-2xl bg-[#4F6EF7] px-8 py-3.5 text-sm font-bold text-white transition hover:bg-[#3D5BE0]">
+            Kembali ke Beranda
           </Link>
         </div>
       </div>

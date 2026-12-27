@@ -9,7 +9,7 @@ import { examSignIn, examSignInWithGoogle } from '@/services/exam-auth';
 import { getAuthErrorMessage } from '@/lib/auth-errors';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#DCE5F2] bg-white py-3 pl-10 pr-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#6320EE] focus:ring-2 focus:ring-[#6320EE]/10';
+  'w-full rounded-lg border border-[#DCE5F2] bg-white py-3 pl-10 pr-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10';
 
 const ExamLoginPage: FC = () => {
   const router = useRouter();
@@ -51,21 +51,21 @@ const ExamLoginPage: FC = () => {
   return (
     <div className="flex min-h-screen">
       {/* Left — branding (desktop) */}
-      <div className="hidden w-[440px] shrink-0 flex-col justify-between bg-[#F0EDFF] p-10 lg:flex">
+      <div className="hidden w-[440px] shrink-0 flex-col justify-between bg-[#EDF1FE] p-10 lg:flex">
         <div>
           <Link href="/exam" className="flex items-center gap-2.5">
             <Image src="/icons/Akurat_Logo.svg" alt="AKURAT" width={28} height={28} />
-            <span className="font-display text-[15px] font-extrabold tracking-tight text-[#0E1E47]">
+            <span className="font-display text-[15px] font-extrabold tracking-tight text-[#0F172A]">
               AKURAT Exam
             </span>
           </Link>
         </div>
 
         <div>
-          <h1 className="font-display text-[28px] font-extrabold leading-[1.1] text-[#0E1E47]">
+          <h1 className="font-display text-[28px] font-extrabold leading-[1.1] text-[#0F172A]">
             Masuk ke akun<br />AKURAT Exam kamu.
           </h1>
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#5B6475]">
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#475569]">
             Ikuti ujian adaptif, lihat hasil, dan cetak sertifikat dari satu tempat.
           </p>
 
@@ -76,8 +76,8 @@ const ExamLoginPage: FC = () => {
               'Sertifikat resmi',
             ].map((item) => (
               <div key={item} className="flex items-center gap-2.5 text-sm text-[#343150]">
-                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#6320EE]/10">
-                  <div className="h-1.5 w-1.5 rounded-full bg-[#6320EE]" />
+                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#4F6EF7]/10">
+                  <div className="h-1.5 w-1.5 rounded-full bg-[#4F6EF7]" />
                 </div>
                 {item}
               </div>
@@ -95,16 +95,16 @@ const ExamLoginPage: FC = () => {
           <div className="mb-8 lg:hidden">
             <Link href="/exam" className="flex items-center gap-2">
               <Image src="/icons/Akurat_Logo.svg" alt="AKURAT" width={24} height={24} />
-              <span className="font-display text-sm font-extrabold text-[#0E1E47]">
+              <span className="font-display text-sm font-extrabold text-[#0F172A]">
                 AKURAT Exam
               </span>
             </Link>
           </div>
 
-          <h2 className="font-display text-xl font-extrabold text-[#0E1E47]">Masuk</h2>
-          <p className="mt-1.5 text-sm text-[#5B6475]">
+          <h2 className="font-display text-xl font-extrabold text-[#0F172A]">Masuk</h2>
+          <p className="mt-1.5 text-sm text-[#475569]">
             Belum punya akun?{' '}
-            <Link href="/exam/register" className="font-semibold text-[#6320EE] hover:underline">
+            <Link href="/exam/register" className="font-semibold text-[#4F6EF7] hover:underline">
               Daftar sekarang
             </Link>
           </p>
@@ -120,10 +120,10 @@ const ExamLoginPage: FC = () => {
             type="button"
             onClick={handleGoogleSignIn}
             disabled={loading !== null}
-            className="mt-6 flex w-full items-center justify-center gap-3 rounded-lg border border-[#DCE5F2] bg-white py-3 text-sm font-semibold text-[#172033] shadow-sm transition hover:border-[#C8D4E5] hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6320EE]/30 disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-6 flex w-full items-center justify-center gap-3 rounded-lg border border-[#DCE5F2] bg-white py-3 text-sm font-semibold text-[#172033] shadow-sm transition hover:border-[#C8D4E5] hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F6EF7]/30 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading === 'google' ? (
-              <Loader2 size={17} className="animate-spin text-[#6320EE]" />
+              <Loader2 size={17} className="animate-spin text-[#4F6EF7]" />
             ) : (
               <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px]">
                 <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.87h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.35Z" />
@@ -137,7 +137,7 @@ const ExamLoginPage: FC = () => {
 
           <div className="my-6 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[#E5EAF1]" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">
+            <span className="text-xs font-semibold text-[#9CA3AF]">
               atau dengan email
             </span>
             <span className="h-px flex-1 bg-[#E5EAF1]" />
@@ -145,7 +145,7 @@ const ExamLoginPage: FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+              <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                 Email
               </label>
               <div className="relative">
@@ -162,7 +162,7 @@ const ExamLoginPage: FC = () => {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+              <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                 Kata Sandi
               </label>
               <div className="relative">
@@ -180,16 +180,16 @@ const ExamLoginPage: FC = () => {
             </div>
 
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm text-[#5B6475]">
+              <label className="flex items-center gap-2 text-sm text-[#475569]">
                 <input
                   type="checkbox"
                   checked={remember}
                   onChange={(e) => setRemember(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#DCE5F2] text-[#6320EE] focus:ring-[#6320EE]"
+                  className="h-4 w-4 rounded border-[#DCE5F2] text-[#4F6EF7] focus:ring-[#4F6EF7]"
                 />
                 Ingat saya
               </label>
-              <Link href="/forgot-password" className="text-xs font-medium text-[#6320EE] hover:underline">
+              <Link href="/forgot-password" className="text-xs font-medium text-[#4F6EF7] hover:underline">
                 Lupa kata sandi?
               </Link>
             </div>
@@ -197,7 +197,7 @@ const ExamLoginPage: FC = () => {
             <button
               type="submit"
               disabled={loading !== null || !email || password.length < 8}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#6320EE] py-3 text-sm font-bold text-white transition-colors hover:bg-[#5218C7] disabled:opacity-40 disabled:hover:bg-[#6320EE]"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#4F6EF7] py-3 text-sm font-bold text-white transition-colors hover:bg-[#3D5BE0] disabled:opacity-40 disabled:hover:bg-[#4F6EF7]"
             >
               {loading === 'password' ? <Loader2 size={15} className="animate-spin" /> : null}
               {loading === 'password' ? 'Masuk...' : 'Masuk'}
@@ -206,9 +206,9 @@ const ExamLoginPage: FC = () => {
 
           <p className="mt-8 text-center text-xs text-[#9CA3AF]">
             Dengan masuk, kamu menyetujui{' '}
-            <Link href="/terms" className="text-[#6320EE] hover:underline">Syarat Layanan</Link>
+            <Link href="/terms" className="text-[#4F6EF7] hover:underline">Syarat Layanan</Link>
             {' '}dan{' '}
-            <Link href="/privacy" className="text-[#6320EE] hover:underline">Kebijakan Privasi</Link>.
+            <Link href="/privacy" className="text-[#4F6EF7] hover:underline">Kebijakan Privasi</Link>.
           </p>
         </div>
       </div>

@@ -16,13 +16,13 @@ import { getExamUserProfile } from '@/services/exam-auth';
 import type { ExamRegistrationData, ExamUserGender, ExamUserIdentityType } from '@/types/exam-user';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#DCE5F2] bg-white py-3 pl-10 pr-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#6320EE] focus:ring-2 focus:ring-[#6320EE]/10';
+  'w-full rounded-lg border border-[#DCE5F2] bg-white py-3 pl-10 pr-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10';
 
 const fieldClassNoIcon =
-  'w-full rounded-lg border border-[#DCE5F2] bg-white py-3 px-3.5 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#6320EE] focus:ring-2 focus:ring-[#6320EE]/10';
+  'w-full rounded-lg border border-[#DCE5F2] bg-white py-3 px-3.5 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10';
 
 const selectClass =
-  'w-full appearance-none rounded-lg border border-[#DCE5F2] bg-white py-3 pl-3.5 pr-8 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#6320EE] focus:ring-2 focus:ring-[#6320EE]/10';
+  'w-full appearance-none rounded-lg border border-[#DCE5F2] bg-white py-3 pl-3.5 pr-8 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10';
 
 const STEPS = [
   { label: 'Akun', desc: 'Email dan kata sandi' },
@@ -169,21 +169,21 @@ const ExamRegisterPage: FC = () => {
   return (
     <div className="flex min-h-screen">
       {/* Left — branding (desktop) */}
-      <div className="hidden w-[440px] shrink-0 flex-col justify-between bg-[#F0EDFF] p-10 lg:flex">
+      <div className="hidden w-[440px] shrink-0 flex-col justify-between bg-[#EDF1FE] p-10 lg:flex">
         <div>
           <Link href="/exam" className="flex items-center gap-2.5">
             <Image src="/icons/Akurat_Logo.svg" alt="AKURAT" width={28} height={28} />
-            <span className="font-display text-[15px] font-extrabold tracking-tight text-[#0E1E47]">
+            <span className="font-display text-[15px] font-extrabold tracking-tight text-[#0F172A]">
               AKURAT Exam
             </span>
           </Link>
         </div>
 
         <div>
-          <h1 className="font-display text-[28px] font-extrabold leading-[1.1] text-[#0E1E47]">
+          <h1 className="font-display text-[28px] font-extrabold leading-[1.1] text-[#0F172A]">
             Daftar akun<br />AKURAT Exam.
           </h1>
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#5B6475]">
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#475569]">
             Satu akun untuk semua kebutuhan ujian adaptif kimia kamu.
           </p>
         </div>
@@ -193,14 +193,14 @@ const ExamRegisterPage: FC = () => {
           {STEPS.map((s, i) => (
             <div key={s.label} className="flex items-center gap-3">
               <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
-                i < step ? 'bg-[#6320EE] text-white' :
-                i === step ? 'bg-[#6320EE] text-white' :
+                i < step ? 'bg-[#4F6EF7] text-white' :
+                i === step ? 'bg-[#4F6EF7] text-white' :
                 'bg-[#DCE5F2] text-[#9CA3AF]'
               }`}>
                 {i < step ? '\u2713' : i + 1}
               </div>
               <div>
-                <p className={`text-sm font-semibold ${i <= step ? 'text-[#0E1E47]' : 'text-[#9CA3AF]'}`}>{s.label}</p>
+                <p className={`text-sm font-semibold ${i <= step ? 'text-[#0F172A]' : 'text-[#9CA3AF]'}`}>{s.label}</p>
                 <p className="text-xs text-[#9CA3AF]">{s.desc}</p>
               </div>
             </div>
@@ -217,24 +217,24 @@ const ExamRegisterPage: FC = () => {
           <div className="mb-6 lg:hidden">
             <Link href="/exam" className="flex items-center gap-2">
               <Image src="/icons/Akurat_Logo.svg" alt="AKURAT" width={24} height={24} />
-              <span className="font-display text-sm font-extrabold text-[#0E1E47]">AKURAT Exam</span>
+              <span className="font-display text-sm font-extrabold text-[#0F172A]">AKURAT Exam</span>
             </Link>
           </div>
 
           {/* Mobile step indicator */}
           <div className="mb-6 flex items-center gap-2 lg:hidden">
             {STEPS.map((_, i) => (
-              <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-[#6320EE]' : 'bg-[#DCE5F2]'}`} />
+              <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-[#4F6EF7]' : 'bg-[#DCE5F2]'}`} />
             ))}
           </div>
 
-          <h2 className="font-display text-xl font-extrabold text-[#0E1E47]">
+          <h2 className="font-display text-xl font-extrabold text-[#0F172A]">
             {STEPS[step].label}
           </h2>
-          <p className="mt-1.5 text-sm text-[#5B6475]">
+          <p className="mt-1.5 text-sm text-[#475569]">
             {step === 0 && 'Sudah punya akun? '}
             {step === 0 && (
-              <Link href="/exam/login" className="font-semibold text-[#6320EE] hover:underline">Masuk</Link>
+              <Link href="/exam/login" className="font-semibold text-[#4F6EF7] hover:underline">Masuk</Link>
             )}
             {step > 0 && step < 3 && STEPS[step].desc}
             {step === 3 && 'Periksa data kamu sebelum mendaftar.'}
@@ -252,7 +252,7 @@ const ExamRegisterPage: FC = () => {
             {step === 0 && (
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                     Nama Lengkap <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
@@ -264,7 +264,7 @@ const ExamRegisterPage: FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                     Email Aktif <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
@@ -276,7 +276,7 @@ const ExamRegisterPage: FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                     Kata Sandi <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
@@ -288,7 +288,7 @@ const ExamRegisterPage: FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                     Konfirmasi Kata Sandi <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
@@ -305,7 +305,7 @@ const ExamRegisterPage: FC = () => {
             {step === 1 && (
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                     Nomor HP / WhatsApp <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
@@ -317,7 +317,7 @@ const ExamRegisterPage: FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                     Jenis Kelamin <span className="text-red-400">*</span>
                   </label>
                   <div className="flex gap-3">
@@ -325,8 +325,8 @@ const ExamRegisterPage: FC = () => {
                       <button key={g} type="button" onClick={() => set('gender', g)}
                         className={`flex-1 rounded-lg border py-3 text-sm font-semibold transition ${
                           form.gender === g
-                            ? 'border-[#6320EE] bg-[#6320EE]/5 text-[#6320EE]'
-                            : 'border-[#DCE5F2] text-[#5B6475] hover:border-[#6320EE]/40'
+                            ? 'border-[#4F6EF7] bg-[#4F6EF7]/5 text-[#4F6EF7]'
+                            : 'border-[#DCE5F2] text-[#475569] hover:border-[#4F6EF7]/40'
                         }`}>
                         {g === 'L' ? 'Laki-laki' : 'Perempuan'}
                       </button>
@@ -337,7 +337,7 @@ const ExamRegisterPage: FC = () => {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                    <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                       Tempat Lahir <span className="text-red-400">*</span>
                     </label>
                     <div className="relative">
@@ -348,7 +348,7 @@ const ExamRegisterPage: FC = () => {
                     {fieldErrors.birthPlace && <p className="mt-1 text-xs text-red-500">{fieldErrors.birthPlace}</p>}
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                    <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                       Tanggal Lahir <span className="text-red-400">*</span>
                     </label>
                     <div className="relative">
@@ -367,7 +367,7 @@ const ExamRegisterPage: FC = () => {
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                    <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                       Tipe Identitas <span className="text-red-400">*</span>
                     </label>
                     <select value={form.identityType} onChange={(e) => set('identityType', e.target.value)}
@@ -381,7 +381,7 @@ const ExamRegisterPage: FC = () => {
                     {fieldErrors.identityType && <p className="mt-1 text-xs text-red-500">{fieldErrors.identityType}</p>}
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                    <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                       Nomor Identitas <span className="text-red-400">*</span>
                     </label>
                     <input type="text" value={form.identityNumber} onChange={(e) => set('identityNumber', e.target.value)}
@@ -391,7 +391,7 @@ const ExamRegisterPage: FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                     Institusi / Sekolah <span className="text-red-400">*</span>
                   </label>
                   <div className="relative">
@@ -403,12 +403,12 @@ const ExamRegisterPage: FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#5B6475]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#475569]">
                     Alamat Lengkap <span className="text-red-400">*</span>
                   </label>
                   <textarea value={form.address} onChange={(e) => set('address', e.target.value)}
                     placeholder="Jl. ..., Kota, Provinsi" rows={3}
-                    className="w-full resize-none rounded-lg border border-[#DCE5F2] bg-white px-3.5 py-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#6320EE] focus:ring-2 focus:ring-[#6320EE]/10" />
+                    className="w-full resize-none rounded-lg border border-[#DCE5F2] bg-white px-3.5 py-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9CA3AF] focus:border-[#4F6EF7] focus:ring-2 focus:ring-[#4F6EF7]/10" />
                   {fieldErrors.address && <p className="mt-1 text-xs text-red-500">{fieldErrors.address}</p>}
                 </div>
               </div>
@@ -417,23 +417,23 @@ const ExamRegisterPage: FC = () => {
             {/* Step 3: Konfirmasi */}
             {step === 3 && (
               <div className="space-y-3">
-                <div className="rounded-lg bg-[#F8F7FF] p-4 ring-1 ring-[#E5E7EB]">
-                  <h4 className="text-xs font-bold uppercase tracking-wide text-[#9CA3AF]">Akun</h4>
-                  <p className="mt-1 text-sm font-semibold text-[#0E1E47]">{form.displayName}</p>
-                  <p className="text-sm text-[#5B6475]">{form.email}</p>
+                <div className="rounded-lg bg-[#F7F5F2] p-4 ring-1 ring-[#E5E7EB]">
+                  <h4 className="text-xs font-bold text-[#9CA3AF]">Akun</h4>
+                  <p className="mt-1 text-sm font-semibold text-[#0F172A]">{form.displayName}</p>
+                  <p className="text-sm text-[#475569]">{form.email}</p>
                 </div>
-                <div className="rounded-lg bg-[#F8F7FF] p-4 ring-1 ring-[#E5E7EB]">
-                  <h4 className="text-xs font-bold uppercase tracking-wide text-[#9CA3AF]">Identitas</h4>
-                  <p className="mt-1 text-sm text-[#5B6475]">
+                <div className="rounded-lg bg-[#F7F5F2] p-4 ring-1 ring-[#E5E7EB]">
+                  <h4 className="text-xs font-bold text-[#9CA3AF]">Identitas</h4>
+                  <p className="mt-1 text-sm text-[#475569]">
                     {form.gender === 'L' ? 'Laki-laki' : 'Perempuan'} &middot; {form.birthPlace}, {form.birthDate}
                   </p>
-                  <p className="text-sm text-[#5B6475]">{form.phoneNumber}</p>
+                  <p className="text-sm text-[#475569]">{form.phoneNumber}</p>
                 </div>
-                <div className="rounded-lg bg-[#F8F7FF] p-4 ring-1 ring-[#E5E7EB]">
-                  <h4 className="text-xs font-bold uppercase tracking-wide text-[#9CA3AF]">Institusi</h4>
-                  <p className="mt-1 text-sm font-semibold text-[#0E1E47]">{form.institution}</p>
-                  <p className="text-sm text-[#5B6475]">{form.identityType}: {form.identityNumber}</p>
-                  <p className="text-sm text-[#5B6475]">{form.address}</p>
+                <div className="rounded-lg bg-[#F7F5F2] p-4 ring-1 ring-[#E5E7EB]">
+                  <h4 className="text-xs font-bold text-[#9CA3AF]">Institusi</h4>
+                  <p className="mt-1 text-sm font-semibold text-[#0F172A]">{form.institution}</p>
+                  <p className="text-sm text-[#475569]">{form.identityType}: {form.identityNumber}</p>
+                  <p className="text-sm text-[#475569]">{form.address}</p>
                 </div>
               </div>
             )}
@@ -442,19 +442,19 @@ const ExamRegisterPage: FC = () => {
             <div className="mt-8 flex items-center gap-3">
               {step > 0 && (
                 <button type="button" onClick={handleBack}
-                  className="flex items-center gap-1.5 rounded-lg border border-[#DCE5F2] px-4 py-3 text-sm font-semibold text-[#5B6475] transition-colors hover:bg-gray-50">
+                  className="flex items-center gap-1.5 rounded-lg border border-[#DCE5F2] px-4 py-3 text-sm font-semibold text-[#475569] transition-colors hover:bg-gray-50">
                   <ChevronLeft size={15} /> Kembali
                 </button>
               )}
 
               {step < 3 ? (
                 <button type="button" onClick={handleNext}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#6320EE] py-3 text-sm font-bold text-white transition-colors hover:bg-[#5218C7]">
+                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#4F6EF7] py-3 text-sm font-bold text-white transition-colors hover:bg-[#3D5BE0]">
                   Lanjut <ChevronRight size={15} />
                 </button>
               ) : (
                 <button type="submit" disabled={loading}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#6320EE] py-3 text-sm font-bold text-white transition-colors hover:bg-[#5218C7] disabled:opacity-40">
+                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#4F6EF7] py-3 text-sm font-bold text-white transition-colors hover:bg-[#3D5BE0] disabled:opacity-40">
                   {loading ? <Loader2 size={15} className="animate-spin" /> : null}
                   {loading ? 'Mendaftar...' : 'Daftar Sekarang'}
                 </button>
@@ -464,9 +464,9 @@ const ExamRegisterPage: FC = () => {
 
           <p className="mt-8 text-center text-xs text-[#9CA3AF]">
             Dengan mendaftar, kamu menyetujui{' '}
-            <Link href="/terms" className="text-[#6320EE] hover:underline">Syarat Layanan</Link>
+            <Link href="/terms" className="text-[#4F6EF7] hover:underline">Syarat Layanan</Link>
             {' '}dan{' '}
-            <Link href="/privacy" className="text-[#6320EE] hover:underline">Kebijakan Privasi</Link>.
+            <Link href="/privacy" className="text-[#4F6EF7] hover:underline">Kebijakan Privasi</Link>.
           </p>
         </div>
       </div>

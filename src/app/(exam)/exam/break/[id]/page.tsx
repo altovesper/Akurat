@@ -84,8 +84,8 @@ const ExamBreakPage: FC = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F7FF]">
-        <Loader2 size={28} className="animate-spin text-violet-500" />
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F5F2]">
+        <Loader2 size={28} className="animate-spin text-blue-500" />
       </div>
     );
   }
@@ -96,54 +96,39 @@ const ExamBreakPage: FC = () => {
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-10">
-      <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full max-w-sm">
-        {/* Icon */}
-        <div className="mb-6 text-center">
-          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.1, type: 'spring', stiffness: 200 }} className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-200/50">
-            <Coffee size={28} className="text-white" />
-          </motion.div>
-          <h1 className="font-display text-2xl font-extrabold text-[#0E1E47]">Istirahat</h1>
-          <p className="mt-1.5 text-sm text-gray-400">Saatnya meregangkan pikiran sejenak</p>
-        </div>
+      <div className="w-full max-w-sm">
+        <div className="rounded-3xl bg-white p-7 text-center ring-1 ring-[#ECE7DF]">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF7E6]">
+            <Coffee size={26} className="text-[#D97706]" />
+          </span>
+          <h1 className="mt-4 font-display text-2xl font-extrabold text-[#0F172A]">Istirahat dulu</h1>
+          <p className="mt-1 text-sm text-[#475569]">Stage berikutnya dibuka otomatis saat waktu habis.</p>
 
-        {/* Timer card */}
-        <div className="relative mb-6">
-          <div className="absolute -inset-px rounded-3xl bg-gradient-to-br from-amber-200/40 via-transparent to-orange-200/40 blur-sm" />
-          <div className="relative rounded-3xl bg-white/90 p-8 shadow-xl shadow-black/[0.04] ring-1 ring-black/[0.04] backdrop-blur-xl">
-            {/* Circular timer */}
-            <div className="mb-6 flex flex-col items-center">
-              <div className="relative mb-2">
-                <svg className="h-36 w-36 -rotate-90">
-                  <circle cx="72" cy="72" r="60" fill="none" stroke="#f3f4f6" strokeWidth="8" />
-                  <motion.circle
-                    cx="72" cy="72" r="60" fill="none" stroke="#f59e0b" strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeDasharray={2 * Math.PI * 60}
-                    animate={{ strokeDashoffset: 2 * Math.PI * 60 * (1 - pct) }}
-                    transition={{ duration: 0.5 }}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="font-display text-4xl font-black tabular-nums text-[#0E1E47]">
-                    {mins}:{secs.toString().padStart(2, '0')}
-                  </span>
-                </div>
-              </div>
-              <p className="text-xs text-gray-400">menit tersisa</p>
-            </div>
-
-            {/* Tips */}
-            <div className="rounded-xl bg-gray-50 px-4 py-3">
-              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-gray-300">Tips Istirahat</p>
-              <ul className="space-y-1 text-xs text-gray-400">
-                <li>Minum air dan tarik napas dalam-dalam</li>
-                <li>Rilekskan mata sejenak dari layar</li>
-                <li>Stage berikutnya akan dimulai otomatis</li>
-              </ul>
+          <div className="relative mx-auto mt-6 h-36 w-36">
+            <svg className="h-36 w-36 -rotate-90" aria-hidden>
+              <circle cx="72" cy="72" r="60" fill="none" stroke="#F1EDE6" strokeWidth="10" />
+              <motion.circle
+                cx="72" cy="72" r="60" fill="none" stroke="#F59E0B" strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={2 * Math.PI * 60}
+                animate={{ strokeDashoffset: 2 * Math.PI * 60 * (1 - pct) }}
+                transition={{ duration: 0.5 }}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center" role="timer" aria-live="off">
+              <span className="font-display text-4xl font-black tabular-nums text-[#0F172A]">
+                {mins}:{secs.toString().padStart(2, '0')}
+              </span>
+              <span className="text-xs text-[#64748B]">tersisa</span>
             </div>
           </div>
+
+          <ul className="mt-6 space-y-2 text-left text-sm text-[#475569]">
+            <li className="rounded-2xl bg-[#FFF7E6] px-4 py-3">Minum air dan istirahatkan mata dari layar.</li>
+            <li className="rounded-2xl bg-[#EDF1FE] px-4 py-3">Tetap di halaman ini. Waktu stage berikutnya mulai berjalan beberapa menit setelah istirahat selesai, walau kamu belum membukanya.</li>
+          </ul>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 };

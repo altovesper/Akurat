@@ -11,6 +11,28 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { signOut } from '@/services/auth';
 import { getActiveNavigationPath, navigationPath } from '@/lib/admin-navigation';
+import type { AttentionSummary, AttentionTone } from '@/lib/admin-attention';
+
+const BADGE_TONE: Record<AttentionTone, string> = {
+  urgent: 'bg-rose-500 text-white',
+  live: 'bg-emerald-500 text-white',
+  info: 'bg-slate-400 text-white',
+};
+
+/** Count pill next to a link; a dot on the icon when the sidebar is collapsed. */
+const NavBadge: FC<{ badge?: { count: number; tone: AttentionTone }; collapsed: boolean; active?: boolean }> = ({ badge, collapsed, active }) => {
+  if (!badge || badge.count <= 0) return null;
+  const label = badge.count > 99 ? '99+' : String(badge.count);
+  if (collapsed) {
+    return <span className={`absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${badge.tone === 'live' ? 'animate-pulse bg-emerald-500' : badge.tone === 'urgent' ? 'bg-rose-500' : 'bg-slate-400'}`} aria-hidden="true" />;
+  }
+  return (
+    <span className={`ml-auto flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${active ? 'bg-white text-[#4F46E5]' : BADGE_TONE[badge.tone]}`}>
+      {badge.tone === 'live' && <span className={`h-1.5 w-1.5 animate-pulse rounded-full ${active ? 'bg-[#4F46E5]' : 'bg-white'}`} />}
+      {label}
+    </span>
+  );
+};
 
 interface NavChild {
   href: string;
@@ -35,6 +57,7 @@ interface AdminSidebarProps {
   mobileOpen?: boolean;
   onToggle?: () => void;
   onMobileClose?: () => void;
+  badges?: AttentionSummary['badges'];
 }
 
 export const AdminSidebar: FC<AdminSidebarProps> = ({
@@ -43,6 +66,7 @@ export const AdminSidebar: FC<AdminSidebarProps> = ({
   mobileOpen = false,
   onToggle,
   onMobileClose,
+  badges = {},
 }) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -212,7 +236,7 @@ export const AdminSidebar: FC<AdminSidebarProps> = ({
                 const childActive = isChildActive(item.children);
 
                 return (
-                  <li key={item.label} className={collapsed && hasChildren ? 'group relative' : ''}>
+                  <li key={item.label} className={collapsed && hasChildren ? 'group relative' : 'relative'}>
                     {/* Parent item */}
                     {hasChildren ? (
                       <button
@@ -234,6 +258,16 @@ export const AdminSidebar: FC<AdminSidebarProps> = ({
                           }`}
                         />
                         <span className={`flex-1 text-left truncate ${collapsed ? 'sr-only' : ''}`}>{item.label}</span>
+                        {!isExpanded && (
+                          <NavBadge
+                            collapsed={collapsed}
+                            badge={item.children!.reduce<{ count: number; tone: AttentionTone } | undefined>((acc, c) => {
+                              const b = badges[c.href];
+                              if (!b) return acc;
+                              return acc ? { count: acc.count + b.count, tone: acc.tone === 'urgent' ? 'urgent' : b.tone } : b;
+                            }, undefined)}
+                          />
+                        )}
                         <ChevronDown
                           size={14}
                           className={`shrink-0 text-slate-400 transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${
@@ -260,6 +294,7 @@ export const AdminSidebar: FC<AdminSidebarProps> = ({
                           }`}
                         />
                         <span className={`flex-1 truncate ${collapsed ? 'sr-only' : ''}`}>{item.label}</span>
+                        <NavBadge badge={badges[item.href!]} collapsed={collapsed} active={active} />
                       </Link>
                     )}
 
@@ -280,6 +315,7 @@ export const AdminSidebar: FC<AdminSidebarProps> = ({
                                 }`}
                               >
                                 <span className="truncate">{child.label}</span>
+                                <NavBadge badge={badges[child.href]} collapsed={false} />
                               </Link>
                             </li>
                           );

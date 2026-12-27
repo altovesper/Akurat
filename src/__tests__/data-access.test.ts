@@ -52,6 +52,42 @@ describe('canAccess', () => {
   });
 });
 
+describe('payment collections', () => {
+  it.each(['exam_tokens', 'token_orders', 'exam_token_ledger'])('lets participants read but never write %s', (collection) => {
+    expect(canAccess(collection, 'read', student)).toBe('owner');
+    expect(canAccess(collection, 'write', student)).toBe('deny');
+    expect(canAccess(collection, 'write', teacher)).toBe('deny');
+    expect(canAccess(collection, 'write', noRole)).toBe('deny');
+    expect(canAccess(collection, 'write', admin)).toBe('all');
+  });
+
+  it.each(['app_config', 'rate_limits'])('keeps %s admin-only', (collection) => {
+    expect(canAccess(collection, 'read', student)).toBe('deny');
+    expect(canAccess(collection, 'write', student)).toBe('deny');
+    expect(canAccess(collection, 'write', admin)).toBe('all');
+  });
+
+  it('stops participants from editing balance, verification or status on their own profile', () => {
+    const rules = COLLECTION_ACCESS.exam_users;
+    const out = stripProtectedFields(rules, {
+      displayName: 'A',
+      tokenBalance: 999,
+      verificationStatus: 'verified',
+      verifiedAt: 'now',
+      verificationNotes: 'ok',
+      isActive: true,
+      'tokenBalance.x': 1,
+    }, student);
+    expect(out).toEqual({ displayName: 'A' });
+  });
+
+  it('still lets participants edit ordinary profile fields', () => {
+    const rules = COLLECTION_ACCESS.exam_users;
+    const data = { displayName: 'A', phoneNumber: '0812', institution: 'SMA 1', lastLoginAt: 'now' };
+    expect(stripProtectedFields(rules, data, student)).toEqual(data);
+  });
+});
+
 describe('stripProtectedFields', () => {
   const rules = COLLECTION_ACCESS.users;
 

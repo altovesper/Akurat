@@ -4,6 +4,7 @@ import { FC, ReactNode, useEffect, useState } from 'react';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminTopbar } from './AdminTopbar';
 import { ConfirmProvider } from './ConfirmProvider';
+import { useAdminAttention } from './AdminAttention';
 
 type AdminSection = React.ComponentProps<typeof AdminSidebar>['sections'];
 
@@ -17,6 +18,7 @@ const SIDEBAR_STORAGE_KEY = 'akurat-admin-sidebar-collapsed';
 export const AdminShell: FC<AdminShellProps> = ({ children, sections }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const attention = useAdminAttention();
 
   useEffect(() => {
     setCollapsed(window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true');
@@ -39,9 +41,10 @@ export const AdminShell: FC<AdminShellProps> = ({ children, sections }) => {
         mobileOpen={mobileOpen}
         onToggle={toggleSidebar}
         onMobileClose={() => setMobileOpen(false)}
+        badges={attention?.badges}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <AdminTopbar onOpenNavigation={() => setMobileOpen(true)} />
+        <AdminTopbar onOpenNavigation={() => setMobileOpen(true)} attention={attention} />
         <main id="admin-main-content" className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           {children}
         </main>

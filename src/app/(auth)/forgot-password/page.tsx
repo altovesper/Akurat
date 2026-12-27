@@ -2,6 +2,8 @@
 
 import { FC, FormEvent, useState } from 'react';
 import Link from 'next/link';
+import { AuthScene } from '@/components/auth/AuthScene';
+import { Alert, Field } from '@/components/auth/fields';
 import { resetPassword } from '@/services/auth';
 
 const ForgotPasswordPage: FC = () => {
@@ -29,76 +31,31 @@ const ForgotPasswordPage: FC = () => {
     }
   };
 
-  if (success) {
-    return (
-      <div className="rounded-xl bg-white p-8 shadow-md">
-        <div className="mb-4 text-center text-4xl">📧</div>
-        <h1 className="mb-2 text-center font-display text-2xl font-bold text-gray-900">
-          Email Terkirim
-        </h1>
-        <p className="mb-6 text-center text-sm text-gray-500">
-          Cek inbox <strong>{email}</strong> untuk link reset password.
-        </p>
-        <Link
-          href="/login"
-          className="block w-full rounded-md bg-primary px-4 py-2.5 text-center text-sm font-semibold text-white transition-opacity hover:opacity-90"
-        >
-          Kembali ke Login
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="rounded-xl bg-white p-8 shadow-md">
-      <h1 className="mb-2 text-center font-display text-2xl font-bold text-gray-900">
-        Lupa Password
-      </h1>
-      <p className="mb-6 text-center text-sm text-gray-500">
-        Masukkan email untuk menerima link reset password
-      </p>
-
-      {error && (
-        <div className="mb-4 rounded-md bg-error-light p-3 text-sm text-error-dark">
-          {error}
+    <AuthScene kind="kelas" art="tanya" step={success ? 1 : 0} lines={success ? ['Cek', '*emailmu.*'] : ['~Lupa?~', 'Bisa diganti.']}
+      text={success ? 'Buka tautan di dalamnya, buat kata sandi baru, lalu masuk seperti biasa.' : 'Tulis email yang kamu pakai untuk mendaftar. Kami kirim tautan untuk membuat kata sandi baru.'}>
+      {success ? (
+        <div role="status">
+          <h2>Tautannya terkirim</h2>
+          <p>Kami mengirimnya ke <strong>{email}</strong>. Kalau belum masuk dalam beberapa menit, lihat folder spam.</p>
+          <div className="ak-row">
+            <button type="button" className="ak-btn ak-btn-soft" onClick={() => setSuccess(false)}>Ganti email</button>
+            <Link href="/login" className="ak-btn">Masuk kelas</Link>
+          </div>
         </div>
+      ) : (
+        <>
+          <h2>Ganti kata sandi</h2>
+          <p>Berlaku untuk akun kelas dan akun ujian.</p>
+          <Alert text={error} />
+          <form onSubmit={handleSubmit} className="ak-fields" style={{ marginTop: 22 }}>
+            <Field id="email" label="Email" type="email" required autoComplete="email" placeholder="nama@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <button type="submit" className="ak-btn" disabled={loading}>{loading ? 'Mengirim' : 'Kirim tautannya'}</button>
+          </form>
+          <p className="ak-auth-foot">Sudah ingat? <Link href="/login">Masuk kelas</Link> atau <Link href="/exam/login">masuk ujian</Link>.</p>
+        </>
       )}
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label
-            htmlFor="email"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            placeholder="nama@email.com"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-        >
-          {loading ? 'Mengirim...' : 'Kirim Link Reset'}
-        </button>
-      </form>
-
-      <p className="mt-6 text-center text-sm text-gray-500">
-        Ingat password?{' '}
-        <Link href="/login" className="text-primary hover:underline">
-          Masuk
-        </Link>
-      </p>
-    </div>
+    </AuthScene>
   );
 };
 

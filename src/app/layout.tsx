@@ -1,23 +1,23 @@
 export const dynamic = 'force-dynamic';
 
 import type { Metadata, Viewport } from 'next';
-import { Nunito, Ubuntu, Space_Mono, Cormorant_Garamond } from 'next/font/google';
+import { Gabarito, Atkinson_Hyperlegible, Space_Mono, Cormorant_Garamond } from 'next/font/google';
 import { AuthProvider } from '@/context/AuthContext';
 import { ToastProvider } from '@/hooks/useToast';
 import { ToastContainer } from '@/components/ui/Toast';
 import { OfflineIndicator } from '@/components/shared/OfflineIndicator';
 import './globals.css';
 
-const nunito = Nunito({
+const gabarito = Gabarito({
   subsets: ['latin'],
-  weight: ['400', '600', '700', '800', '900'],
   variable: '--font-display',
   display: 'swap',
 });
 
-const ubuntu = Ubuntu({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '700'],
+// Keeps l, I and 1 apart, and O and 0, which matters in formulas such as Cl and O2.
+const atkinson = Atkinson_Hyperlegible({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '700'],
   variable: '--font-body',
   display: 'swap',
 });
@@ -72,7 +72,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#1A73E8',
+  themeColor: '#5012DD',
 };
 
 export default function RootLayout({
@@ -83,12 +83,12 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body
-        className={`${nunito.variable} ${ubuntu.variable} ${spaceMono.variable} ${cormorant.variable} antialiased`}
+        className={`${gabarito.variable} ${atkinson.variable} ${spaceMono.variable} ${cormorant.variable} antialiased`}
       >
         <AuthProvider>
           <ToastProvider>
             <a href="#main-content" className="skip-to-content">
-              Skip to main content
+              Langsung ke isi
             </a>
             <OfflineIndicator />
             {children}

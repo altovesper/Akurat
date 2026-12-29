@@ -13,6 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useAdminConfirm } from '@/components/admin/ConfirmProvider';
 import { useSearchParams } from 'next/navigation';
 import { AdminPageHeader } from '@/components/admin/AdminUI';
+import { useToast } from '@/hooks/useToast';
 
 const QuestionRenderer = dynamic(() => import('@/components/shared/QuestionRenderer'), { ssr: false });
 
@@ -330,6 +331,7 @@ const AdminUjianPage: FC = () => {
     setTab(requestedView === 'stats' ? 'stats' : requestedView === 'sessions' ? 'sessions' : 'schedules');
   }, [requestedView]);
 
+  const { addToast } = useToast();
   const fetchData = useCallback(async (silent?: unknown) => {
     if (!user) return;
     if (silent !== true) setLoading(true);
@@ -352,9 +354,13 @@ const AdminUjianPage: FC = () => {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    if (!res.ok) throw new Error(await res.text());
+    if (!res.ok) {
+      const { error } = await res.json().catch(() => ({}));
+      addToast('error', error ?? 'Perubahannya gagal disimpan. Coba lagi.');
+      return null;
+    }
     return res.json();
-  }, [user]);
+  }, [user, addToast]);
 
   const patchField = async (collection: string, id: string, field: string, value: unknown) => {
     await apiCall('PATCH', { collection, id, data: { [field]: value } });
@@ -362,7 +368,10 @@ const AdminUjianPage: FC = () => {
   };
 
   const deleteDoc = async (collection: string, id: string) => {
-    if (!(await confirmAction({ title: 'Hapus data ujian?', description: 'Data yang dipilih akan dihapus permanen. Pastikan tidak ada sesi aktif yang masih bergantung pada data ini.', confirmLabel: 'Hapus data', tone: 'danger' }))) return;
+    if (!(await confirmAction({ title: 'Hapus data ujian?', description: collection === 'classes'
+      ? 'Kelas kosong dihapus. Kelas yang sudah punya siswa atau tugas diarsipkan, supaya nilainya tidak hilang.'
+      : collection === 'exam_schedules' ? 'Ujian yang belum dikerjakan akan dihapus permanen. Ujian yang sudah punya hasil siswa tidak bisa dihapus.'
+      : collection === 'exam_sessions' ? 'Jawaban dan nilai siswa di sesi ini akan dihapus permanen.' : 'Soalnya tidak dipakai lagi di ujian berikutnya. Ujian yang sudah berjalan tidak berubah.', confirmLabel: 'Hapus data', tone: 'danger' }))) return;
     await apiCall('DELETE', undefined, `collection=${collection}&id=${id}`);
     await fetchData();
   };

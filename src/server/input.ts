@@ -1,4 +1,4 @@
-import type { Block } from '@/features/classroom/types';
+import { LABS, type Block, type Lab } from '@/features/classroom/types';
 import { Refused } from './session';
 
 export type Input = Record<string, unknown>;
@@ -46,7 +46,7 @@ export const flag = (value: unknown) => value === true;
 /** Only web addresses and our own uploads. This keeps `javascript:` and `data:` links out of every page. */
 export function address(value: unknown, label = 'Tautan'): string {
   const raw = text(value, label, 2000);
-  if (/^\/api\/files\/content\/[a-zA-Z0-9_.-]+$/.test(raw)) return raw;
+  if (/^\/(api\/files\/content|covers|lessons)\/[a-zA-Z0-9_-]+(\.[a-zA-Z0-9]+)?$/.test(raw)) return raw;
   try {
     const url = new URL(raw);
     if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
@@ -80,6 +80,12 @@ export function blocks(value: unknown, label = 'Isi'): Block[] {
         return [{ type: 'table', rows: list(b.rows).slice(0, 60).map((row) => list(row).slice(0, 12).map((cell) => words(cell, 500))) }];
       case 'board':
         return b.board && typeof b.board === 'object' && JSON.stringify(b.board).length < 4000 ? [{ type: 'board', board: b.board as never }] : [];
+      case 'note':
+        return words(b.text, 2000).trim() ? [{ type: 'note', text: words(b.text, 2000) }] : [];
+      case 'example':
+        return [{ type: 'example', stem: words(b.stem, 2000), steps: list(b.steps).slice(0, 10).map((s) => words(s, 1000)), answer: words(b.answer, 500) }];
+      case 'lab':
+        return LABS.includes((b.lab as Lab | undefined)?.kind as Lab['kind']) && JSON.stringify(b.lab).length < 1000 ? [{ type: 'lab', lab: b.lab as Lab }] : [];
       case 'question':
         return [{ type: 'question', stem: words(b.stem, 2000), options: list(b.options).slice(0, 6).map((o) => words(o, 500)), answer: Number(b.answer) || 0, explanation: words(b.explanation, 2000) }];
       default:

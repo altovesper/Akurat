@@ -27,6 +27,7 @@ const adminSections = [
       {
         label: 'Data Civitas', icon: Users,
         children: [
+          { href: '/admin/schools', label: 'Sekolah & Kode Guru' },
           { href: '/admin/teachers', label: 'Data Guru' },
           { href: '/admin/users', label: 'Data Siswa' },
           { href: '/admin/exam-users', label: 'Data Exam User' },

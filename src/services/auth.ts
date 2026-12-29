@@ -34,13 +34,16 @@ function whileStoring<T>(work: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/** Who a new account is for. A teacher needs the code of their school. */
+export type SignUpAs = { role: 'student' } | { role: 'teacher'; code: string };
+
 export const signUp = (...account: Parameters<typeof register>) => whileStoring(() => register(...account));
 
 async function register(
   email: string,
   password: string,
   displayName: string,
-  role: UserRole = 'student'
+  as: SignUpAs = { role: 'student' }
 ): Promise<void> {
   let user;
   try {
@@ -74,12 +77,7 @@ async function register(
       throw createErr;
     }
   }
-  await createUserProfile(user!.uid, {
-    email,
-    displayName,
-    photoURL: null,
-    role,
-  });
+  await storeProfile(user!, as, displayName);
 
   if (!user!.emailVerified) {
     try {
@@ -107,17 +105,23 @@ export async function signIn(
   }
 }
 
-export const signInWithGoogle = () => whileStoring(openGoogle);
+/** Without `as`, a Google account that is new here stays without a profile, so its owner can still choose. */
+export const signInWithGoogle = (as?: SignUpAs) => whileStoring(() => openGoogle(as));
 
-async function openGoogle(): Promise<'popup' | 'redirect'> {
+const CHOICE = 'ak:daftar';
+
+async function openGoogle(as?: SignUpAs): Promise<'popup' | 'redirect'> {
   try {
     const { user } = await signInWithPopup(auth, googleProvider);
-    await _syncGoogleUser(user);
+    await _syncGoogleUser(user, as);
     return 'popup';
   } catch (err: unknown) {
     const code = (err as { code?: string }).code ?? '';
     // Fallback to redirect when popup is blocked or unavailable
     if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request') {
+      // The page is left behind, so the choice has to be waiting when Google sends the visitor back.
+      if (as) sessionStorage.setItem(CHOICE, JSON.stringify(as));
+      else sessionStorage.removeItem(CHOICE);
       await signInWithRedirect(auth, googleProvider);
       return 'redirect';
     }
@@ -129,21 +133,19 @@ async function openGoogle(): Promise<'popup' | 'redirect'> {
 export async function getGoogleRedirectResult(): Promise<UserProfile | null> {
   const result = await getRedirectResult(auth);
   if (!result) return null;
-  await _syncGoogleUser(result.user);
+  const choice = sessionStorage.getItem(CHOICE);
+  sessionStorage.removeItem(CHOICE);
+  await whileStoring(() => _syncGoogleUser(result.user, choice ? (JSON.parse(choice) as SignUpAs) : undefined));
   return getUserProfile(result.user.uid);
 }
 
-async function _syncGoogleUser(user: User): Promise<void> {
+async function _syncGoogleUser(user: User, as?: SignUpAs): Promise<void> {
   const profileRef = doc(db, 'users', user.uid);
   const profileSnap = await getDoc(profileRef);
   if (!profileSnap.exists()) {
-    await createUserProfile(user.uid, {
-      email: user.email || '',
-      displayName: user.displayName || '',
-      photoURL: user.photoURL,
-      role: 'student',
-    });
+    if (as) await storeProfile(user, as);
   } else {
+    if (as?.role === 'teacher' && (profileSnap.data() as { role?: string })?.role === 'student') await becomeTeacher(user, as.code);
     // Sync Google photo so students/teachers signing in with Gmail get their avatar
     const updates: Record<string, unknown> = { lastLoginAt: serverTimestamp() };
     const existingPhoto = (profileSnap.data() as { photoURL?: string | null })?.photoURL;
@@ -154,23 +156,41 @@ async function _syncGoogleUser(user: User): Promise<void> {
   }
 }
 
-/**
- * Creates the missing school profile (student) for the signed-in account.
- * Used to recover accounts whose profile was never written.
- */
-export async function ensureStudentProfile(): Promise<UserProfile | null> {
-  const user = auth.currentUser;
-  if (!user) return null;
-  const existing = await getUserProfile(user.uid);
-  if (existing) return existing;
-  await createUserProfile(user.uid, {
-    email: user.email || '',
-    displayName: user.displayName || (user.email || '').split('@')[0],
-    photoURL: user.photoURL,
-    role: 'student',
-  });
-  return getUserProfile(user.uid);
+async function storeProfile(user: User, as: SignUpAs, name = user.displayName || (user.email || '').split('@')[0]): Promise<void> {
+  if (as.role === 'teacher') return becomeTeacher(user, as.code, name);
+  await createUserProfile(user.uid, { email: user.email || '', displayName: name, photoURL: user.photoURL, role: 'student' });
 }
+
+/** The server checks the school code; a browser can never make itself a teacher. */
+async function becomeTeacher(user: User, code: string, name?: string): Promise<void> {
+  const answer = await fetch('/api/auth/teacher', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, name }),
+  });
+  if (!answer.ok) throw new PlainError(((await answer.json().catch(() => ({}))) as { error?: string }).error || 'Pendaftarannya belum berhasil. Coba lagi sebentar.');
+  await user.getIdToken(true);
+}
+
+/** Already worded for the person reading it. */
+export class PlainError extends Error {}
+
+/** Which school a code belongs to, or null when no school has it. */
+export async function findSchool(code: string): Promise<{ name: string; city: string | null } | null> {
+  const answer = await fetch(`/api/public/schools/${encodeURIComponent(code)}`);
+  const body = (await answer.json().catch(() => ({}))) as { error?: string; school?: { name: string; city: string | null } | null };
+  if (!answer.ok) throw new PlainError(body.error || 'Kodenya belum bisa diperiksa. Coba lagi sebentar.');
+  return body.school ?? null;
+}
+
+/** Gives the signed-in account the school profile it does not have yet. */
+export const completeProfile = (as: SignUpAs, name?: string) =>
+  whileStoring(async () => {
+    const user = auth.currentUser;
+    if (!user) throw new PlainError('Sesimu sudah berakhir. Masuk lagi, ya.');
+    if (await getUserProfile(user.uid)) return;
+    await storeProfile(user, as, name || undefined);
+  });
 
 export async function resendVerificationEmail(): Promise<void> {
   const user = auth.currentUser;

@@ -11,6 +11,7 @@ import { Icon } from './icons';
 // Offline, the reader still gets the text as it was typed.
 const Tex = lazy(() => import('./formula').catch(() => ({ default: ({ tex }: { tex: string; block?: boolean }) => <>{tex}</> })));
 const MarkdownText = lazy(() => import('./markdown').catch(() => ({ default: ({ text }: { text: string }) => <p style={{ whiteSpace: 'pre-line' }}>{text}</p> })));
+const LabBox = lazy(() => import('./labs').catch(() => ({ default: () => <p className="p">Percobaannya belum bisa dibuka. Muat ulang halamannya.</p> })));
 /** Fetch the formula renderer ahead of time, for an exam that has to survive a dropped connection. */
 export const prepareFormulas = () => void import('./formula').catch(() => undefined);
 
@@ -22,8 +23,11 @@ export const Formula: FC<{ tex: string; block?: boolean }> = (props) => (
 
 /** H2O and 10²³ written the way a chemistry teacher would. */
 function plain(text: string): ReactNode[] {
-  return text.split(/([A-Za-z0-9()]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/).map((part, i) => {
-    if (part && HIGH.includes(part[0])) return <sup key={i}>{Array.from(part).map((c) => '0123456789−'[HIGH.indexOf(c)]).join('')}</sup>;
+  // A number stays on one line with its unit, and with what it is multiplied by.
+  const joined = text.replace(/(\d) ([×:]) (?=\d)/g, '$1\u00a0$2\u00a0').replace(/(\d) (?=(?:mol|mmol|g|gram|kg|L|mL|liter|M|m|atm|°C|%)(?![A-Za-z]))/g, '$1\u00a0');
+  return joined.split(/([A-Za-z0-9()]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+|[₀₁₂₃₄₅₆₇₈₉]+)/).map((part, i) => {
+    if (/^[₀-₉]/.test(part)) return <sub key={i}>{part.replace(/./g, (c) => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c)))}</sub>;
+    if (part && HIGH.includes(part[0])) return <sup key={i}>{Array.from(part).map((c) => '0123456789−+'[HIGH.indexOf(c)]).join('')}</sup>;
     if ((/^\d/.test(part) && !/[A-Z]/.test(part)) || !isFormula(part)) return part;
     return <Fragment key={i}>{splitScript(part).map(([c, shift], j) => (shift < 0 ? <sub key={j}>{c}</sub> : c))}</Fragment>;
   });
@@ -60,6 +64,10 @@ export const Prose: FC<ProseProps> = ({ text, onKeyword, active }) => (
     ))}
   </>
 );
+/** One line in which *stars* mark the important words. */
+export const Marked: FC<{ children: string }> = ({ children }) => (
+  <>{children.split(/(\$[^$]+\$|\*[^*]+\*)/).map((part, i) => (/^\*[^*]+\*$/.test(part) ? <b key={i}><Line>{part.slice(1, -1)}</Line></b> : <Line key={i}>{part}</Line>))}</>
+);
 export const keyword = (text: string) => /\*([^*]+)\*/.exec(text.replace(/\*\*/g, ''))?.[1];
 
 const Video: FC<{ url: string; caption: string }> = ({ url, caption }) => {
@@ -67,19 +75,22 @@ const Video: FC<{ url: string; caption: string }> = ({ url, caption }) => {
   const id = videoId(url);
   if (!id) return <WebLink url={url} caption={caption || 'Tonton videonya'} />;
   return (
-    <div className="md yt">
+    <figure className="md vdo">
+      <div className="yt" style={playing ? undefined : { backgroundImage: `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)` }}>
       {playing ? (
         <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`} title={caption || 'Video YouTube'} allow="autoplay; fullscreen" allowFullScreen />
       ) : (
-        <button type="button" onClick={() => setPlaying(true)}>
+        <button type="button" onClick={() => setPlaying(true)} aria-label={`Putar ${caption || 'video'}`}>
           <span className="ply">
             <Icon name="play" />
           </span>
-          <b>{caption || 'Video YouTube'}</b>
-          <small>Diputar di sini, dari YouTube</small>
         </button>
       )}
-    </div>
+      </div>
+      <figcaption>
+        {caption || 'Video'}. Diputar dari YouTube.
+      </figcaption>
+    </figure>
   );
 };
 export const WebLink: FC<{ url: string; caption?: string }> = ({ url, caption }) => {
@@ -105,7 +116,51 @@ export const Markdown: FC<{ text: string }> = ({ text }) => (
   </div>
 );
 
-export const Media: FC<{ blocks: Block[]; color?: string }> = ({ blocks, color = 'ungu' }) => (
+/** A worked example. The reader opens one step at a time and can try it first. */
+const Example: FC<{ block: Extract<Block, { type: 'example' }> }> = ({ block: b }) => {
+  const [open, setOpen] = useState(0);
+  const all = open >= b.steps.length;
+  return (
+    <section className="cth">
+      <h3>Contoh soal</h3>
+      <p>
+        <Marked>{b.stem}</Marked>
+      </p>
+      {open > 0 && (
+        <ol>
+          {b.steps.slice(0, open).map((s, i) => (
+            <li key={i}>
+              <span>
+                <Marked>{s}</Marked>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div aria-live="polite">
+        {all ? (
+          <p className="jwb">
+            <Marked>{b.answer}</Marked>
+          </p>
+        ) : (
+          <div className="br2">
+            <button type="button" className="btn l" onClick={() => setOpen(open + 1)}>
+              {open ? 'Langkah berikutnya' : 'Tunjukkan langkah pertama'}
+            </button>
+            {open === 0 && (
+              <button type="button" className="lk" onClick={() => setOpen(b.steps.length)}>
+                Buka semuanya
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
+/** `eager` fetches pictures right away, where their height decides the layout. */
+export const Media: FC<{ blocks: Block[]; color?: string; eager?: boolean }> = ({ blocks, color = 'ungu', eager }) => (
   <>
     {blocks.map((b, i) => {
       switch (b.type) {
@@ -123,12 +178,26 @@ export const Media: FC<{ blocks: Block[]; color?: string }> = ({ blocks, color =
           return (
             <figure key={i} className={`md gbr${b.size ? ` uk-${b.size}` : ''}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={b.url} alt={b.caption || 'Gambar'} loading="lazy" />
+              <img src={b.url} alt={b.caption || 'Gambar'} loading={eager ? 'eager' : 'lazy'} />
               {b.caption && <figcaption>{b.caption}</figcaption>}
             </figure>
           );
         case 'video':
           return <Video key={i} url={b.url} caption={b.caption} />;
+        case 'note':
+          return (
+            <p key={i} className="md cttn">
+              <Marked>{b.text}</Marked>
+            </p>
+          );
+        case 'example':
+          return <Example key={i} block={b} />;
+        case 'lab':
+          return (
+            <Suspense key={i} fallback={<section className="lab tnt" />}>
+              <LabBox lab={b.lab} />
+            </Suspense>
+          );
         case 'link':
           return <WebLink key={i} url={b.url} caption={b.caption} />;
         case 'table':

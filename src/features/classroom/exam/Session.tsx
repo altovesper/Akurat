@@ -19,6 +19,7 @@ import { Line, prepareFormulas } from '../ui/rich';
 import { Tools } from '../ui/Tools';
 import { enterFullscreen } from './fullscreen';
 import { takeSheet } from './sheet-store';
+import { stillUnsent } from './unsent';
 
 interface Local {
   answers: Record<string, Answer | null>;
@@ -156,8 +157,7 @@ const Running: FC<{ first: ExamSheet; fresh: boolean }> = ({ first, fresh }) => 
     const work = (async () => {
       try {
         await call('exam.save', { answers: ids.map((questionId) => ({ questionId, answer: now.answers[questionId] ?? null, marked: !!now.marked[questionId], spent: spentOn(questionId) })) });
-        const same = (id: string) => JSON.stringify(latest.current.answers[id] ?? null) === JSON.stringify(now.answers[id] ?? null) && !!latest.current.marked[id] === !!now.marked[id];
-        setLocal((l) => ({ ...l, unsent: l.unsent.filter((id) => !ids.includes(id) || !same(id)) }));
+        setLocal((l) => ({ ...l, unsent: stillUnsent(l, now) }));
         const d = new Date();
         setSaved(`Tersimpan ${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`);
         return true;

@@ -10,10 +10,10 @@ import { activeClasses } from '../lookup';
 import { Page } from '../shell/Page';
 import type { Material } from '../types';
 import { Ask, SheetFrame, useSheet } from '../ui/Sheet';
-import { Filter, Head, MaterialTile, SearchBox, coverOf, materialColor, saveFile } from '../ui/kit';
+import { Filter, Head, MaterialTile, SearchBox, TileGrid, coverOf, materialColor, saveFile } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { Line, Markdown, Media, Prose } from '../ui/rich';
-import { groupBy, shelves } from '../student/Materials';
+import { shelves } from '../student/Materials';
 import { materialFile, readMaterials } from './files';
 import { ClassPicker } from './forms';
 
@@ -22,12 +22,10 @@ export const TeacherMaterials: FC = () => {
   const { open } = useSheet();
   const [query, setQuery] = useState('');
   const [shelf, setShelf] = useState('');
-  const [size, setSize] = useState(8);
   const mine = new Set(activeClasses(room).flatMap((k) => k.materialIds));
   const { names, of } = shelves(room.materials);
   const q = query.trim().toLowerCase();
-  const found = room.materials.filter((m) => (!shelf || of(m) === shelf) && (!q || `${m.title} ${m.topic} ${m.module} ${m.subject}`.toLowerCase().includes(q)));
-  const groups = groupBy<Material>(found, (m) => m.topic);
+  const found = room.materials.filter((m) => (!shelf || of(m) === shelf) && (!q || `${m.title} ${m.topic} ${m.module} ${m.subject}`.toLowerCase().includes(q))).sort((a, b) => Number(b.status === 'draft') - Number(a.status === 'draft'));
   const drafts = room.materials.filter((m) => m.status === 'draft').length;
   const used = (m: Material) => activeClasses(room).filter((k) => k.materialIds.includes(m.id)).length;
   const published = room.materials.length - drafts;
@@ -41,48 +39,31 @@ export const TeacherMaterials: FC = () => {
             <span>Buat</span>
           </Link>
         }
-        end={<SearchBox value={query} onChange={setQuery} label="Cari materi" />}>
+        end={
+          <>
+            <button type="button" className="lk imp" onClick={() => open(<MaterialFiles />, 'sdg')}>
+              <Icon name="upload" />
+              Impor dari berkas
+            </button>
+            <SearchBox value={query} onChange={setQuery} label="Cari materi" />
+          </>
+        }
+      >
         {mine.size ? `${published} materi terbit${drafts ? `, ${drafts} masih draf` : ''}.` : `${published} materi siap pakai. Bagikan langsung, atau ubah dulu sesuai caramu mengajar.`}
       </Head>
-      <div className="asl">
-        {names.length > 1 && (
-          <Filter
-            value={shelf}
-            onChange={(v) => {
-              setShelf(v);
-              setSize(8);
-            }}
-            options={[['', 'Semua'], ...names.map((n) => [n, n] as const)]}
+      {names.length > 1 && <Filter value={shelf} onChange={setShelf} options={[['', 'Semua'], ...names.map((n) => [n, n] as const)]} />}
+      <TileGrid key={shelf + q} tall>
+        {found.map((m) => (
+          <MaterialTile
+            key={m.id}
+            material={m}
+            fill={m.status === 'draft' ? 0 : 1}
+            caption={m.status === 'draft' ? 'Draf, belum terlihat siswa' : used(m) ? `Dipakai ${used(m)} kelas` : `${m.minutes} menit`}
+            onClick={() => open(<MaterialPeek id={m.id} />, 'lbr2')}
           />
-        )}
-        <button type="button" className="lk" onClick={() => open(<MaterialFiles />, 'sdg')}>
-          <Icon name="upload" />
-          Impor dari berkas
-        </button>
-      </div>
-      <div id="dnd">
-        {groups.slice(0, size).map(([topic, list]) => (
-          <section key={topic} className="grp" style={{ '--n': list.length } as React.CSSProperties}>
-            <div className="top2">
-              <h2>{topic}</h2>
-              <p className="p">{list[0].module}</p>
-            </div>
-            <div className="dinding">
-              {list.map((m) => (
-                <MaterialTile key={m.id} material={m} fill={m.status === 'draft' ? 0 : 1} caption={m.status === 'draft' ? 'Draf, belum terlihat siswa' : used(m) ? `Dipakai ${used(m)} kelas` : `${m.minutes} menit`} onClick={() => open(<MaterialPeek id={m.id} />, 'lbr2')} />
-              ))}
-            </div>
-          </section>
         ))}
-        {groups.length > size && (
-          <div className="tlb">
-            <button type="button" className="btn l" onClick={() => setSize(size + 8)}>
-              Tampilkan {groups.length - size} topik lagi
-            </button>
-          </div>
-        )}
-        {!groups.length && <p className="p">{q ? `Tidak ada materi dengan kata “${query}”.` : 'Belum ada materi. Tekan Buat untuk menulis yang pertama.'}</p>}
-      </div>
+      </TileGrid>
+      {!found.length && <p className="p">{q ? `Tidak ada materi dengan kata “${query}”.` : 'Belum ada materi. Tekan Buat untuk menulis yang pertama.'}</p>}
     </Page>
   );
 };
@@ -101,7 +82,17 @@ export const MaterialPeek: FC<{ id: string }> = ({ id }) => {
   const setStatus = async (status: Material['status']) => {
     if (!data) return;
     const saved = await act('material.save', {
-      id, topicId: m.topicId, title: m.title, summary: m.summary, cover: m.cover, color: m.color, minutes: m.minutes, status, objectives: data.objectives, prerequisites: data.prerequisites, sections: data.sections.map(({ id: section, title, blocks }) => ({ id: section, title, blocks })),
+      id,
+      topicId: m.topicId,
+      title: m.title,
+      summary: m.summary,
+      cover: m.cover,
+      color: m.color,
+      minutes: m.minutes,
+      status,
+      objectives: data.objectives,
+      prerequisites: data.prerequisites,
+      sections: data.sections.map(({ id: section, title, blocks }) => ({ id: section, title, blocks })),
     });
     if (!saved) return;
     if (status === 'draft') {
@@ -119,10 +110,11 @@ export const MaterialPeek: FC<{ id: string }> = ({ id }) => {
           if (!(await act('material.remove', { id }))) return;
           close();
           toast('Materi dihapus.');
-        }}>
+        }}
+      >
         <p>{classes.length ? `Materinya juga hilang dari ${classes.map((k) => k.name).join(', ')}.` : 'Belum ada kelas yang memakainya.'}</p>
       </Ask>,
-      'kcl',
+      'kcl'
     );
   return (
     <SheetFrame
@@ -162,7 +154,8 @@ export const MaterialPeek: FC<{ id: string }> = ({ id }) => {
             </button>
           )}
         </div>
-      }>
+      }
+    >
       <div className="klp" style={tint(materialColor(m))}>
         <Board spec={coverOf(m)} color={materialColor(m)} cell={[8, 6]} />
       </div>
@@ -174,7 +167,19 @@ export const MaterialPeek: FC<{ id: string }> = ({ id }) => {
           {data.sections.map((s) => (
             <li key={s.id}>
               {sectionTitle(s.title) && s.title !== m.title && <b>{s.title}</b>}
-              {s.blocks.map((b, i) => (b.type === 'text' ? <Prose key={i} text={b.text} /> : b.type === 'markdown' ? <Markdown key={i} text={withoutHeading(b.text, s.title, m.title)} /> : b.type === 'question' ? <p key={i} className="p">Pertanyaan: {b.stem}</p> : b.type === 'board' ? null : <Media key={i} blocks={[b]} />))}
+              {s.blocks.map((b, i) =>
+                b.type === 'text' ? (
+                  <Prose key={i} text={b.text} />
+                ) : b.type === 'markdown' ? (
+                  <Markdown key={i} text={withoutHeading(b.text, s.title, m.title)} />
+                ) : b.type === 'question' ? (
+                  <p key={i} className="p">
+                    Pertanyaan: {b.stem}
+                  </p>
+                ) : b.type === 'board' ? null : (
+                  <Media key={i} blocks={[b]} />
+                )
+              )}
             </li>
           ))}
         </ol>
@@ -211,11 +216,20 @@ export const ShareMaterial: FC<{ id: string; fresh?: boolean }> = ({ id, fresh }
           onClick={async () => {
             if (!(await act('class.share', { materialId: id, classIds: [...picked, ...old] }))) return;
             close();
-            toast(picked.length ? `Ada di ${classes.filter((k) => picked.includes(k.id)).map((k) => k.name).join(', ')}.` : 'Tidak dibagikan ke kelas mana pun.');
-          }}>
+            toast(
+              picked.length
+                ? `Ada di ${classes
+                    .filter((k) => picked.includes(k.id))
+                    .map((k) => k.name)
+                    .join(', ')}.`
+                : 'Tidak dibagikan ke kelas mana pun.'
+            );
+          }}
+        >
           Simpan
         </button>
-      }>
+      }
+    >
       <ClassPicker value={picked} onChange={setPicked} label="Kelas yang bisa membacanya" />
     </SheetFrame>
   );
@@ -239,7 +253,13 @@ const MaterialFiles: FC = () => {
     toast(`${done.added} materi masuk sebagai draf. Periksa dulu, lalu terbitkan.`);
   };
   const example = {
-    format: 'akurat-material-v1', title: 'Judul materi', description: 'Satu kalimat tentang isinya', topic: 'Stoikiometri', estimatedTime: 30, learningObjectives: ['Siswa bisa menghitung mol'], prerequisites: [],
+    format: 'akurat-material-v1',
+    title: 'Judul materi',
+    description: 'Satu kalimat tentang isinya',
+    topic: 'Stoikiometri',
+    estimatedTime: 30,
+    learningObjectives: ['Siswa bisa menghitung mol'],
+    prerequisites: [],
     content: '## Bagian pertama\n\nIsi materi di sini.\n\n$$n = \\frac{m}{M}$$\n\n## Bagian kedua\n\n```youtube\nVIDEO_ID\n```',
   };
   return (

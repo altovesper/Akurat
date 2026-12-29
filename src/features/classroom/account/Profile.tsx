@@ -7,8 +7,7 @@ import { getAuthErrorMessage } from '@/lib/auth-errors';
 import { changePassword, deleteOwnAccount, hasPasswordProvider, signOut } from '@/services/auth';
 import { useAct, useRoom, useUpload } from '../data';
 import { Page } from '../shell/Page';
-import { Icon } from '../ui/icons';
-import { Avatar, Field, Filter, Head } from '../ui/kit';
+import { FaceBoard, Field, Filter } from '../ui/kit';
 import { SheetFrame, useSheet } from '../ui/Sheet';
 
 export const GOALS = [
@@ -48,11 +47,11 @@ const Photo: FC = () => {
     setBusy(false);
   };
   return (
-    <div className="prf">
-      <Avatar name={me.name} photo={me.photo} teacher={me.role !== 'student'} />
+    <header className="pfl">
+      <FaceBoard me={me} color={me.role === 'student' ? 'ungu' : 'malam'} />
       <div>
-        <b>{me.name}</b>
-        <small>{me.email}</small>
+        <h1>{me.name}</h1>
+        <p>{me.email}</p>
         <div className="br2">
           <input
             className="sr"
@@ -65,9 +64,8 @@ const Photo: FC = () => {
               e.target.value = '';
             }}
           />
-          <label htmlFor="profile-photo" className="btn l kc1">
-            <Icon name="camera" />
-            {busy ? 'Mengunggah' : 'Ubah foto'}
+          <label htmlFor="profile-photo" className="btn l">
+            {busy ? 'Mengunggah' : me.photo ? 'Ganti foto' : 'Pasang foto'}
           </label>
           {me.ownPhoto && (
             <button type="button" className="lk" onClick={async () => (await act('profile.photo', { url: null })) && toast(me.googlePhoto ? 'Memakai foto dari akun Google.' : 'Fotonya dihapus.')}>
@@ -75,8 +73,9 @@ const Photo: FC = () => {
             </button>
           )}
         </div>
+        <small>Yang tampil ke {me.role === 'student' ? 'guru dan teman sekelasmu' : 'siswamu'} hanya nama dan foto.</small>
       </div>
-    </div>
+    </header>
   );
 };
 
@@ -97,9 +96,20 @@ const Identity: FC = () => {
   return (
     <form className="frm" onSubmit={save}>
       <Field label="Nama yang tampil di kelas">{(id) => <input id={id} type="text" required maxLength={80} autoComplete="name" value={form.name} onChange={set('name')} />}</Field>
-      <Field label="Sekolah">{(id) => <input id={id} type="text" maxLength={120} autoComplete="organization" value={form.school} onChange={set('school')} />}</Field>
-      <div className="dr">
-        <Field label="Kota">{(id) => <input id={id} type="text" maxLength={80} autoComplete="address-level2" value={form.city} onChange={set('city')} />}</Field>
+      {me.place ? (
+        <div className="pfs">
+          <b>Sekolah</b>
+          <p>
+            {me.place.name}
+            {me.place.city ? `, ${me.place.city}` : ''}
+          </p>
+          <small>{me.place.teachers > 1 ? `Bersama ${me.place.teachers - 1} guru lain. ` : 'Kamu guru pertama di sini. '}Kalau pindah sekolah, hubungi admin AKURAT.</small>
+        </div>
+      ) : (
+        <Field label="Sekolah">{(id) => <input id={id} type="text" maxLength={120} autoComplete="organization" value={form.school} onChange={set('school')} />}</Field>
+      )}
+      <div className={me.place ? undefined : 'dr'}>
+        {!me.place && <Field label="Kota">{(id) => <input id={id} type="text" maxLength={80} autoComplete="address-level2" value={form.city} onChange={set('city')} />}</Field>}
         <Field label={student ? 'Kelas' : 'Mengajar'}>{(id) => <input id={id} type="text" maxLength={20} placeholder={student ? 'Misalnya XI IPA 2' : 'Misalnya Kimia'} value={form.grade} onChange={set('grade')} />}</Field>
       </div>
       <div className="br2">
@@ -231,6 +241,18 @@ const DeleteSheet: FC = () => {
   );
 };
 
+const Setting: FC<{ title: string; note: string; action: string; onClick: () => void }> = ({ title, note, action, onClick }) => (
+  <li>
+    <span>
+      <b>{title}</b>
+      <small>{note}</small>
+    </span>
+    <button type="button" className="lk" aria-label={`${action}, ${title}`} onClick={onClick}>
+      {action}
+    </button>
+  </li>
+);
+
 export const ProfilePage: FC = () => {
   const { me } = useRoom();
   const { user } = useAuth();
@@ -238,53 +260,27 @@ export const ProfilePage: FC = () => {
   const router = useRouter();
   return (
     <Page title="Profil" scene="account">
-      <Head title="Profil">Yang tampil ke {me.role === 'student' ? 'guru dan teman sekelasmu' : 'siswamu'} hanya nama dan foto.</Head>
-      <div className="dk prl2">
+      <Photo />
+      <div className="pfk">
         <section>
-          <Photo />
+          <h2>Data diri</h2>
           <Identity />
         </section>
         <section>
           <h2>Pengaturan</h2>
           <Preferences />
-          <h2>Akun</h2>
-          <ul className="akm">
-            {hasPasswordProvider(user) && (
-              <li>
-                <button type="button" onClick={() => open(<PasswordSheet />, 'sdg')}>
-                  <Icon name="shield" />
-                  <span>
-                    <b>Ganti kata sandi</b>
-                    <small>Perlu kata sandi yang sekarang</small>
-                  </span>
-                </button>
-              </li>
-            )}
-            <li>
-              <button
-                type="button"
-                onClick={async () => {
-                  await signOut();
-                  router.replace('/login');
-                }}>
-                <Icon name="out" />
-                <span>
-                  <b>Keluar</b>
-                  <small>Keluar dari akun di perangkat ini</small>
-                </span>
-              </button>
-            </li>
-            {me.role === 'student' && (
-              <li>
-                <button type="button" className="m" onClick={() => open(<DeleteSheet />, 'sdg')}>
-                  <Icon name="trash" />
-                  <span>
-                    <b>Hapus akun</b>
-                    <small>Jawaban dan nilaimu ikut terhapus</small>
-                  </span>
-                </button>
-              </li>
-            )}
+          <ul className="pfa">
+            {hasPasswordProvider(user) && <Setting title="Kata sandi" note="Perlu kata sandi yang sekarang" action="Ganti" onClick={() => open(<PasswordSheet />, 'sdg')} />}
+            <Setting
+              title="Perangkat ini"
+              note="Kamu bisa masuk lagi kapan saja"
+              action="Keluar"
+              onClick={async () => {
+                await signOut();
+                router.replace('/login');
+              }}
+            />
+            {me.role === 'student' && <Setting title="Hapus akun" note="Jawaban dan nilaimu ikut terhapus" action="Hapus" onClick={() => open(<DeleteSheet />, 'sdg')} />}
           </ul>
         </section>
       </div>

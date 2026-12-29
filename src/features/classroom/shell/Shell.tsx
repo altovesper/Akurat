@@ -1,6 +1,8 @@
 'use client';
 
 import '../classroom.css';
+import '../reader/reader.css';
+import './shell.css';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { FC, ReactNode, useEffect, useState } from 'react';
@@ -12,9 +14,10 @@ import { ago } from '../time';
 import type { Notice } from '../types';
 import { SheetFrame, SheetProvider, useSheet } from '../ui/Sheet';
 import { Icon, type IconName } from '../ui/icons';
-import { Avatar } from '../ui/kit';
+import { Avatar, FaceBoard, usePages } from '../ui/kit';
 import { Line } from '../ui/rich';
 import { CreateMenu } from '../teacher/CreateMenu';
+import { SchoolGate } from '../account/SchoolGate';
 
 type Item = [href: string, label: string, icon: IconName];
 const STUDENT: Item[] = [['/dashboard', 'Beranda', 'home'], ['/kelas', 'Kelas', 'class'], ['/materi', 'Materi', 'material'], ['/latihan', 'Latihan', 'practice'], ['/ujian', 'Ujian', 'exam']];
@@ -47,40 +50,46 @@ const Notices: FC = () => {
   const { act } = useAct();
   const { close } = useSheet();
   const router = useRouter();
-  const [size, setSize] = useState(8);
+  const [rows, pager] = usePages(notices, 5);
+  const fresh = notices.filter((n) => !n.read).length;
   return (
     <SheetFrame
       title="Pemberitahuan"
       footer={
-        notices.some((n) => !n.read) && (
-          <button type="button" className="btn l" onClick={() => void act('notices.read')}>
-            Tandai semua sudah dibaca
-          </button>
+        (pager || fresh > 0) && (
+          <div className="ntk">
+            {pager}
+            {fresh > 0 && (
+              <button type="button" className="lk" onClick={() => void act('notices.read')}>
+                Tandai semua dibaca
+              </button>
+            )}
+          </div>
         )
       }>
-      {notices.slice(0, size).map((n) => (
-        <button
-          key={n.id}
-          type="button"
-          className={`ntf ${n.read ? '' : 'br'}`}
-          onClick={() => {
-            if (!n.read) void act('notices.read', { id: n.id }, { quiet: true });
-            close();
-            if (n.link) router.push(n.link);
-          }}>
-          <b>
-            <Line>{n.title}</Line>
-          </b>
-          <small>
-            <Line>{n.body}</Line>
-          </small>
-          <small>{ago(n.at)}</small>
-        </button>
-      ))}
-      {notices.length > size && (
-        <button type="button" className="lk" onClick={() => setSize(size + 10)}>
-          Tampilkan yang lebih lama
-        </button>
+      {notices.length > 0 && (
+        <ul className={`nts ${pager ? 'pnuh' : ''}`}>
+          {rows.map((n) => (
+            <li key={n.id}>
+              <button
+                type="button"
+                className={n.read ? '' : 'br'}
+                onClick={() => {
+                  if (!n.read) void act('notices.read', { id: n.id }, { quiet: true });
+                  close();
+                  if (n.link) router.push(n.link);
+                }}>
+                <b>
+                  <Line>{n.title}</Line>
+                </b>
+                <time dateTime={n.at}>{ago(n.at)}</time>
+                <span>
+                  <Line>{n.body}</Line>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       {!notices.length && <p className="p">Belum ada kabar. {me.role === 'student' ? 'Tugas baru, nilai, dan ujian' : 'Jawaban siswa dan hasil ujian'} akan muncul di sini.</p>}
     </SheetFrame>
@@ -89,49 +98,31 @@ const Notices: FC = () => {
 
 const AccountMenu: FC = () => {
   const { me, directUnread } = useRoom();
+  const { close } = useSheet();
   const router = useRouter();
   const pathname = usePathname();
   const teaching = me.role === 'teacher' || pathname.startsWith('/teacher');
-  const go = (href: string) => router.push(href);
+  const items: Array<[href: string, label: string, end?: string]> = [
+    ['/profile', 'Profil dan pengaturan'],
+    [teaching ? '/teacher/messages' : '/pesan', 'Pesan', directUnread ? `${directUnread} baru` : undefined],
+  ];
+  if (me.role === 'admin') items.push(['/admin', 'Halaman admin']);
   return (
-    <SheetFrame title="Akun">
-      <div className="prf">
-        <Avatar name={me.name} photo={me.photo} teacher={teaching} />
-        <div>
-          <b>{me.name}</b>
-          <small>{me.email}</small>
-        </div>
-      </div>
-      <ul className="akm">
-        <li>
-          <button type="button" onClick={() => go('/profile')}>
-            <Icon name="settings" />
-            <span>
-              <b>Profil dan pengaturan</b>
-              <small>Foto, sekolah, pemberitahuan, kata sandi</small>
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" onClick={() => go(teaching ? '/teacher/messages' : '/pesan')}>
-            <Icon name="chat" />
-            <span>
-              <b>Pesan</b>
-              <small>{directUnread ? `${directUnread} belum dibaca` : teaching ? 'Bicara langsung dengan satu siswa' : 'Bicara langsung dengan gurumu'}</small>
-            </span>
-          </button>
-        </li>
-        {me.role === 'admin' && (
-          <li>
-            <button type="button" onClick={() => go('/admin')}>
-              <Icon name="shield" />
-              <span>
-                <b>Halaman admin</b>
-                <small>Kembali ke pengaturan sekolah</small>
-              </span>
-            </button>
+    <div className="mna">
+      <FaceBoard me={me} color={teaching ? 'malam' : 'ungu'} />
+      <h2 id="sheet-title" tabIndex={-1}>
+        {me.name}
+      </h2>
+      <p>{me.email}</p>
+      <ul>
+        {items.map(([href, label, end]) => (
+          <li key={href}>
+            <Link href={href} onClick={close}>
+              {label}
+              {end && <span>{end}</span>}
+            </Link>
           </li>
-        )}
+        ))}
         <li>
           <button
             type="button"
@@ -139,15 +130,11 @@ const AccountMenu: FC = () => {
               await signOut();
               router.replace('/login');
             }}>
-            <Icon name="out" />
-            <span>
-              <b>Keluar</b>
-              <small>Keluar dari akun di perangkat ini</small>
-            </span>
+            Keluar dari akun
           </button>
         </li>
       </ul>
-    </SheetFrame>
+    </div>
   );
 };
 
@@ -203,9 +190,9 @@ const Frame: FC<{ children: ReactNode }> = ({ children }) => {
   const current = (href: string) => (href === '/teacher' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`) || (href === '/teacher/kelas' && pathname.startsWith('/teacher/nilai')));
   return (
     <>
-      <header className="nav">
+      <header className={`nav ${teaching ? 'nvg' : ''}`}>
         <Link className="logo" href={items[0][0]} aria-label="AKURAT, ke beranda">
-          <AkuratLogo />
+          <AkuratLogo teacher={teaching} tone={teaching ? 'white' : 'violet'} />
         </Link>
         <nav aria-label="Menu utama">
           {items.map(([href, label, icon]) => (
@@ -225,7 +212,7 @@ const Frame: FC<{ children: ReactNode }> = ({ children }) => {
             <Icon name="bell" />
             {fresh > 0 && <b>{Math.min(99, fresh)}</b>}
           </button>
-          <button type="button" className="aku" onClick={() => open(<AccountMenu />, 'atas')} aria-label={`Akun ${me.name}`}>
+          <button type="button" className="aku" onClick={() => open(<AccountMenu />, 'atas mnu')} aria-label={`Akun ${me.name}`}>
             <span>{me.name}</span>
             <Avatar name={me.name} photo={me.photo} teacher={teaching} />
           </button>
@@ -248,13 +235,26 @@ const Frame: FC<{ children: ReactNode }> = ({ children }) => {
   );
 };
 
+/** The page stays visible behind the question, but nothing in it can be used until it is answered. */
+const Gated: FC<{ children: ReactNode }> = ({ children }) => {
+  const { me } = useRoom();
+  return (
+    <>
+      <div style={{ display: 'contents' }} {...(me.needsSchool ? ({ inert: '' } as object) : {})}>{children}</div>
+      {me.needsSchool && <SchoolGate />}
+    </>
+  );
+};
+
 export const Shell: FC<{ children: ReactNode }> = ({ children }) => {
   const pathname = usePathname();
   return (
     <div className={`room ${FOCUS.some((x) => x.test(pathname)) ? 'focus-mode' : ''}`}>
       <RoomProvider>
         <SheetProvider>
-          <Frame>{children}</Frame>
+          <Gated>
+            <Frame>{children}</Frame>
+          </Gated>
         </SheetProvider>
       </RoomProvider>
     </div>

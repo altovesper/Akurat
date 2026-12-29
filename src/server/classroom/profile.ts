@@ -1,6 +1,8 @@
-import { asUser } from '../db';
+import { asServer, asUser } from '../db';
 import { address, flag, list, maybeId, text, whole, type Input } from '../input';
-import type { Person } from '../session';
+import { consumeRateLimit } from '@/lib/rate-limit-server';
+import { placeTeacher, schoolByCode, WRONG_CODE } from '../schools';
+import { Refused, type Person } from '../session';
 
 export const profileActions = {
   'profile.save': (person: Person, input: Input) =>
@@ -9,6 +11,18 @@ export const profileActions = {
       await sql('UPDATE users SET display_name = $1, profile = profile || $2, updated_at = now() WHERE id = me()', [text(input.name, 'Nama', 80), JSON.stringify(profile)]);
       return {};
     }),
+  'school.join': async (person: Person, input: Input) => {
+    if (person.role !== 'teacher') throw new Refused('Bagian ini hanya untuk guru.', 403);
+    const limit = await consumeRateLimit(`school_join:${person.uid}`, 15, 10 * 60_000);
+    if (!limit.allowed) throw new Refused('Terlalu banyak mencoba kode. Tunggu beberapa menit, lalu coba lagi.', 429);
+    return asServer(async (sql) => {
+      const school = await schoolByCode(sql, input.code);
+      if (!school) throw new Refused(WRONG_CODE, 404);
+      if (await sql.one('SELECT 1 FROM school_teachers WHERE user_id = $1 AND left_at IS NULL', [person.id])) throw new Refused('Kamu sudah terdaftar di sebuah sekolah. Kalau pindah, hubungi admin AKURAT.', 409);
+      await placeTeacher(sql, person.id, school.id);
+      return { name: school.name };
+    });
+  },
   'profile.photo': (person: Person, input: Input) =>
     asUser(person.id, async (sql) => {
       await sql('UPDATE users SET photo_url = $1, updated_at = now() WHERE id = me()', [input.url ? address(input.url, 'Foto') : null]);

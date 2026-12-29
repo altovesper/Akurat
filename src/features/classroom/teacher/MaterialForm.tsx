@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FC, FormEvent, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Board, text } from '../board/Board';
 import { readExpression } from '../board/chemistry';
 import { tint } from '../board/palette';
@@ -13,6 +14,8 @@ import { Page } from '../shell/Page';
 import type { Block, BoardSpec, Material, MaterialDetail } from '../types';
 import { SheetFrame, useSheet } from '../ui/Sheet';
 import { Back, Empty, materialColor } from '../ui/kit';
+import { coverUrl, suggestCovers } from '../ui/covers';
+import { CoverStock } from '../ui/CoverStock';
 import { Icon } from '../ui/icons';
 import { LETTERS, Options } from '../ui/question';
 import { keyword, Line, Markdown, Media, Prose } from '../ui/rich';
@@ -65,7 +68,8 @@ function readBoard(value: string): BoardSpec | null {
 }
 const filled = (p: Part) => p.pieces.some((x) => x.text.trim() || x.media.length) || p.quizzes.some((q) => q.stem.trim());
 const packPart = (p: Part) => ({
-  id: p.id, title: p.title.trim(),
+  id: p.id,
+  title: p.title.trim(),
   blocks: [
     ...p.pieces.flatMap((x): Block[] => [...(x.text.trim() ? [{ type: x.markdown ? ('markdown' as const) : ('text' as const), text: x.text.trim() }] : []), ...x.media]),
     ...(p.board ? [{ type: 'board' as const, board: p.board }] : []),
@@ -87,7 +91,6 @@ interface Draft {
   lit: string;
   total: string;
   photo: string;
-  plain: boolean;
   invert: boolean;
   seed: string;
   classes: string[];
@@ -98,7 +101,7 @@ interface Draft {
   parts: Part[];
 }
 const coverSpec = (d: Draft, kind = d.kind): BoardSpec => {
-  if (kind === 'photo' && d.photo) return { kind, url: d.photo, invert: d.invert, plain: d.plain };
+  if (kind === 'photo' && d.photo) return { kind, url: d.photo, invert: d.invert };
   if (kind === 'graph') return { kind, formula: d.formula, a: 1 };
   if (kind === 'count') return { kind, total: Math.max(1, Math.min(200, Number(d.total) || 1)), lit: Math.max(0, Number(d.lit) || 0) };
   if (kind === 'pattern') return { kind, seed: d.seed || d.title || 'pola' };
@@ -107,14 +110,30 @@ const coverSpec = (d: Draft, kind = d.kind): BoardSpec => {
 function start(m: Material | undefined, detail: MaterialDetail | undefined, copy: boolean, classes: string[]): Draft {
   const c = m?.cover;
   return {
-    title: m ? (copy ? `${m.title} versiku` : m.title) : '', topic: m ? { id: m.topicId, subject: m.subject, module: m.module, name: m.topic } : null, color: m ? materialColor(m) : 'biru',
-    kind: c && c.kind !== 'code' ? c.kind : 'text', word: c?.kind === 'text' ? c.text : '', formula: c?.kind === 'graph' ? c.formula : 'x^2-2', lit: String(c?.kind === 'count' ? c.lit : 7), total: String(c?.kind === 'count' ? c.total : 10),
-    photo: c?.kind === 'photo' ? c.url : '', plain: c?.kind === 'photo' && !!c.plain, invert: c?.kind === 'photo' && !!c.invert, seed: c?.kind === 'pattern' ? c.seed : '', classes,
-    summary: m?.summary ?? '', minutes: m ? String(m.minutes) : '', objectives: detail?.objectives.join('\n') ?? '', prerequisites: detail?.prerequisites.join('\n') ?? '',
+    title: m ? (copy ? `${m.title} versiku` : m.title) : '',
+    topic: m ? { id: m.topicId, subject: m.subject, module: m.module, name: m.topic } : null,
+    color: m ? materialColor(m) : 'biru',
+    kind: c && c.kind !== 'code' ? c.kind : 'text',
+    word: c?.kind === 'text' ? c.text : '',
+    formula: c?.kind === 'graph' ? c.formula : 'x^2-2',
+    lit: String(c?.kind === 'count' ? c.lit : 7),
+    total: String(c?.kind === 'count' ? c.total : 10),
+    photo: c?.kind === 'photo' ? c.url : '',
+    invert: c?.kind === 'photo' && !!c.invert,
+    seed: c?.kind === 'pattern' ? c.seed : '',
+    classes,
+    summary: m?.summary ?? '',
+    minutes: m ? String(m.minutes) : '',
+    objectives: detail?.objectives.join('\n') ?? '',
+    prerequisites: detail?.prerequisites.join('\n') ?? '',
     parts: detail?.sections.length ? detail.sections.map((s) => (copy ? { ...loadPart(s), id: undefined } : loadPart(s))) : [newPart()],
   };
 }
-const lines = (value: string) => value.split('\n').map((x) => x.trim()).filter(Boolean);
+const lines = (value: string) =>
+  value
+    .split('\n')
+    .map((x) => x.trim())
+    .filter(Boolean);
 const estimate = (parts: Part[]) => Math.max(5, Math.round(parts.reduce((n, p) => n + p.pieces.reduce((k, x) => k + x.text.length / 220 + (x.media.length ? 2 : 0), 0) + p.quizzes.length, 0) + 3));
 
 export const MaterialEditor: FC<{ id?: string; copy?: string }> = ({ id, copy }) => {
@@ -126,7 +145,16 @@ export const MaterialEditor: FC<{ id?: string; copy?: string }> = ({ id, copy })
     return (
       <Page title="Materi" scene="teacherWrite">
         <Back href="/teacher/materials">Materi</Back>
-        <Empty board={text('?')} color="ungu" title={m ? 'Materi ini milik guru lain.' : 'Materi ini tidak ada.'} action={<Link className="btn" href={m ? `/teacher/materials/tulis?salin=${m.id}` : '/teacher/materials'}>{m ? 'Buat salinannya' : 'Lihat semua materi'}</Link>}>
+        <Empty
+          board={text('?')}
+          color="ungu"
+          title={m ? 'Materi ini milik guru lain.' : 'Materi ini tidak ada.'}
+          action={
+            <Link className="btn" href={m ? `/teacher/materials/tulis?salin=${m.id}` : '/teacher/materials'}>
+              {m ? 'Buat salinannya' : 'Lihat semua materi'}
+            </Link>
+          }
+        >
           {m ? 'Kamu bisa membuat salinannya, lalu mengubah salinan itu.' : 'Mungkin sudah dihapus.'}
         </Empty>
       </Page>
@@ -171,20 +199,40 @@ const Form: FC<{ id?: string; copy: boolean; material?: Material; detail?: Mater
   const minutes = Number(d.minutes) || estimate(d.parts);
   const save = async (draft: boolean) => {
     const parts = d.parts.filter(filled);
-    const problem: [string, string] | false = !d.title.trim() ? ['Judulnya masih kosong.', 'm-title'] : !d.topic ? ['Pilih topiknya dulu.', 'm-topic'] : !draft && !parts.length ? ['Isi dulu bagian pertamanya.', `p-${d.parts[0].key}-0`] : d.kind === 'photo' && !d.photo && ['Unggah dulu gambar sampulnya, atau pilih jenis sampul lain.', 'm-cover'];
+    const problem: [string, string] | false = !d.title.trim()
+      ? ['Judulnya masih kosong.', 'm-title']
+      : !d.topic
+        ? ['Pilih topiknya dulu.', 'm-topic']
+        : !draft && !parts.length
+          ? ['Isi dulu bagian pertamanya.', `p-${d.parts[0].key}-0`]
+          : d.kind === 'photo' && !d.photo && ['Unggah dulu gambar sampulnya, atau pilih jenis sampul lain.', 'm-cover'];
     if (problem) {
       toast(problem[0]);
+      if (problem[1].startsWith('p-')) flushSync(() => setShown(0));
       return document.getElementById(problem[1])?.focus();
     }
     const done = await act('material.save', {
-      id, ...topicInput(d.topic!), title: d.title, summary: d.summary, cover: coverSpec(d), color: d.color, minutes, status: draft ? 'draft' : 'published', objectives: lines(d.objectives), prerequisites: lines(d.prerequisites), sections: parts.map(packPart),
+      id,
+      ...topicInput(d.topic!),
+      title: d.title,
+      summary: d.summary,
+      cover: coverSpec(d),
+      color: d.color,
+      minutes,
+      status: draft ? 'draft' : 'published',
+      objectives: lines(d.objectives),
+      prerequisites: lines(d.prerequisites),
+      sections: parts.map(packPart),
     });
     if (!done) return;
     const changed = d.classes.length !== classes.length || d.classes.some((x) => !classes.includes(x));
     if (!draft && changed && !(await act('class.share', { materialId: done.materialId, classIds: d.classes }))) return;
     saved.current = true;
     router.push('/teacher/materials');
-    const names = room.classes.filter((k) => d.classes.includes(k.id)).map((k) => k.name).join(', ');
+    const names = room.classes
+      .filter((k) => d.classes.includes(k.id))
+      .map((k) => k.name)
+      .join(', ');
     toast(draft ? 'Tersimpan sebagai draf.' : names ? `Terbit di ${names}.` : 'Terbit. Bagikan ke kelas kapan saja.');
   };
   const cover = async (files: FileList | null) => {
@@ -205,10 +253,13 @@ const Form: FC<{ id?: string; copy: boolean; material?: Material; detail?: Mater
   const removePart = (i: number) => {
     const gone = d.parts[i];
     set({ parts: d.parts.filter((_, j) => j !== i) });
-    setShown(-1);
+    setShown(Math.max(0, i - 1));
     toast(`Bagian ${i + 1} dihapus.`, { label: 'Batalkan', run: () => setD((old) => ({ ...old, parts: [...old.parts.slice(0, i), gone, ...old.parts.slice(i)] })) });
   };
   const at = Math.min(shown, d.parts.length - 1);
+  // The form holds one part at a time; the numbers above it open the others.
+  const now = Math.max(0, at);
+  const part = d.parts[now];
   return (
     <Page title={id ? 'Ubah materi' : 'Buat materi'} scene="teacherWrite">
       <div className="gr">
@@ -217,7 +268,8 @@ const Form: FC<{ id?: string; copy: boolean; material?: Material; detail?: Mater
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             void save(false);
-          }}>
+          }}
+        >
           <div>
             <Back href="/teacher/materials">Materi</Back>
             <h1>{id ? 'Ubah materi' : copy ? 'Salin materi' : 'Buat materi'}</h1>
@@ -245,13 +297,21 @@ const Form: FC<{ id?: string; copy: boolean; material?: Material; detail?: Mater
                   <Icon name="upload" />
                   <span>
                     <b>Unggah sampul sendiri</b>
-                    <small>JPG, PNG, atau WebP. Bisa tampil asli atau jadi titik.</small>
+                    <small>JPG, PNG, atau WebP. Tampil sebagai titik, lalu jadi gambar aslinya saat ditunjuk.</small>
                   </span>
                 </label>
               </div>
-              <p className="p spp">Atau buat dari sini</p>
+              <p className="p spp">Atau pilih dari sini</p>
               <div className="pilih">
-                {([['text', 'Tulisan'], ['photo', 'Gambar'], ['graph', 'Grafik'], ['count', 'Jumlah'], ['pattern', 'Pola']] as Array<[CoverKind, string]>).map(([kind, name]) => (
+                {(
+                  [
+                    ['text', 'Tulisan'],
+                    ['photo', 'Gambar'],
+                    ['graph', 'Grafik'],
+                    ['count', 'Jumlah'],
+                    ['pattern', 'Pola'],
+                  ] as Array<[CoverKind, string]>
+                ).map(([kind, name]) => (
                   <label key={kind}>
                     <input
                       type="radio"
@@ -260,7 +320,10 @@ const Form: FC<{ id?: string; copy: boolean; material?: Material; detail?: Mater
                       onChange={() => {
                         set({ kind });
                         setShown(-1);
-                        if (kind === 'photo' && !d.photo) document.getElementById('m-cover')?.click();
+                        if (kind === 'photo' && !d.photo) {
+                          const [first] = suggestCovers(`${d.title} ${d.topic?.name ?? ''} ${d.topic?.subject ?? ''}`);
+                          set({ photo: coverUrl(first.id), color: first.color });
+                        }
                       }}
                     />
                     <Board spec={kind === 'text' ? text(d.word.slice(0, 4) || 'Aa') : kind === 'photo' && !d.photo ? { kind: 'pattern', seed: 'Tata surya' } : coverSpec(d, kind)} color={d.color} cell={[4.5, 4]} still />
@@ -295,14 +358,15 @@ const Form: FC<{ id?: string; copy: boolean; material?: Material; detail?: Mater
                   </div>
                 </div>
               )}
-              {d.kind === 'photo' && d.photo && (
-                <div className="srg" role="group" aria-label="Tampilan gambar">
-                  {([[false, false, 'Jadi titik'], [false, true, 'Titik terbalik'], [true, false, 'Tampil asli']] as Array<[boolean, boolean, string]>).map(([plain, invert, name]) => (
-                    <button key={name} type="button" aria-pressed={d.plain === plain && d.invert === invert} onClick={() => set({ plain, invert })}>
-                      {name}
-                    </button>
-                  ))}
-                </div>
+              {d.kind === 'photo' && (
+                <CoverStock
+                  about={`${d.title} ${d.topic?.name ?? ''} ${d.topic?.subject ?? ''}`}
+                  value={d.photo}
+                  onPick={(c) => {
+                    set({ kind: 'photo', photo: coverUrl(c.id), invert: false, color: c.color });
+                    setShown(-1);
+                  }}
+                />
               )}
               {d.kind === 'pattern' && (
                 <button type="button" className="btn l" onClick={() => set({ seed: `${d.title || 'pola'}${Math.random().toString(36).slice(2, 6)}` })}>
@@ -315,21 +379,29 @@ const Form: FC<{ id?: string; copy: boolean; material?: Material; detail?: Mater
               <ColorPicker value={d.color} onChange={(color) => set({ color })} />
             </div>
           </section>
-          {d.parts.map((p, i) => (
-            <PartEditor key={p.key} part={p} index={i} total={d.parts.length} active={at === i} onChange={(edit) => change(i, edit)} onShow={() => setShown(i)} onMove={(by) => swap(i, by)} onRemove={() => removePart(i)} />
-          ))}
-          <button
-            type="button"
-            className="btn l pnh2"
-            onClick={() => {
-              const part = newPart();
-              set({ parts: [...d.parts, part] });
-              setShown(d.parts.length);
-              requestAnimationFrame(() => document.getElementById(`p-${part.key}-0`)?.focus());
-            }}>
-            <Icon name="add" />
-            Tambah bagian
-          </button>
+          <div className="bgn">
+            <div className="bgn-no" role="group" aria-label="Bagian materi">
+              {d.parts.map((x, i) => (
+                <button key={x.key} type="button" aria-pressed={i === now} aria-label={`Bagian ${i + 1}${x.title ? `, ${x.title}` : ''}`} title={x.title || undefined} onClick={() => setShown(i)}>
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="btn l"
+              onClick={() => {
+                const fresh = newPart();
+                set({ parts: [...d.parts, fresh] });
+                setShown(d.parts.length);
+                requestAnimationFrame(() => document.getElementById(`p-${fresh.key}-0`)?.focus());
+              }}
+            >
+              <Icon name="add" />
+              Tambah bagian
+            </button>
+          </div>
+          <PartEditor key={part.key} part={part} index={now} total={d.parts.length} active={at === now} onChange={(edit) => change(now, edit)} onShow={() => setShown(now)} onMove={(by) => swap(now, by)} onRemove={() => removePart(now)} />
           <details className="lnn">
             <summary>Ringkasan, tujuan, dan lama membaca</summary>
             <div className="frm">
@@ -396,7 +468,16 @@ const PartEditor: FC<PartEditorProps> = ({ part: p, index: i, total, active, onC
       const line = v.lastIndexOf('\n', from - 1) + 1;
       const sign = kind === 'heading' ? '### ' : '- ';
       const chosen = v.slice(line, Math.max(to, line));
-      piece(j, { text: v.slice(0, line) + (chosen || '').split('\n').map((x) => sign + x).join('\n') + v.slice(Math.max(to, line)), markdown: true });
+      piece(j, {
+        text:
+          v.slice(0, line) +
+          (chosen || '')
+            .split('\n')
+            .map((x) => sign + x)
+            .join('\n') +
+          v.slice(Math.max(to, line)),
+        markdown: true,
+      });
       return node.focus();
     }
     if (from >= to) {
@@ -444,13 +525,20 @@ const PartEditor: FC<PartEditorProps> = ({ part: p, index: i, total, active, onC
             aria-label={j ? `Lanjutan bagian ${i + 1}` : `Isi bagian ${i + 1}`}
           />
           <div className="ttb">
-            {([['key', 'Tandai kata penting'], ['bold', 'Tebal'], ['heading', 'Judul kecil'], ['list', 'Daftar']] as const).map(([kind, name]) =>
+            {(
+              [
+                ['key', 'Tandai kata penting'],
+                ['bold', 'Tebal'],
+                ['heading', 'Judul kecil'],
+                ['list', 'Daftar'],
+              ] as const
+            ).map(([kind, name]) =>
               kind === 'key' && x.markdown ? null : (
                 <button key={kind} type="button" className="lk" onClick={() => mark(j, kind)}>
                   {kind === 'key' && <Icon name="highlight" />}
                   {name}
                 </button>
-              ),
+              )
             )}
             {j > 0 && (
               <button type="button" className="lk" onClick={() => onChange((old) => ({ ...old, pieces: old.pieces.filter((_, k) => k !== j) }))}>
@@ -513,7 +601,12 @@ const PartEditor: FC<PartEditorProps> = ({ part: p, index: i, total, active, onC
 
 const Preview: FC<{ draft: Draft; at: number; minutes: number; onMove: (by: number) => void }> = ({ draft: d, at, minutes, onMove }) => {
   const p = d.parts[at];
-  const word = p && p.pieces.filter((x) => !x.markdown).map((x) => keyword(x.text)).find(Boolean);
+  const word =
+    p &&
+    p.pieces
+      .filter((x) => !x.markdown)
+      .map((x) => keyword(x.text))
+      .find(Boolean);
   const spec = p?.board ?? (word ? text(word) : coverSpec(d));
   const quiz = p?.quizzes[0];
   return (

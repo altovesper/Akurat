@@ -4,12 +4,14 @@ import { useRouter } from 'next/navigation';
 import { FC, FormEvent, ReactNode, useId, useRef, useState } from 'react';
 import { Board, text } from '../board/Board';
 import { COLORS, shade, tint } from '../board/palette';
-import { refreshRoom, useAct, useRoom } from '../data';
+import { refreshRoom, useAct, useRoom, useUpload } from '../data';
 import { ACTIVITY, activeClasses, byId, type Target } from '../lookup';
 import { addDays, dayInside, dayKey, dayNumber, inputClock, moment, monday, shortDay, today, whenInside } from '../time';
 import type { Block, Klass, Material } from '../types';
 import { Ask, SheetFrame, useSheet } from '../ui/Sheet';
 import { classColor, coverOf, materialColor, useCopy } from '../ui/kit';
+import { WORD, classCover } from '../ui/covers';
+import { CoverStock } from '../ui/CoverStock';
 import { Icon } from '../ui/icons';
 import { Line } from '../ui/rich';
 import { Writer } from '../ui/Writer';
@@ -45,6 +47,7 @@ export interface ClassDraft {
   subject: string;
   name: string;
   color: string;
+  cover: string;
 }
 /** The board above, or beside, the form follows what is typed. */
 export const ClassFields: FC<{ draft: ClassDraft; onChange: (draft: ClassDraft) => void; onSubmit: () => void; id: string }> = ({ draft, onChange, onSubmit, id }) => (
@@ -65,14 +68,50 @@ export const ClassFields: FC<{ draft: ClassDraft; onChange: (draft: ClassDraft) 
         <input id={`${id}n`} type="text" maxLength={60} value={draft.name} placeholder="XI IPA 3" onChange={(e) => onChange({ ...draft, name: e.target.value })} />
       </div>
     </div>
+    <fieldset>
+      <legend>Gambar depan</legend>
+      <CoverStock about={`${draft.subject} ${draft.name}`} value={draft.cover} onPick={(c) => onChange({ ...draft, cover: c.id, color: c.color })}>
+        <OwnCover onPick={(url) => onChange({ ...draft, cover: url })} />
+        <button type="button" className="lk" aria-pressed={draft.cover === WORD} onClick={() => onChange({ ...draft, cover: WORD })}>
+          Pakai tulisan saja
+        </button>
+      </CoverStock>
+    </fieldset>
     <ColorPicker value={draft.color} onChange={(color) => onChange({ ...draft, color })} />
   </form>
 );
+const OwnCover: FC<{ onPick: (url: string) => void }> = ({ onPick }) => {
+  const field = useId();
+  const upload = useUpload();
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <input
+        className="sr"
+        type="file"
+        id={field}
+        accept="image/*"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          setBusy(true);
+          void upload(file)
+            .then((url) => url && onPick(url))
+            .finally(() => setBusy(false));
+        }}
+      />
+      <label className="lk" htmlFor={field}>
+        {busy ? 'Mengunggah…' : 'Unggah gambar sendiri'}
+      </label>
+    </>
+  );
+};
 export function useClassForm(k?: Klass) {
   const { act, busy } = useAct();
   const { toast, close } = useSheet();
   const router = useRouter();
-  const [draft, setDraft] = useState<ClassDraft>({ subject: k?.subject ?? 'Kimia', name: k?.name ?? '', color: k ? classColor(k) : 'biru' });
+  const [draft, setDraft] = useState<ClassDraft>({ subject: k?.subject ?? 'Kimia', name: k?.name ?? '', color: k ? classColor(k) : 'biru', cover: k?.cover ?? '' });
   const save = async () => {
     if (!draft.subject.trim() || !draft.name.trim()) return toast('Isi mata pelajaran dan nama kelasnya.');
     const result = await act('class.save', { id: k?.id, ...draft });
@@ -111,7 +150,7 @@ export const ClassSheet: FC<{ id?: string }> = ({ id }) => {
         </div>
       }>
       <div className="klp" style={tint(draft.color)}>
-        <Board spec={text(draft.name.trim() || draft.subject.trim() || '?')} color={draft.color} cell={[8, 6]} quick />
+        <Board spec={classCover(draft)} color={draft.color} cell={[6.5, 5]} quick />
       </div>
       <ClassFields id="class-form" draft={draft} onChange={setDraft} onSubmit={() => void save()} />
       {k && !k.archived && (
@@ -128,7 +167,7 @@ export const FirstClass: FC<{ title: string; children: ReactNode }> = ({ title, 
   const { draft, setDraft, save, busy } = useClassForm();
   return (
     <section className="sbt grb" style={tint(draft.color)}>
-      <Board spec={text(draft.name.trim() || draft.subject.trim() || '?')} color={draft.color} cell={[11, 7]} quick />
+      <Board spec={classCover(draft)} color={draft.color} cell={[8, 6]} quick />
       <div className="grf">
         <h1>{title}</h1>
         <p className="p">{children}</p>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { FC, ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { FC, ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Board, text, type BoardHandle } from '../board/Board';
 import { colorOf, tint } from '../board/palette';
 import type { BoardSpec, Klass, Material } from '../types';
@@ -204,6 +204,21 @@ export const Empty: FC<{ board: BoardSpec; color: string; title: string; childre
 );
 
 /** Long lists show five rows at a time. Returns the rows and the pager to put below them. */
+/** How many rows of one height fit in a box, so a list never needs to scroll. */
+export function useRowsThatFit(height: number, least = 3): [(node: HTMLElement | null) => void, number] {
+  const [rows, setRows] = useState(6);
+  const watcher = useRef<ResizeObserver | null>(null);
+  const box = useCallback(
+    (node: HTMLElement | null) => {
+      watcher.current?.disconnect();
+      if (!node) return;
+      watcher.current = new ResizeObserver(() => setRows(Math.max(least, Math.floor((node.clientHeight + 2) / height))));
+      watcher.current.observe(node);
+    },
+    [height, least],
+  );
+  return [box, rows];
+}
 export function usePages<T>(items: T[], size = 5): [T[], ReactNode] {
   const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(items.length / size));
@@ -215,7 +230,7 @@ export function usePages<T>(items: T[], size = 5): [T[], ReactNode] {
           <Icon name="left" />
         </button>
         <span>
-          {at * size + 1} sampai {Math.min(items.length, (at + 1) * size)} dari {items.length}
+          {at + 1} dari {pages}
         </span>
         <button type="button" aria-label="Berikutnya" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>
           <Icon name="right" />
@@ -267,14 +282,21 @@ export const MaterialTile: FC<MaterialTileProps> = ({ material: m, href, onClick
     </button>
   );
 };
-/** Tiles in rows of equal length, however many there are. */
-export const TileGrid: FC<{ children: ReactNode[] }> = ({ children }) => {
-  const n = children.length;
-  const columns = n <= 6 ? n : Math.ceil(n / (n > 12 ? Math.ceil(n / 6) : 2));
+/** Columns, and how many of them the first tile takes, so every row ends at the same edge. */
+export function rowsOf(n: number, most = 4): React.CSSProperties {
+  const columns = n <= most ? Math.max(1, n) : Math.ceil(n / 2);
+  return { '--c': columns, '--s': 1 + ((columns - (n % columns)) % columns) } as React.CSSProperties;
+}
+/** Tiles that fill whole rows, one screen at a time. */
+export const TileGrid: FC<{ children: ReactNode[]; tall?: boolean }> = ({ children, tall }) => {
+  const [tiles, pager] = usePages(children, usePhone() ? 6 : 8);
   return (
-    <div className="dinding ks" style={{ '--c': Math.max(3, columns), '--s': 1 + ((columns - (n % columns)) % columns) } as React.CSSProperties}>
-      {children}
-    </div>
+    <>
+      <div className={`dinding ks ${tall ? 'luas' : ''} ${tiles.length > 4 ? 'dua' : ''}`} style={rowsOf(tiles.length)}>
+        {tiles}
+      </div>
+      {pager}
+    </>
   );
 };
 
@@ -342,6 +364,12 @@ export const Avatar: FC<{ name: string; photo?: string | null; color?: string; t
     </i>
   );
 };
+/** Someone's picture, or their initials, drawn in dots. */
+export const FaceBoard: FC<{ me: { name: string; photo?: string | null }; color: string }> = ({ me, color }) => (
+  <div className="wjh" style={tint(color)}>
+    <Board spec={me.photo ? { kind: 'photo', url: me.photo } : text(initials(me.name))} color={color} cell={[8, 6]} />
+  </div>
+);
 export const Facts: FC<{ items: Array<[string, ReactNode] | null | false> }> = ({ items }) => (
   <dl className="akn">
     {items.flatMap((item) => (item ? [<dt key={`${item[0]}t`}>{item[0]}</dt>, <dd key={`${item[0]}d`}>{item[1]}</dd>] : []))}

@@ -9,7 +9,7 @@ import { Page } from '../shell/Page';
 import { ago, clock, dayKey, dayLabel } from '../time';
 import type { Contact } from '../types';
 import { Icon } from '../ui/icons';
-import { Avatar, Empty, Head, SearchBox, usePages, usePhone } from '../ui/kit';
+import { Avatar, Empty, Head, SearchBox, usePages, usePhone, useRowsThatFit } from '../ui/kit';
 import { Line } from '../ui/rich';
 import { useSheet } from '../ui/Sheet';
 
@@ -142,12 +142,13 @@ export const DirectMessages: FC<{ base: string }> = ({ base }) => {
   const contacts = data?.contacts ?? [];
   const q = query.toLowerCase().trim();
   const found = contacts.filter((c) => !q || `${c.name} ${c.classes.join(' ')}`.toLowerCase().includes(q));
-  const [rows, pager] = usePages(found, phone ? 8 : 7);
+  const [list, room] = useRowsThatFit(76);
+  const [rows, pager] = usePages(found, room);
   const student = me.role === 'student' || base === '/pesan';
-  const active = contacts.find((c) => c.id === chosen) ?? (phone || chosen ? undefined : contacts.find((c) => c.at));
+  const active = contacts.find((c) => c.id === chosen) ?? (phone || chosen ? undefined : (contacts.find((c) => c.at) ?? (contacts.length === 1 ? contacts[0] : undefined)));
   const unread = contacts.reduce((n, c) => n + c.unread, 0);
   return (
-    <Page title="Pesan" scene="messages" className={active ? 'psb' : ''}>
+    <Page title="Pesan" scene="messages" className={`psn1 ${active ? 'psb' : ''}`}>
       <Head title="Pesan" end={contacts.length > 5 && <SearchBox value={query} onChange={setQuery} label={student ? 'Cari guru' : 'Cari siswa atau kelas'} />}>
         {unread ? `${unread} pesan belum kamu baca.` : student ? 'Tanya gurumu langsung, tanpa terlihat teman sekelas.' : 'Bicara langsung dengan satu siswa, tanpa terlihat teman sekelasnya.'}
       </Head>
@@ -162,6 +163,7 @@ export const DirectMessages: FC<{ base: string }> = ({ base }) => {
       ) : (
         <div className="obw psw" style={tint('biru')}>
           <nav className="psl" aria-label="Percakapan">
+            <div ref={list}>
             {rows.map((c) => (
               <button key={c.id} type="button" className={c.unread ? 'br' : ''} aria-current={active?.id === c.id ? 'true' : undefined} onClick={() => router.push(`${base}?dengan=${c.id}`, { scroll: false })}>
                 <Avatar name={c.name} photo={c.photo} teacher={c.role !== 'student'} />
@@ -176,6 +178,7 @@ export const DirectMessages: FC<{ base: string }> = ({ base }) => {
               </button>
             ))}
             {!rows.length && <p className="p">Tidak ada yang cocok dengan “{query}”.</p>}
+            </div>
             {pager}
           </nav>
           {active ? (

@@ -2,20 +2,56 @@
 
 import { FC, useEffect, useId, useRef, useState } from 'react';
 import { useUpload } from '../data';
-import type { Block } from '../types';
+import type { Block, Lab } from '../types';
 import { Icon, type IconName } from './icons';
 import { videoId, webAddress } from '../links';
 import { Formula } from './rich';
 import { useSheet } from './Sheet';
 
+const LAB_NAMES: Record<Lab['kind'], string> = { balance: 'menyetarakan reaksi', mole: 'gram, mol, dan partikel', limit: 'pereaksi yang habis duluan', dilute: 'mengencerkan larutan', mass: 'merakit molekul' };
 export type Tool = 'formula' | 'image' | 'video' | 'link' | 'table';
 const TOOLS: Record<Tool, [string, IconName]> = { formula: ['Rumus', 'formula'], image: ['Gambar', 'picture'], video: ['Video', 'video'], link: ['Tautan', 'link'], table: ['Tabel', 'table'] };
 export const ALL_TOOLS: Tool[] = ['formula', 'image', 'video', 'link', 'table'];
 
 const greek = 'alpha beta gamma delta epsilon theta lambda mu pi rho sigma tau phi omega Delta Sigma Phi Omega'.split(' ').map((x) => `\\${x}`);
 const FORMULAS: Record<string, string[]> = {
-  Kimia: ['\\ce{H2SO4}', '\\ce{2H2 + O2 -> 2H2O}', '\\ce{N2 + 3H2 <=> 2NH3}', '\\ce{->[\\Delta]}', '\\ce{SO4^2-}', '\\ce{Fe^3+}', '\\ce{^{14}_{6}C}', '\\ce{CuSO4.5H2O}', '\\text{pH} = -\\log[\\ce{H+}]', 'n = \\frac{m}{M}', 'M = \\frac{n}{V}', 'K_c = \\frac{[C]^c[D]^d}{[A]^a[B]^b}', '\\Delta H'],
-  Matematika: ['\\frac{a}{b}', 'x^{2}', 'x_{1}', '\\sqrt{x}', '\\sqrt[3]{x}', '\\pm', '\\times', '\\div', '\\leq', '\\geq', '\\neq', '\\approx', '\\infty', '\\sum_{i=1}^{n}', '\\int_{a}^{b}', '\\lim_{x \\to 0}', '\\log', '\\sin\\theta', '\\cos\\theta', '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}'],
+  Kimia: [
+    '\\ce{H2SO4}',
+    '\\ce{2H2 + O2 -> 2H2O}',
+    '\\ce{N2 + 3H2 <=> 2NH3}',
+    '\\ce{->[\\Delta]}',
+    '\\ce{SO4^2-}',
+    '\\ce{Fe^3+}',
+    '\\ce{^{14}_{6}C}',
+    '\\ce{CuSO4.5H2O}',
+    '\\text{pH} = -\\log[\\ce{H+}]',
+    'n = \\frac{m}{M}',
+    'M = \\frac{n}{V}',
+    'K_c = \\frac{[C]^c[D]^d}{[A]^a[B]^b}',
+    '\\Delta H',
+  ],
+  Matematika: [
+    '\\frac{a}{b}',
+    'x^{2}',
+    'x_{1}',
+    '\\sqrt{x}',
+    '\\sqrt[3]{x}',
+    '\\pm',
+    '\\times',
+    '\\div',
+    '\\leq',
+    '\\geq',
+    '\\neq',
+    '\\approx',
+    '\\infty',
+    '\\sum_{i=1}^{n}',
+    '\\int_{a}^{b}',
+    '\\lim_{x \\to 0}',
+    '\\log',
+    '\\sin\\theta',
+    '\\cos\\theta',
+    '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}',
+  ],
   Fisika: ['F = ma', 'v = \\frac{s}{t}', 's = v_0t + \\frac{1}{2}at^2', 'E_k = \\frac{1}{2}mv^2', 'E_p = mgh', 'P = \\frac{F}{A}', 'V = IR', 'v = \\lambda f', '\\vec{F}', '\\Delta t', '\\omega', '\\Omega', '\\text{ m/s}^2', '^{\\circ}\\text{C}'],
   'Huruf Yunani': greek,
 };
@@ -49,7 +85,10 @@ export const Writer: FC<WriterProps> = ({ tools = ALL_TOOLS, media, onMedia, fie
   const [own, setOwn] = useState(false);
   const [address, setAddress] = useState('');
   const [problem, setProblem] = useState('');
-  const [rows, setRows] = useState([['', ''], ['', '']]);
+  const [rows, setRows] = useState([
+    ['', ''],
+    ['', ''],
+  ]);
   const [sending, setSending] = useState(0);
   const formula = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -120,7 +159,10 @@ export const Writer: FC<WriterProps> = ({ tools = ALL_TOOLS, media, onMedia, fie
   const addTable = () => {
     if (!rows.flat().some((c) => c.trim())) return toast('Isi dulu tabelnya.');
     add({ type: 'table', rows });
-    setRows([['', ''], ['', '']]);
+    setRows([
+      ['', ''],
+      ['', ''],
+    ]);
     setOpen(null);
   };
   const enter = (run: () => void) => (e: React.KeyboardEvent) => {
@@ -196,7 +238,8 @@ export const Writer: FC<WriterProps> = ({ tools = ALL_TOOLS, media, onMedia, fie
               onDrop={(e) => {
                 e.preventDefault();
                 void send(e.dataTransfer.files);
-              }}>
+              }}
+            >
               <Icon name="picture" />
               <span>Unggah gambar</span>
               <small>atau seret ke sini, paling besar 5 MB</small>
@@ -209,7 +252,16 @@ export const Writer: FC<WriterProps> = ({ tools = ALL_TOOLS, media, onMedia, fie
               <label className="sr" htmlFor={`${id}u`}>
                 {open === 'video' ? 'Tautan YouTube' : 'Alamat website'}
               </label>
-              <input id={`${id}u`} type="url" inputMode="url" autoFocus value={address} onChange={(e) => setAddress(e.target.value)} onKeyDown={enter(open === 'video' ? addVideo : addLink)} placeholder={open === 'video' ? 'Tempel tautan YouTube' : 'Tempel alamat website atau Google Drive'} />
+              <input
+                id={`${id}u`}
+                type="url"
+                inputMode="url"
+                autoFocus
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                onKeyDown={enter(open === 'video' ? addVideo : addLink)}
+                placeholder={open === 'video' ? 'Tempel tautan YouTube' : 'Tempel alamat website atau Google Drive'}
+              />
               <button type="button" className="btn" onClick={open === 'video' ? addVideo : addLink}>
                 Tambah
               </button>
@@ -230,7 +282,7 @@ export const Writer: FC<WriterProps> = ({ tools = ALL_TOOLS, media, onMedia, fie
                     value={cell}
                     onChange={(e) => setRows(rows.map((r, a) => (a === i ? r.map((c, b) => (b === j ? e.target.value : c)) : r)))}
                   />
-                )),
+                ))
               )}
             </div>
             <div className="br2">
@@ -255,7 +307,27 @@ export const Writer: FC<WriterProps> = ({ tools = ALL_TOOLS, media, onMedia, fie
       <div className="mdl">
         {media.map((b, i) => {
           const captioned = b.type === 'image' || b.type === 'video' || b.type === 'link';
-          const name = b.type === 'image' ? 'Gambar' : b.type === 'video' ? 'Video' : b.type === 'link' ? 'Tautan' : b.type === 'table' ? 'Tabel' : b.type === 'formula' ? 'Rumus' : 'Tulisan';
+          const name =
+            b.type === 'image'
+              ? 'Gambar'
+              : b.type === 'video'
+                ? 'Video'
+                : b.type === 'link'
+                  ? 'Tautan'
+                  : b.type === 'table'
+                    ? 'Tabel'
+                    : b.type === 'formula'
+                      ? 'Rumus'
+                      : b.type === 'note'
+                        ? 'Catatan'
+                        : b.type === 'example'
+                          ? 'Contoh soal'
+                          : b.type === 'lab'
+                            ? 'Percobaan'
+                            : b.type === 'board'
+                              ? 'Papan titik'
+                              : 'Tulisan';
+          const inside = b.type === 'note' || b.type === 'text' || b.type === 'markdown' ? b.text : b.type === 'example' ? b.stem : b.type === 'lab' ? LAB_NAMES[b.lab.kind] : '';
           return (
             <div key={i} className="mdi">
               <div className="mdp">
@@ -265,7 +337,7 @@ export const Writer: FC<WriterProps> = ({ tools = ALL_TOOLS, media, onMedia, fie
                 ) : b.type === 'formula' ? (
                   <Formula tex={b.text} />
                 ) : (
-                  <Icon name={b.type === 'table' ? 'table' : b.type === 'video' ? 'video' : b.type === 'link' ? 'link' : 'text'} />
+                  <Icon name={b.type === 'table' ? 'table' : b.type === 'video' ? 'video' : b.type === 'link' ? 'link' : b.type === 'example' ? 'exam' : b.type === 'lab' ? 'tool' : b.type === 'note' ? 'highlight' : 'text'} />
                 )}
               </div>
               {captions && captioned ? (
@@ -280,7 +352,7 @@ export const Writer: FC<WriterProps> = ({ tools = ALL_TOOLS, media, onMedia, fie
                   />
                 </label>
               ) : (
-                <span className="mdk mdt">{b.type === 'link' ? new URL(b.url).hostname : name}</span>
+                <span className="mdk mdt">{b.type === 'link' ? new URL(b.url).hostname : inside ? `${name}: ${inside.replace(/[*#`]/g, '')}` : name}</span>
               )}
               {i > 0 && (
                 <button type="button" className="bul" onClick={() => move(i, -1)} aria-label={`Naikkan ${name.toLowerCase()}`}>

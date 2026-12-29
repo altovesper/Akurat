@@ -10,7 +10,7 @@ async function preview(sql: Sql, person: Person, input: Input): Promise<(JoinPre
   const code = String(input.code ?? '').trim().toUpperCase();
   if (!/^[A-Z0-9]{4,12}$/.test(code)) return undefined;
   return sql.one(
-    `SELECT c.id, c.subject, c.name, coalesce(c.color->>'name', '') AS color, c.archived_at IS NOT NULL AS archived, coalesce(t.display_name, 'Guru') AS teacher,
+    `SELECT c.id, c.subject, c.name, coalesce(c.color->>'name', '') AS color, coalesce(c.color->>'cover', '') AS cover, c.archived_at IS NOT NULL AS archived, coalesce(t.display_name, 'Guru') AS teacher,
             (SELECT count(*)::int FROM class_members s WHERE s.class_id = c.id AND s.role = 'student' AND s.left_at IS NULL) AS students,
             EXISTS (SELECT 1 FROM class_members s WHERE s.class_id = c.id AND s.user_id = $2 AND s.left_at IS NULL) AS joined,
             (SELECT count(*)::int FROM class_materials m WHERE m.class_id = c.id) AS materials,

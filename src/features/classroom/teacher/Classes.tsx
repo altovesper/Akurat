@@ -11,7 +11,8 @@ import { Page } from '../shell/Page';
 import { clock, dayKey, dayNumber, isPast, shortDate, shortDay, when } from '../time';
 import type { Assignment, ClassDetail, Exam, Klass, Student } from '../types';
 import { Ask, SheetFrame, useSheet } from '../ui/Sheet';
-import { AddButton, Avatar, Back, Empty, Filter, Head, MaterialTile, NumberTile, Row, SearchBox, Section, Tabs, TileGrid, classColor, downloadCsv, useCopy, useNow, usePages } from '../ui/kit';
+import { AddButton, Avatar, Back, Empty, Filter, Head, MaterialTile, NumberTile, Row, SearchBox, Section, Tabs, TileGrid, classColor, downloadCsv, rowsOf, useCopy, useNow, usePages, usePhone } from '../ui/kit';
+import { classCover } from '../ui/covers';
 import { Icon } from '../ui/icons';
 import { Line } from '../ui/rich';
 import { ClassBanner } from '../student/Classes';
@@ -47,33 +48,37 @@ function useClassNote() {
     return k.students ? ['', 'Belum ada yang dijadwalkan'] : [k.code ?? '', 'Bagikan kode ini ke siswa'];
   };
 }
-export const ClassGrid: FC<{ classes: Klass[] }> = ({ classes }) => {
+export const ClassGrid: FC<{ classes: Klass[] }> = ({ classes: all }) => {
+  const [classes, pager] = usePages(all, usePhone() ? 5 : 6);
   const note = useClassNote();
   return (
-    <div className="kls">
-      {classes.map((k) => {
-        const [strong, rest] = note(k);
-        return (
-          <Link key={k.id} className="ukl" href={`/teacher/kelas/${k.id}`} style={tint(classColor(k))}>
-            <Board spec={text(k.name)} color={classColor(k)} cell={[7.5, 5]} />
-            <span>
-              <b className="sr">{k.name}</b>
-              <small>
-                {k.subject}, {k.students} siswa
-              </small>
-            </span>
-            <em>
-              {strong && (
-                <b>
-                  <Line>{strong}</Line>
-                </b>
-              )}
-              {rest}
-            </em>
-          </Link>
-        );
-      })}
-    </div>
+    <>
+      <div className="kls rata" style={rowsOf(classes.length)}>
+        {classes.map((k) => {
+          const [strong, rest] = note(k);
+          return (
+            <Link key={k.id} className="ukl" href={`/teacher/kelas/${k.id}`} style={tint(classColor(k))}>
+              <Board spec={classCover(k)} color={classColor(k)} cell={[6, 4.5]} />
+              <span>
+                <b>{k.name}</b>
+                <small>
+                  {k.subject}, {k.students} siswa
+                </small>
+              </span>
+              <em>
+                {strong && (
+                  <b>
+                    <Line>{strong}</Line>
+                  </b>
+                )}
+                {rest}
+              </em>
+            </Link>
+          );
+        })}
+      </div>
+      {pager}
+    </>
   );
 };
 
@@ -91,7 +96,17 @@ export const TeacherClasses: FC = () => {
     <section className="lbc">
       <h2>Diarsipkan</h2>
       {rows.map((k) => (
-        <Row key={k.id} tile={<NumberTile color={classColor(k)} look="md1">{k.students}</NumberTile>} title={className(k)} sub={`${k.students} siswa`} href={`/teacher/kelas/${k.id}`} />
+        <Row
+          key={k.id}
+          tile={
+            <NumberTile color={classColor(k)} look="md1">
+              {k.students}
+            </NumberTile>
+          }
+          title={className(k)}
+          sub={`${k.students} siswa`}
+          href={`/teacher/kelas/${k.id}`}
+        />
       ))}
       {pager}
     </section>
@@ -112,7 +127,7 @@ export const TeacherClasses: FC = () => {
         {classes.length} kelas, {classes.reduce((n, k) => n + k.students, 0)} siswa.
       </Head>
       {classes.length > 4 && groups.length > 1 && <Filter options={[['all', 'Semua'] as const, ...groups.map((g) => [g, g ? `Kelas ${g}` : 'Kelompok lain'] as const)]} value={group} onChange={setGroup} label="Tingkat" />}
-      <ClassGrid classes={shown} />
+      <ClassGrid key={group + q} classes={shown} />
       {!shown.length && <p className="p">Tidak ada kelas dengan kata “{query}”.</p>}
       {archive}
     </Page>
@@ -137,22 +152,49 @@ function work(k: Klass, room: ReturnType<typeof useRoom>, detail?: ClassDetail):
     const scores = (detail?.submissions ?? []).filter((s) => s.assignmentId === a.id && s.percent !== null).map((s) => s.percent!);
     const waiting = a.submitted - a.graded;
     out.push({
-      key: a.id, at: a.dueAt ?? '9999', stage: waiting ? 'grade' : over && a.status === 'published' ? 'done' : 'now', title: a.title, mean: scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : null,
+      key: a.id,
+      at: a.dueAt ?? '9999',
+      stage: waiting ? 'grade' : over && a.status === 'published' ? 'done' : 'now',
+      title: a.title,
+      mean: scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : null,
       about: a.status === 'draft' ? 'Tugas, masih draf' : `Tugas, ${over ? `${a.submitted} dari ${k.students} mengumpulkan` : a.dueAt ? `sampai ${clock(a.dueAt)}` : 'tanpa batas waktu'}`,
-      end: a.status === 'draft' ? 'Bagikan kalau sudah siap' : waiting ? `Nilai ${waiting} jawaban` : a.submitted ? `${a.submitted} dari ${k.students} terkumpul` : 'Belum ada yang mengumpulkan', dots: a.status === 'draft' ? undefined : [a.graded, waiting], target: { href: `/teacher/nilai/${a.id}` },
+      end: a.status === 'draft' ? 'Bagikan kalau sudah siap' : waiting ? `Nilai ${waiting} jawaban` : a.submitted ? `${a.submitted} dari ${k.students} terkumpul` : 'Belum ada yang mengumpulkan',
+      dots: a.status === 'draft' ? undefined : [a.graded, waiting],
+      target: { href: `/teacher/nilai/${a.id}` },
     });
   }
   for (const e of room.exams.filter((x) => x.classId === k.id)) {
     const p = phase(e);
     out.push({
-      key: e.id, at: e.closesAt ?? e.opensAt ?? '9999', stage: p === 'over' ? (e.released || !e.finished ? 'done' : 'grade') : 'now', title: e.title, mean: e.average,
-      about: p === 'draft' ? 'Ujian, masih draf' : p === 'open' ? `Ujian dibuka${e.closesAt ? ` sampai ${clock(e.closesAt)}` : ''}` : p === 'soon' ? `Ujian, mulai ${clock(e.opensAt!)}` : `Ujian${e.average === null ? ', tidak ada yang ikut' : `, rata-rata ${e.average}`}`,
+      key: e.id,
+      at: e.closesAt ?? e.opensAt ?? '9999',
+      stage: p === 'over' ? (e.released || !e.finished ? 'done' : 'grade') : 'now',
+      title: e.title,
+      mean: e.average,
+      about:
+        p === 'draft'
+          ? 'Ujian, masih draf'
+          : p === 'open'
+            ? `Ujian dibuka${e.closesAt ? ` sampai ${clock(e.closesAt)}` : ''}`
+            : p === 'soon'
+              ? `Ujian, mulai ${clock(e.opensAt!)}`
+              : `Ujian${e.average === null ? ', tidak ada yang ikut' : `, rata-rata ${e.average}`}`,
       end: p === 'over' ? 'Periksa lalu buka hasilnya' : p === 'draft' ? (e.questions ? `${e.questions} soal, siap dibuka` : 'Belum ada soal') : `${e.finished} dari ${k.students} selesai`,
-      dots: p === 'draft' ? undefined : [e.finished, e.working], target: { href: p === 'draft' ? `/teacher/ujian/buat?id=${e.id}` : `/teacher/ujian/${e.id}` },
+      dots: p === 'draft' ? undefined : [e.finished, e.working],
+      target: { href: p === 'draft' ? `/teacher/ujian/buat?id=${e.id}` : `/teacher/ujian/${e.id}` },
     });
   }
   for (const g of room.activities.filter((x) => x.classId === k.id && !isPast(x.at)))
-    out.push({ key: g.id, at: g.at, stage: 'now', title: g.title, mean: null, about: `${ACTIVITY[g.kind]}${g.kind === 'practice' || g.kind === 'reading' ? '' : `, ${clock(g.at)}`}${g.note ? `. ${g.note}` : ''}`, end: '', target: { sheet: 'activity', id: g.id } });
+    out.push({
+      key: g.id,
+      at: g.at,
+      stage: 'now',
+      title: g.title,
+      mean: null,
+      about: `${ACTIVITY[g.kind]}${g.kind === 'practice' || g.kind === 'reading' ? '' : `, ${clock(g.at)}`}${g.note ? `. ${g.note}` : ''}`,
+      end: '',
+      target: { sheet: 'activity', id: g.id },
+    });
   return out;
 }
 
@@ -177,7 +219,8 @@ const WorkTab: FC<{ klass: Klass; detail?: ClassDetail }> = ({ klass: k, detail 
             <Icon name="add" />
             Tambah kegiatan pertama
           </button>
-        }>
+        }
+      >
         Tugas, ujian, latihan, dan materi dibagikan dari tombol yang sama.
       </Empty>
     );
@@ -222,7 +265,18 @@ const WorkTab: FC<{ klass: Klass; detail?: ClassDetail }> = ({ klass: k, detail 
         <section className="lbc">
           <h2>Sudah selesai</h2>
           {done.map((x) => (
-            <Row key={x.key} tile={<NumberTile color={color} look={x.mean === null ? 'md1' : ''}>{x.mean ?? '-'}</NumberTile>} title={x.title} sub={x.about} end={x.at === '9999' ? '' : shortDate(x.at)} onClick={() => go(x.target)} />
+            <Row
+              key={x.key}
+              tile={
+                <NumberTile color={color} look={x.mean === null ? 'md1' : ''}>
+                  {x.mean ?? '-'}
+                </NumberTile>
+              }
+              title={x.title}
+              sub={x.about}
+              end={x.at === '9999' ? '' : shortDate(x.at)}
+              onClick={() => go(x.target)}
+            />
           ))}
           {pager}
         </section>
@@ -251,7 +305,8 @@ const MaterialsTab: FC<{ klass: Klass }> = ({ klass: k }) => {
               Buat materi
             </Link>
           </div>
-        }>
+        }
+      >
         Pilih dari materi yang sudah ada, atau buat sendiri.
       </Empty>
     );
@@ -319,7 +374,10 @@ const StudentsTab: FC<{ klass: Klass; detail: ClassDetail }> = ({ klass: k, deta
       </ClassCode>
     );
   const missing = (s: Student) => work.filter((a) => isPast(a.dueAt) && !sent.has(`${a.id}|${s.id}`) && (!a.dueAt || s.joinedAt < a.dueAt)).length;
-  const worry = detail.students.map((s) => ({ s, missing: missing(s), mean: meanOf(all, s.id) })).filter((x) => x.missing >= 2 || (x.mean ?? 100) < 60).sort((a, b) => b.missing - a.missing || (a.mean ?? 100) - (b.mean ?? 100));
+  const worry = detail.students
+    .map((s) => ({ s, missing: missing(s), mean: meanOf(all, s.id) }))
+    .filter((x) => x.missing >= 2 || (x.mean ?? 100) < 60)
+    .sort((a, b) => b.missing - a.missing || (a.mean ?? 100) - (b.mean ?? 100));
   const latest = work.slice(-8);
   return (
     <>
@@ -503,10 +561,11 @@ export const StudentSheet: FC<{ id: string; classId: string }> = ({ id, classId 
           if (!(await act('class.removeStudent', { classId, studentId: id }))) return;
           close();
           toast(`${name} dikeluarkan dari kelas.`);
-        }}>
+        }}
+      >
         <p>Siswa ini tidak bisa lagi melihat tugas dan materi kelas. Nilainya tetap tersimpan, dan ia bisa bergabung lagi dengan kode kelas.</p>
       </Ask>,
-      'kcl',
+      'kcl'
     );
   return (
     <SheetFrame
@@ -521,7 +580,8 @@ export const StudentSheet: FC<{ id: string; classId: string }> = ({ id, classId 
             Keluarkan dari kelas
           </button>
         </div>
-      }>
+      }
+    >
       <div className="swk">
         <NumberTile color={color} look={mean === null ? 'md1' : ''}>
           {mean ?? <Icon name="clock" />}
@@ -554,10 +614,7 @@ export const StudentSheet: FC<{ id: string; classId: string }> = ({ id, classId 
               const m = materials.get(r.materialId);
               return m ? (
                 <li key={r.materialId}>
-                  {m.title}{' '}
-                  <b>
-                    {r.read >= m.sections ? 'selesai dibaca' : `${r.read} dari ${m.sections} bagian`}
-                  </b>
+                  {m.title} <b>{r.read >= m.sections ? 'selesai dibaca' : `${r.read} dari ${m.sections} bagian`}</b>
                 </li>
               ) : null;
             })}
@@ -569,7 +626,8 @@ export const StudentSheet: FC<{ id: string; classId: string }> = ({ id, classId 
         onSubmit={async (e) => {
           e.preventDefault();
           if (await act('note.save', { studentId: id, body: note ?? data.note }, { refresh: false })) toast('Catatannya tersimpan. Hanya kamu yang bisa membacanya.');
-        }}>
+        }}
+      >
         <div>
           <label htmlFor="tnote">Catatanmu tentang {name.split(' ')[0]}</label>
           <textarea id="tnote" rows={3} maxLength={4000} value={note ?? data.note} onChange={(e) => setNote(e.target.value)} placeholder="Hanya kamu yang bisa membacanya" />
@@ -592,14 +650,30 @@ const StudentWork: FC<{ color: string; work: Assignment[]; sent: Map<string, Cla
     }),
     ...work.map((a) => {
       const s = sent.get(a.id);
-      return { id: a.id, title: a.title, percent: s?.percent ?? null, sub: s ? (s.percent === null ? 'Menunggu dinilai' : s.late ? 'Dinilai, dikumpulkan terlambat' : 'Sudah dinilai') : isPast(a.dueAt) ? 'Tidak mengumpulkan' : 'Belum mengumpulkan', href: `/teacher/nilai/${a.id}${s ? `?siswa=${studentId}` : ''}` };
+      return {
+        id: a.id,
+        title: a.title,
+        percent: s?.percent ?? null,
+        sub: s ? (s.percent === null ? 'Menunggu dinilai' : s.late ? 'Dinilai, dikumpulkan terlambat' : 'Sudah dinilai') : isPast(a.dueAt) ? 'Tidak mengumpulkan' : 'Belum mengumpulkan',
+        href: `/teacher/nilai/${a.id}${s ? `?siswa=${studentId}` : ''}`,
+      };
     }),
   ];
   const [rows, pager] = usePages(items);
   return (
     <>
       {rows.map((x) => (
-        <Row key={x.id} href={x.href} tile={<NumberTile color={color} look={x.percent === null ? 'md1' : ''}>{x.percent ?? '-'}</NumberTile>} title={x.title} sub={x.sub} />
+        <Row
+          key={x.id}
+          href={x.href}
+          tile={
+            <NumberTile color={color} look={x.percent === null ? 'md1' : ''}>
+              {x.percent ?? '-'}
+            </NumberTile>
+          }
+          title={x.title}
+          sub={x.sub}
+        />
       ))}
       {!items.length && <p className="p">Belum ada tugas atau ujian di kelas ini.</p>}
       {pager}
@@ -627,22 +701,35 @@ export const TeacherClass: FC<{ id: string; tab: TeacherTab }> = ({ id, tab }) =
             <Link className="btn" href="/teacher/kelas">
               Lihat kelasku
             </Link>
-          }>
+          }
+        >
           Mungkin tautannya keliru, atau kelas ini milik guru lain.
         </Empty>
       </Page>
     );
   const base = `/teacher/kelas/${id}`;
-  const tabs: Array<[TeacherTab, string]> = [['kegiatan', 'Kegiatan'], ['materi', 'Materi'], ['siswa', 'Siswa'], ['nilai', 'Nilai'], ['obrolan', 'Obrolan']];
+  const tabs: Array<[TeacherTab, string]> = [
+    ['kegiatan', 'Kegiatan'],
+    ['materi', 'Materi'],
+    ['siswa', 'Siswa'],
+    ['nilai', 'Nilai'],
+    ['obrolan', 'Obrolan'],
+  ];
   return (
     <Page title={className(k)} scene="class">
       <ClassBanner
         klass={k}
-        board={k.name}
         title={className(k)}
         sub={
           <>
-            {k.students} siswa. {k.archived ? 'Diarsipkan.' : <>Kode <b>{k.code}</b></>}
+            {k.students} siswa.{' '}
+            {k.archived ? (
+              'Diarsipkan.'
+            ) : (
+              <>
+                Kode <b>{k.code}</b>
+              </>
+            )}
           </>
         }
         back={<Back href="/teacher/kelas">Semua kelas</Back>}
@@ -667,7 +754,11 @@ export const TeacherClass: FC<{ id: string; tab: TeacherTab }> = ({ id, tab }) =
         {tab === 'obrolan' && <ClassChat klass={k} />}
         {(tab === 'siswa' || tab === 'nilai') &&
           (detail ? (
-            tab === 'siswa' ? <StudentsTab klass={k} detail={detail} /> : <GradesTab klass={k} detail={detail} />
+            tab === 'siswa' ? (
+              <StudentsTab klass={k} detail={detail} />
+            ) : (
+              <GradesTab klass={k} detail={detail} />
+            )
           ) : (
             <p className="p" role="status">
               {error ? 'Daftarnya belum bisa dibuka. Cek internetmu, halaman ini mencoba lagi sendiri.' : 'Mengambil daftar siswa.'}

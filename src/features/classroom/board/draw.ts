@@ -182,6 +182,33 @@ function pattern(seed: string, C: number, R: number): Float32Array {
   return out;
 }
 
+/** Dot sizes for a picture. On a plain background only what stands in front of it becomes dots. */
+function halftone(data: Uint8ClampedArray, W: number, C: number, R: number, invert: boolean): Float32Array {
+  const cells = Array.from({ length: C * R }, (_, n) => {
+    const c = [0, 0, 0];
+    for (let j = 0; j < Q; j++)
+      for (let i = 0; i < Q; i++) {
+        const o = ((Math.floor(n / C) * Q + j) * W + (n % C) * Q + i) * 4;
+        for (let k = 0; k < 3; k++) c[k] += data[o + k] / (Q * Q * 255);
+      }
+    return c;
+  });
+  const light = (c: number[]) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  const far = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const edge = [cells[0], cells[C - 1], cells[Math.floor(C / 2)]];
+  const plain = edge.every((c) => far(c, edge[0]) < 0.12);
+  const lights = cells.map(light);
+  const [low, high] = [Math.min(...lights), Math.max(...lights)];
+  return Float32Array.from(cells, (c, i) => {
+    const level = (lights[i] - low) / (high - low || 1);
+    if (invert) return 1 - level;
+    if (!plain) return level;
+    const apart = Math.min(1, Math.max(0, far(c, edge[0]) - 0.16) * 2.2);
+    // Shadows on the background are darker than it, never brighter.
+    return lights[i] < light(edge[0]) - 0.02 && Math.max(...c) < Math.max(...edge[0]) ? 0 : apart * (0.4 + 0.6 * level);
+  });
+}
+
 /** How bright every dot of the grid should be, 0 to 1. */
 export function sample(spec: Drawn, C: number, R: number): Float32Array {
   const out = new Float32Array(C * R);
@@ -192,25 +219,12 @@ export function sample(spec: Drawn, C: number, R: number): Float32Array {
   g.canvas.height = H;
   draw(g, spec, C, R, 'all');
   const data = g.getImageData(0, 0, W, H).data;
-  const photo = spec.kind === 'photo';
-  let [low, high] = [1, 0];
+  if (spec.kind === 'photo') return halftone(data, W, C, R, !!spec.invert);
   for (let y = 0; y < R; y++)
     for (let x = 0; x < C; x++) {
       let sum = 0;
-      for (let j = 0; j < Q; j++)
-        for (let i = 0; i < Q; i++) {
-          const o = ((y * Q + j) * W + x * Q + i) * 4;
-          sum += photo ? (data[o] * 0.3 + data[o + 1] * 0.59 + data[o + 2] * 0.11) / 255 : data[o + 3] / 255;
-        }
-      sum /= Q * Q;
-      out[y * C + x] = sum;
-      low = Math.min(low, sum);
-      high = Math.max(high, sum);
-    }
-  if (photo)
-    for (let i = 0; i < out.length; i++) {
-      const v = (out[i] - low) / (high - low || 1);
-      out[i] = spec.invert ? 1 - v : v;
+      for (let j = 0; j < Q; j++) for (let i = 0; i < Q; i++) sum += data[((y * Q + j) * W + x * Q + i) * 4 + 3];
+      out[y * C + x] = sum / (Q * Q * 255);
     }
   return out;
 }

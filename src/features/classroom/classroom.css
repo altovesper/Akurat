@@ -2458,7 +2458,11 @@
   font-weight: 600;
   background: #e9e4fb;
 }
+:where(.room) .mdl > * {
+  min-width: 0;
+}
 :where(.room) .mdl {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 8px;
 }
@@ -7306,4 +7310,99 @@ body:has(.room) {
     z-index: 2;
     background: #fff;
   }
+}
+
+/* Walls of tiles: whole rows, and tall enough to use the screen. */
+:where(.room) .ssp > section > h2 {
+  margin: 4px 0 28px;
+}
+:where(.room) .jdl .imp {
+  white-space: nowrap;
+}
+:where(.room) .jdl .br2:has(.imp) {
+  gap: 24px;
+}
+:where(.room) .ujl > .pgr {
+  grid-column: 1/-1;
+}
+@media (min-width: 821px) {
+  :where(.room) .nli.st1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :where(.room) .dinding.luas {
+    margin-top: 26px;
+  }
+  :where(.room) .luas .ubin {
+    height: clamp(280px, 54vh, 520px);
+  }
+  :where(.room) .luas.dua .ubin {
+    height: clamp(224px, calc((100vh - 318px) / 2), 400px);
+  }
+  :where(.room) .kls.rata:has(> :nth-child(2)) {
+    grid-template-columns: repeat(var(--c), minmax(0, 1fr));
+  }
+  :where(.room) .kls.rata > :first-child {
+    grid-column: span var(--s);
+  }
+}
+@media (min-width: 821px) and (max-width: 1080px) {
+  :where(.room) .kls.rata:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 820px) {
+  :where(.room) .ukl {
+    min-height: 124px;
+    grid-template-rows: auto 1fr;
+  }
+  :where(.room) .jdl .br2:has(.imp) {
+    gap: 10px;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+  :where(.room) .dinding.luas {
+    margin-top: 14px;
+  }
+  /* The picture follows the text, not the other way round. */
+  :where(.room) .ukl .cv {
+    contain: size;
+  }
+}
+/* The parts of a reading while writing: numbers to open one, the form below holds it. */
+:where(.room) .bgn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+:where(.room) .bgn-no {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:where(.room) .bgn-no button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #f3f0fc;
+  color: var(--ink);
+  font: 900 18px/1 Nunito;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  :where(.room) .bgn-no button:hover {
+    background: #e4dcfb;
+  }
+}
+:where(.room) .bgn-no button[aria-pressed='true'] {
+  background: var(--violet);
+  color: #fff;
+}
+:where(.room) .mdt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -6,7 +6,7 @@ export const isFormula = (word: string) =>
   (word.replace(/^\d+/, '').match(/[A-Z][a-z]?/g) ?? []).every((e) => ELEMENTS.has(e));
 
 const LOW = '₀₁₂₃₄₅₆₇₈₉';
-export const HIGH = '⁰¹²³⁴⁵⁶⁷⁸⁹⁻';
+export const HIGH = '⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺';
 
 /** Splits a word into [letter, shift]: -1 sits low (H₂O), 1 sits high (x²). */
 export function splitScript(word: string): Array<[string, -1 | 0 | 1]> {
@@ -17,7 +17,7 @@ export function splitScript(word: string): Array<[string, -1 | 0 | 1]> {
     const low = LOW.indexOf(c);
     const high = HIGH.indexOf(c);
     if (low > -1) out.push([String(low), -1]);
-    else if (high > -1) out.push([high === 10 ? '−' : String(high), 1]);
+    else if (high > -1) out.push(['0123456789−+'[high], 1]);
     else if (c === '^') {
       raised = true;
       return;

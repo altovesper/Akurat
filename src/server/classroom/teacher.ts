@@ -1,3 +1,4 @@
+import { WORD, knownCover } from '@/features/classroom/ui/covers';
 import { randomInt } from 'crypto';
 import type { BankQuestion, ClassDetail, ExamSetupQuestion, Student, StudentDetail, Submission } from '@/features/classroom/types';
 import { asServer, asUser, type Sql } from '../db';
@@ -21,6 +22,7 @@ async function teaches(sql: Sql, person: Person, classId: string): Promise<{ nam
   if (!row) throw new Refused('Kelas ini tidak ditemukan.', 404);
   return row;
 }
+const cover = (value: unknown) => (typeof value === 'string' && (value === WORD || knownCover(value) || /^\/api\/files\/content\/[a-zA-Z0-9_.-]+$/.test(value)) ? value : '');
 const color = (value: unknown) => (typeof value === 'string' && /^(ungu|biru|merah|malam|kuning|#[0-9a-f]{6})$/i.test(value) ? value : '');
 
 /** Uses the chosen topic, or makes the one the teacher typed. */
@@ -159,7 +161,7 @@ const server = <T>(work: (sql: Sql, person: Person, input: Input) => Promise<T>)
 
 export const teacherActions = {
   'class.save': server(async (sql, person, input) => {
-    const [subject, name, shade] = [text(input.subject, 'Mata pelajaran', 60), text(input.name, 'Nama kelas', 60), JSON.stringify({ name: color(input.color) })];
+    const [subject, name, shade] = [text(input.subject, 'Mata pelajaran', 60), text(input.name, 'Nama kelas', 60), JSON.stringify({ name: color(input.color), cover: cover(input.cover) })];
     if (input.id) {
       const classId = id(input.id, 'Kelas');
       await teaches(sql, person, classId);

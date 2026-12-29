@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Icon } from './icons';
 
 /** `side` sits under the header buttons, `small` is for a single question. On phones every sheet rises from below. */
-type Size = '' | 'lbr' | 'lbr2' | 'sdg' | 'kcl' | 'atas';
+type Size = '' | 'lbr' | 'lbr2' | 'sdg' | 'kcl' | 'atas' | 'atas mnu';
 interface Toast {
   id: number;
   text: string;

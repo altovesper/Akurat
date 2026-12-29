@@ -4,10 +4,23 @@ export type BoardSpec =
   | { kind: 'text'; text: string }
   | { kind: 'graph'; formula: string; a?: number; name?: string }
   | { kind: 'count'; total: number; lit: number }
-  /** `plain` shows the picture itself instead of dots. */
-  | { kind: 'photo'; url: string; invert?: boolean; plain?: boolean }
+  /** Drawn as dots; the picture itself appears when someone points at it. */
+  | { kind: 'photo'; url: string; invert?: boolean }
   | { kind: 'code'; typed: string; columns?: number }
   | { kind: 'pattern'; seed: string };
+
+/** Small experiments inside a reading. */
+export type Lab =
+  /** Balance an equation: both sides as formulas, with the right numbers. */
+  | { kind: 'balance'; left: string[]; right: string[]; answer: number[] }
+  /** Grams, moles, particles and litres of one substance. */
+  | { kind: 'mole'; formula: string; name: string; gas?: boolean }
+  /** Which reactant runs out first. */
+  | { kind: 'limit'; left: string[]; right: string[]; answer: number[] }
+  | { kind: 'dilute' }
+  /** Put a molecule together and watch its mass. */
+  | { kind: 'mass'; target?: string };
+export const LABS = ['balance', 'mole', 'limit', 'dilute', 'mass'] as const;
 
 export type Block =
   | { type: 'text' | 'markdown' | 'formula'; text: string }
@@ -15,6 +28,11 @@ export type Block =
   | { type: 'video' | 'link'; url: string; caption: string }
   | { type: 'table'; rows: string[][] }
   | { type: 'board'; board: BoardSpec }
+  /** Something to remember. */
+  | { type: 'note'; text: string }
+  /** A worked example whose steps open one by one. */
+  | { type: 'example'; stem: string; steps: string[]; answer: string }
+  | { type: 'lab'; lab: Lab }
   | { type: 'question'; stem: string; options: string[]; answer: number; explanation: string };
 
 export type Kind = 'single' | 'multiple' | 'true_false' | 'short';
@@ -45,12 +63,18 @@ export interface Me {
   preferences: { notifications?: boolean; dailyGoal?: number; selectedTopics?: string[]; onboardingComplete?: boolean; practiceIntroSeen?: boolean };
   profile: { school?: string; city?: string; grade?: string };
   examIntroSeen: boolean;
+  /** The school a teacher belongs to. */
+  place: { name: string; city: string | null; teachers: number } | null;
+  /** A teacher without a school has to enter a school code first. */
+  needsSchool: boolean;
 }
 export interface Klass {
   id: string;
   subject: string;
   name: string;
   color: string;
+  /** Id of a ready-made picture, address of an own one, `kata` for the subject in dots, or empty for automatic. */
+  cover: string;
   code: string | null;
   archived: boolean;
   teacher: { id: string; name: string; photo: string | null };

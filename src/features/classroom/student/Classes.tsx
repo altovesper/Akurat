@@ -10,7 +10,8 @@ import { ACTIVITY, activeClasses, attemptGrade, canTake, examUntil, finishedAtte
 import { Page } from '../shell/Page';
 import { clock, dayKey, dayNumber, isPast, shortDay, whenInside, dayLabel } from '../time';
 import type { Klass, Workspace } from '../types';
-import { AddButton, Back, Empty, Head, MaterialTile, NumberTile, Row, SearchBox, Section, Tabs, TileGrid, classColor, coverOf, useCopy, useNow, usePages, usePhone } from '../ui/kit';
+import { AddButton, Back, Empty, Head, MaterialTile, NumberTile, Row, SearchBox, Section, Tabs, TileGrid, classColor, rowsOf, useCopy, useNow, usePages, usePhone } from '../ui/kit';
+import { classCover } from '../ui/covers';
 import { Icon } from '../ui/icons';
 import { Line } from '../ui/rich';
 import { useSheet } from '../ui/Sheet';
@@ -35,12 +36,19 @@ const JoinPreviewPanel: FC<{ join: Join }> = ({ join: { found } }) => {
               {found.teacher}, {found.students} siswa.
             </p>
             <ul className="kpi">
-              {([[found.materials, 'materi'], [found.waiting, 'tugas ditunggu']] as const).filter(([n]) => n).map(([n, name]) => (
-                <li key={name}>
-                  <b>{n}</b>
-                  {name}
-                </li>
-              ))}
+              {(
+                [
+                  [found.materials, 'materi'],
+                  [found.waiting, 'tugas ditunggu'],
+                ] as const
+              )
+                .filter(([n]) => n)
+                .map(([n, name]) => (
+                  <li key={name}>
+                    <b>{n}</b>
+                    {name}
+                  </li>
+                ))}
             </ul>
           </>
         ) : (
@@ -60,9 +68,9 @@ const JoinPreviewPanel: FC<{ join: Join }> = ({ join: { found } }) => {
 
 const ClassTile: FC<{ klass: Klass; next?: AgendaItem }> = ({ klass: k, next }) => (
   <Link className="ukl" href={`/kelas/${k.id}`} style={tint(classColor(k))}>
-    <Board spec={text(k.subject)} color={classColor(k)} cell={[7.5, 5]} />
+    <Board spec={classCover(k)} color={classColor(k)} cell={[6, 4.5]} />
     <span>
-      <b className="sr">{k.subject}</b>
+      <b>{k.subject}</b>
       <small>
         {k.name}, {k.teacher.name}
       </small>
@@ -92,6 +100,9 @@ export const StudentClasses: FC = () => {
   useNow();
   const classes = activeClasses(room);
   const old = room.classes.filter((k) => k.archived);
+  const q = query.toLowerCase();
+  const shown = classes.filter((k) => !q || `${k.subject} ${k.name} ${k.teacher.name}`.toLowerCase().includes(q));
+  const [page, pager] = usePages(shown, usePhone() ? 5 : 6);
   if (!classes.length)
     return (
       <Page title="Kelas" scene="firstClass">
@@ -111,27 +122,28 @@ export const StudentClasses: FC = () => {
         <OldClasses classes={old} />
         <Section title="Sambil menunggu kodenya" href="/materi" more="Semua materi">
           <div className="dinding em">
-            {suggestions(room).slice(0, 4).map((m) => (
-              <MaterialTile key={m.id} material={m} href={`/materi/${m.id}`} />
-            ))}
+            {suggestions(room)
+              .slice(0, 4)
+              .map((m) => (
+                <MaterialTile key={m.id} material={m} href={`/materi/${m.id}`} />
+              ))}
           </div>
         </Section>
       </Page>
     );
   const waiting = studentAgenda(room).filter((x) => x.waits && x.classId);
-  const q = query.toLowerCase();
-  const shown = classes.filter((k) => !q || `${k.subject} ${k.name} ${k.teacher.name}`.toLowerCase().includes(q));
   return (
     <Page title="Kelas" scene="classes">
       <Head title="Kelas" action={<AddButton onClick={() => open(<JoinSheet />, 'sdg')}>Tambah</AddButton>} end={classes.length > 5 && <SearchBox value={query} onChange={setQuery} label="Cari kelas atau guru" />}>
         {waiting.length ? `${waiting.length} hal ditunggu dari ${classes.length} kelas.` : `Tidak ada yang ditunggu dari ${classes.length} kelas.`}
       </Head>
-      <div className="kls">
-        {shown.map((k) => (
+      <div className="kls rata" style={rowsOf(page.length)}>
+        {page.map((k) => (
           <ClassTile key={k.id} klass={k} next={waiting.find((x) => x.classId === k.id)} />
         ))}
         {!shown.length && <p className="p">Tidak ada kelas dengan kata “{query}”.</p>}
       </div>
+      {pager}
       {classes.length < 4 && <FromClasses classes={classes} />}
       <OldClasses classes={old} />
     </Page>
@@ -159,7 +171,17 @@ const OldClasses: FC<{ classes: Klass[] }> = ({ classes }) => {
   return (
     <Section title="Kelas yang sudah selesai">
       {rows.map((k) => (
-        <Row key={k.id} href={`/kelas/${k.id}/nilai`} tile={<NumberTile color={classColor(k)} look="md1">{k.subject.slice(0, 2)}</NumberTile>} title={`${k.subject} ${k.name}`} sub={k.teacher.name} />
+        <Row
+          key={k.id}
+          href={`/kelas/${k.id}/nilai`}
+          tile={
+            <NumberTile color={classColor(k)} look="md1">
+              {k.subject.slice(0, 2)}
+            </NumberTile>
+          }
+          title={`${k.subject} ${k.name}`}
+          sub={k.teacher.name}
+        />
       ))}
       {pager}
     </Section>
@@ -189,9 +211,18 @@ function todos(room: Workspace, k: Klass): Todo[] {
     const g = lastGrade(a.submission?.grades);
     const lost = missed(a) && !a.allowLate;
     out.push({
-      key: a.id, day: a.dueAt ? dayKey(a.dueAt) : null, order: a.dueAt ?? '9', title: a.title, detail: a.instructions, time: a.dueAt ? clock(a.dueAt) : '', done: !waits(a),
+      key: a.id,
+      day: a.dueAt ? dayKey(a.dueAt) : null,
+      order: a.dueAt ?? '9',
+      title: a.title,
+      detail: a.instructions,
+      time: a.dueAt ? clock(a.dueAt) : '',
+      done: !waits(a),
       about: g ? g.note || 'Sudah dinilai' : a.submission ? `Terkirim${a.submission.at ? ` ${whenInside(a.submission.at)}` : ''}, menunggu dinilai` : missed(a) ? (a.allowLate ? 'Terlambat, masih diterima' : 'Tidak dikumpulkan') : 'Tugas',
-      tile: lost ? <Icon name="close" /> : <Icon name="check" />, grade: g ? percent(g) : null, action: 'Kerjakan', target: { sheet: 'assignment', id: a.id },
+      tile: lost ? <Icon name="close" /> : <Icon name="check" />,
+      grade: g ? percent(g) : null,
+      action: 'Kerjakan',
+      target: { sheet: 'assignment', id: a.id },
     });
   }
   for (const e of room.exams.filter((x) => x.classId === k.id && x.status !== 'draft')) {
@@ -199,10 +230,19 @@ function todos(room: Workspace, k: Klass): Todo[] {
     const done = p === 'over' || (tried && !canTake(e));
     const g = e.released ? attemptGrade(e) : undefined;
     out.push({
-      key: e.id, day: e.closesAt ? dayKey(e.closesAt) : e.opensAt ? dayKey(e.opensAt) : null, order: e.closesAt ?? e.opensAt ?? '0', title: e.title,
-      detail: `${e.questions ? `${e.questions} soal dalam ` : ''}${e.minutes} menit. Siapkan kode dari gurumu.`, time: p === 'soon' ? clock(e.opensAt!) : p === 'open' ? examUntil(e) : '', done, running: p === 'open' && !done,
+      key: e.id,
+      day: e.closesAt ? dayKey(e.closesAt) : e.opensAt ? dayKey(e.opensAt) : null,
+      order: e.closesAt ?? e.opensAt ?? '0',
+      title: e.title,
+      detail: `${e.questions ? `${e.questions} soal dalam ` : ''}${e.minutes} menit. Siapkan kode dari gurumu.`,
+      time: p === 'soon' ? clock(e.opensAt!) : p === 'open' ? examUntil(e) : '',
+      done,
+      running: p === 'open' && !done,
       about: tried ? (e.released ? 'Ujian, hasilnya sudah dibuka' : 'Terkirim, hasilnya belum dibuka') : done ? 'Ujian, tidak kamu ikuti' : `Ujian, ${e.minutes} menit`,
-      tile: tried ? <Icon name="check" /> : <Icon name="close" />, grade: g ? percent(g) : null, action: 'Masukkan kode', target: tried && done ? { href: `/ujian/${e.id}` } : p === 'soon' ? { sheet: 'exam', id: e.id } : { href: '/ujian' },
+      tile: tried ? <Icon name="check" /> : <Icon name="close" />,
+      grade: g ? percent(g) : null,
+      action: 'Masukkan kode',
+      target: tried && done ? { href: `/ujian/${e.id}` } : p === 'soon' ? { sheet: 'exam', id: e.id } : { href: '/ujian' },
     });
   }
   for (const g of room.activities.filter((x) => x.classId === k.id)) {
@@ -210,8 +250,18 @@ function todos(room: Workspace, k: Klass): Todo[] {
     const practice = g.kind === 'practice' && !!g.topicId && !!g.level;
     const done = practice ? g.result !== null : m ? m.read >= m.sections : isPast(g.at);
     out.push({
-      key: g.id, day: dayKey(g.at), order: g.at, title: g.title, detail: g.note || (practice ? 'Boleh diulang kapan saja.' : m ? `${m.minutes} menit membaca.` : ACTIVITY[g.kind]), time: practice || m ? '' : clock(g.at), done, about: ACTIVITY[g.kind],
-      tile: <Icon name="check" />, grade: practice ? g.result : null, action: practice ? 'Mulai' : m ? 'Baca' : 'Lihat', target: practice ? { href: `/latihan/${g.topicId}/${g.level}` } : m ? { href: `/materi/${m.id}` } : { sheet: 'activity', id: g.id },
+      key: g.id,
+      day: dayKey(g.at),
+      order: g.at,
+      title: g.title,
+      detail: g.note || (practice ? 'Boleh diulang kapan saja.' : m ? `${m.minutes} menit membaca.` : ACTIVITY[g.kind]),
+      time: practice || m ? '' : clock(g.at),
+      done,
+      about: ACTIVITY[g.kind],
+      tile: <Icon name="check" />,
+      grade: practice ? g.result : null,
+      action: practice ? 'Mulai' : m ? 'Baca' : 'Lihat',
+      target: practice ? { href: `/latihan/${g.topicId}/${g.level}` } : m ? { href: `/materi/${m.id}` } : { sheet: 'activity', id: g.id },
     });
   }
   return out.sort((a, b) => a.order.localeCompare(b.order));
@@ -266,7 +316,17 @@ const TaskTab: FC<{ klass: Klass }> = ({ klass: k }) => {
       <div>
         <h2>Sudah lewat</h2>
         {rows.map((t) => (
-          <Row key={t.key} tile={<NumberTile color={color} look={t.grade === null ? 'md1' : ''}>{t.grade ?? t.tile}</NumberTile>} title={t.title} sub={<Line>{t.about}</Line>} onClick={() => go(t.target)} />
+          <Row
+            key={t.key}
+            tile={
+              <NumberTile color={color} look={t.grade === null ? 'md1' : ''}>
+                {t.grade ?? t.tile}
+              </NumberTile>
+            }
+            title={t.title}
+            sub={<Line>{t.about}</Line>}
+            onClick={() => go(t.target)}
+          />
         ))}
         {!done.length && <p className="p">Belum ada.</p>}
         {pager}
@@ -288,11 +348,18 @@ const MaterialTab: FC<{ klass: Klass }> = ({ klass: k }) => {
           <Link className="btn" href="/materi">
             Lihat semua materi
           </Link>
-        }>
+        }
+      >
         Kamu tetap bisa membaca materi dari topik lain.
       </Empty>
     );
-  return <TileGrid>{shared.map((m) => <MaterialTile key={m.id} material={m} href={`/materi/${m.id}`} />)}</TileGrid>;
+  return (
+    <TileGrid>
+      {shared.map((m) => (
+        <MaterialTile key={m.id} material={m} href={`/materi/${m.id}`} />
+      ))}
+    </TileGrid>
+  );
 };
 
 const GradeTab: FC<{ klass: Klass }> = ({ klass: k }) => {
@@ -324,13 +391,11 @@ const GradeTab: FC<{ klass: Klass }> = ({ klass: k }) => {
 };
 
 /** The coloured head of a class, shared by students and teachers. */
-export const ClassBanner: FC<{ klass: Klass; title: ReactNode; sub: ReactNode; back: ReactNode; end: ReactNode; tabs: ReactNode; board?: string }> = ({ klass: k, title, sub, back, end, tabs, board }) => {
-  const { materials } = useRoom();
-  const next = materials.find((m) => k.materialIds.includes(m.id) && m.read < m.sections) ?? materials.find((m) => k.materialIds.includes(m.id));
+export const ClassBanner: FC<{ klass: Klass; title: ReactNode; sub: ReactNode; back: ReactNode; end: ReactNode; tabs: ReactNode }> = ({ klass: k, title, sub, back, end, tabs }) => {
   const color = classColor(k);
   return (
     <header className="pita" style={tint(color)}>
-      <Board spec={board || !next ? text(board ?? k.name) : coverOf(next)} color={color} cell={[9, 6]} />
+      <Board spec={classCover(k)} color={color} cell={[7, 5]} />
       <div className="pt1">
         <div>
           {back}
@@ -370,7 +435,8 @@ export const StudentClass: FC<{ id: string; tab: StudentTab }> = ({ id, tab }) =
             <Link className="btn" href="/kelas">
               Lihat kelasku
             </Link>
-          }>
+          }
+        >
           Mungkin kamu sudah keluar, atau masuk dengan akun lain. Minta kodenya ke gurumu untuk masuk lagi.
         </Empty>
       </Page>

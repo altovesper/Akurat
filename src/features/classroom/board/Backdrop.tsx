@@ -158,7 +158,7 @@ const SCENES = {
   exam: [disc('ungu', 205, 'width:46vw;right:-13vw;top:-9vw'), shape('atom', 'ungu', 'width:max(27vw,230px);left:-7vw;bottom:-60px')],
   result: [disc('ungu', 200, 'width:36vw;right:-11vw;top:-11vw'), shape('wave', 'biru', 'width:max(24vw,210px);left:-8vw;bottom:-70px')],
   messages: [disc('ungu', 200, 'width:34vw;right:-10vw;top:-10vw'), shape('molecule', 'biru', 'width:max(16vw,160px);left:-4vw;bottom:-30px')],
-  account: [disc('biru', 200, 'width:34vw;right:-10vw;top:-10vw'), shape('ring', 'ungu', 'width:max(16vw,160px);right:4vw;bottom:-40px')],
+  account: [disc('biru', 200, 'width:34vw;right:-10vw;top:-10vw')],
   teacherHome: [disc('biru', 200, 'width:40vw;right:-11vw;top:-9vw'), disc('ungu', 20, 'width:26vw;left:-13vw;top:52%'), shape('atom', 'merah', 'width:max(17vw,170px);right:-3vw;bottom:-40px')],
   teacherClasses: [disc('biru', 200, 'width:34vw;right:-9vw;top:-9vw'), shape('ring', 'ungu', 'width:max(17vw,170px);left:-5vw;bottom:-46px'), shape('molecule', 'merah', 'width:max(16vw,160px);right:2vw;bottom:-30px')],
   teacherMaterials: [disc('merah', 205, 'width:34vw;right:-10vw;top:-10vw'), shape('wave', 'biru', 'width:max(26vw,220px);right:-5vw;bottom:-80px'), shape('atom', 'ungu', 'width:max(15vw,150px);left:-6vw;bottom:26%')],

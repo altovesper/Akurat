@@ -39,12 +39,14 @@ export function useCloseExam() {
           if (!(await act('exam.setStatus', { id: e.id, status: 'closed' }))) return;
           close();
           toast('Ujian ditutup.');
-        }}>
+        }}
+      >
         <p>
-          {e.working ? `${e.working} siswa masih mengerjakan` : 'Tidak ada yang sedang mengerjakan'} dan {Math.max(0, students - e.finished - e.working)} belum masuk. Jawaban yang sudah tersimpan akan langsung dikirim, dan kodenya tidak bisa dipakai lagi.
+          {e.working ? `${e.working} siswa masih mengerjakan` : 'Tidak ada yang sedang mengerjakan'} dan {Math.max(0, students - e.finished - e.working)} belum masuk. Jawaban yang sudah tersimpan akan langsung dikirim, dan kodenya tidak bisa dipakai
+          lagi.
         </p>
       </Ask>,
-      'kcl',
+      'kcl'
     );
 }
 
@@ -79,9 +81,10 @@ export const LiveExam: FC<{ exam: Exam; klass: Klass }> = ({ exam: e, klass: k }
               <CodeSheet title={e.title} code={code} color={classColor(k)}>
                 Buka AKURAT, pilih Ujian, lalu ketik kode ini.
               </CodeSheet>,
-              'lbr',
+              'lbr'
             )
-          }>
+          }
+        >
           <strong>{code}</strong>
           <span className="sr">Tampilkan kode besar</span>
         </button>
@@ -104,7 +107,7 @@ export const LiveExam: FC<{ exam: Exam; klass: Klass }> = ({ exam: e, klass: k }
   );
 };
 
-const Planned: FC<{ exam: Exam; klass: Klass }> = ({ exam: e, klass: k }) => {
+export const Planned: FC<{ exam: Exam; klass: Klass }> = ({ exam: e, klass: k }) => {
   const { act, busy } = useAct();
   const { open, close, toast } = useSheet();
   const draft = e.status === 'draft';
@@ -123,10 +126,11 @@ const Planned: FC<{ exam: Exam; klass: Klass }> = ({ exam: e, klass: k }) => {
           if (!(await act('exam.remove', { id: e.id }))) return;
           close();
           toast('Ujian dihapus.');
-        }}>
+        }}
+      >
         <p>Belum ada siswa yang mengerjakan. Soal di bank soalmu tidak ikut terhapus.</p>
       </Ask>,
-      'kcl',
+      'kcl'
     );
   return (
     <article className="kpr" style={tint(classColor(k))}>
@@ -169,9 +173,11 @@ export const TeacherExams: FC = () => {
   useNow();
   const classes = byId(room.classes);
   const all = room.exams.filter((e) => classes.has(e.classId));
-  const live = all.filter((e) => phase(e) === 'open');
+  // The busiest first, then the one opened last, whose code is still being handed out.
+  const live = all.filter((e) => phase(e) === 'open').sort((a, b) => b.working - a.working || (b.opensAt ?? '').localeCompare(a.opensAt ?? ''));
   const planned = all.filter((e) => ['draft', 'soon'].includes(phase(e))).sort((a, b) => (a.opensAt ?? '9').localeCompare(b.opensAt ?? '9'));
   const over = all.filter((e) => phase(e) === 'over').sort((a, b) => (b.closesAt ?? b.opensAt ?? '').localeCompare(a.closesAt ?? a.opensAt ?? ''));
+  const [running, livePager] = usePages(live, 2);
   const [rows, pager] = usePages(over);
   const [soon, soonPager] = usePages(planned, 4);
   const ready = activeClasses(room).length > 0;
@@ -225,9 +231,10 @@ export const TeacherExams: FC = () => {
       />
       {live.length > 0 && (
         <section className="ujl">
-          {live.map((e) => (
+          {running.map((e) => (
             <LiveExam key={e.id} exam={e} klass={classes.get(e.classId)!} />
           ))}
+          {livePager}
         </section>
       )}
       <section className="dk">
@@ -247,7 +254,11 @@ export const TeacherExams: FC = () => {
             return (
               <Row
                 key={e.id}
-                tile={<NumberTile color={classColor(k)} look={e.average === null ? 'md1' : ''}>{e.average ?? '-'}</NumberTile>}
+                tile={
+                  <NumberTile color={classColor(k)} look={e.average === null ? 'md1' : ''}>
+                    {e.average ?? '-'}
+                  </NumberTile>
+                }
                 title={e.title}
                 sub={`${className(k)}${at ? `, ${dayKey(at) === today() ? dayInside(dayKey(at)) : shortDate(at)}` : ''}. ${!e.finished ? 'Tidak ada yang ikut' : e.released ? 'Hasil sudah dibuka' : 'Hasil belum dibuka'}`}
                 href={`/teacher/ujian/${e.id}`}

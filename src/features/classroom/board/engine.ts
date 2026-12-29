@@ -235,7 +235,8 @@ export class DotEngine {
         path.moveTo(X + r, Y);
         path.arc(X, Y, r, 0, 6.2832);
       }
-    const solid = options.spec.kind === 'pattern' || (options.dotsOnly && options.color === 'polos') ? 0 : this.solid;
+    // Pictures stay dots; the picture itself appears on top while someone points at it.
+    const solid = options.spec.kind === 'pattern' || options.spec.kind === 'photo' || (options.dotsOnly && options.color === 'polos') ? 0 : this.solid;
     [main.rest, main.lit, other?.rest, other?.lit].forEach((fill, i) => {
       if (!fill) return;
       g.globalAlpha = i % 2 && !(i === 3 && partial) ? 1 - solid : 1;

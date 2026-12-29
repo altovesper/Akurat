@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, memo, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, memo, RefObject, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { BoardSpec } from '../types';
 import { DotEngine } from './engine';
 import type { Drawn } from './draw';
@@ -46,12 +46,45 @@ const ownFile = (url: string) => url.startsWith('/') || url.startsWith('blob:') 
 
 const shown = (color: string, fill: number) => (fill < 1 && !fill ? 'polos' : color);
 
+/** Dots turn into the real picture around the pointer. Without a mouse this happens to the picture in the middle of the screen. */
+function useReveal(box: RefObject<HTMLDivElement>, on: boolean) {
+  useEffect(() => {
+    const node = box.current;
+    if (!node || !on) return;
+    const show = (yes: boolean) => node.classList.toggle('buka', yes);
+    if (window.matchMedia('(hover: none)').matches) {
+      const sight = new IntersectionObserver((e) => show(e[e.length - 1].isIntersecting), { rootMargin: '-36% 0px -44% 0px' });
+      sight.observe(node);
+      return () => sight.disconnect();
+    }
+    const host = (node.closest('.ubin, .ukl, .pita, .buku-sampul, a, button') as HTMLElement | null) ?? node;
+    const move = (e: PointerEvent) => {
+      const at = node.getBoundingClientRect();
+      node.style.setProperty('--x', `${Math.round(e.clientX - at.left)}px`);
+      node.style.setProperty('--y', `${Math.round(e.clientY - at.top)}px`);
+      show(e.type === 'pointerenter');
+    };
+    const focus = () => show(host.matches(':focus-visible'));
+    host.addEventListener('pointerenter', move);
+    host.addEventListener('pointerleave', move);
+    host.addEventListener('focus', focus);
+    host.addEventListener('blur', focus);
+    return () => {
+      host.removeEventListener('pointerenter', move);
+      host.removeEventListener('pointerleave', move);
+      host.removeEventListener('focus', focus);
+      host.removeEventListener('blur', focus);
+    };
+  }, [box, on]);
+}
+
 const BoardBase = forwardRef<BoardHandle, BoardProps>(function Board({ spec, color, cell = [7.5, 6], still, carry, fill = 1, dotsOnly, quick, className = '' }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<DotEngine | null>(null);
   const [broken, setBroken] = useState(false);
   const key = JSON.stringify(spec);
-  const plain = spec.kind === 'photo' && (spec.plain || broken || !ownFile(spec.url));
+  const plain = spec.kind === 'photo' && (broken || !ownFile(spec.url));
+  const box = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn>(spec);
 
   useEffect(() => setBroken(false), [key]);
@@ -101,6 +134,8 @@ const BoardBase = forwardRef<BoardHandle, BoardProps>(function Board({ spec, col
     [],
   );
 
+  useReveal(box, spec.kind === 'photo' && !broken);
+
   useImperativeHandle(ref, () => ({
     ripple: () => engine.current?.ripple(),
     preview: (on, at) => {
@@ -111,19 +146,13 @@ const BoardBase = forwardRef<BoardHandle, BoardProps>(function Board({ spec, col
     },
   }));
 
-  if (plain && spec.kind === 'photo') {
-    return (
-      <div className={`cv asli ${className}`}>
-        {broken ? null : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={spec.url} alt="" onError={() => setBroken(true)} />
-        )}
-      </div>
-    );
-  }
   return (
-    <div className={`cv ${className}`}>
-      <canvas ref={canvas} aria-hidden="true" />
+    <div ref={box} className={`cv ${spec.kind === 'photo' ? 'ft' : ''} ${plain ? 'jrg' : ''} ${className}`}>
+      {!plain && <canvas ref={canvas} aria-hidden="true" />}
+      {spec.kind === 'photo' && !broken && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={spec.url} alt="" loading="lazy" onError={() => setBroken(true)} />
+      )}
     </div>
   );
 });

@@ -31,10 +31,14 @@ export async function workspace(person: Person): Promise<Workspace> {
     if (!staff) await remindDue(sql, person);
     const me = await sql.one(
       `SELECT id, display_name AS name, email, role, ${PHOTO('u')} AS photo, google_photo_url AS "googlePhoto", photo_url IS NOT NULL AS "ownPhoto",
-              preferences, profile - 'stats' AS profile, exam_intro_seen_at IS NOT NULL AS "examIntroSeen" FROM users u WHERE id = me()`,
+              preferences, profile - 'stats' AS profile, exam_intro_seen_at IS NOT NULL AS "examIntroSeen",
+              (SELECT jsonb_build_object('name', s.name, 'city', s.city, 'teachers', (SELECT count(*) FROM school_teachers o WHERE o.school_id = s.id AND o.left_at IS NULL))
+                 FROM school_teachers t JOIN schools s ON s.id = t.school_id WHERE t.user_id = u.id AND t.left_at IS NULL) AS place,
+              role = 'teacher' AND EXISTS (SELECT 1 FROM schools WHERE archived_at IS NULL) AND NOT EXISTS (SELECT 1 FROM school_teachers t WHERE t.user_id = u.id AND t.left_at IS NULL) AS "needsSchool"
+         FROM users u WHERE id = me()`,
     );
     const classes = await sql(
-      `SELECT c.id, c.subject, c.name, coalesce(c.color->>'name', '') AS color, c.archived_at IS NOT NULL AS archived,
+      `SELECT c.id, c.subject, c.name, coalesce(c.color->>'name', '') AS color, coalesce(c.color->>'cover', '') AS cover, c.archived_at IS NOT NULL AS archived,
               CASE WHEN m.role = 'teacher' THEN c.join_code END AS code,
               jsonb_build_object('id', t.id, 'name', coalesce(t.display_name, 'Guru'), 'photo', ${PHOTO('t')}) AS teacher,
               (SELECT count(*)::int FROM class_members s WHERE s.class_id = c.id AND s.role = 'student' AND s.left_at IS NULL) AS students,

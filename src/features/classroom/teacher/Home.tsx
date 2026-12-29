@@ -11,13 +11,13 @@ import { Week } from '../shell/Week';
 import { dayKey, today } from '../time';
 import type { Exam } from '../types';
 import { useSheet } from '../ui/Sheet';
-import { Head, Mark, NumberTile, Section, classColor, useNow } from '../ui/kit';
+import { Head, Mark, NumberTile, Row, Section, classColor, useNow, usePages } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { Line } from '../ui/rich';
 import { ClassCode, FirstClass, className, useMove, useTeacherTarget } from './forms';
 import { ClassGrid } from './Classes';
 import { useAdd } from './CreateMenu';
-import { LiveExam } from './Exams';
+import { LiveExam, Planned } from './Exams';
 import { GradingStack } from './Grading';
 
 const STEPS = [
@@ -57,7 +57,8 @@ const Unreleased: FC<{ exam: Exam; color: string; klass: string }> = ({ exam: e,
             disabled={busy}
             onClick={async () => {
               if (await act('exam.release', { id: e.id })) toast('Hasil dibuka. Siswa mendapat kabar.');
-            }}>
+            }}
+          >
             Buka hasilnya
           </button>
           <Link className="lk" href={`/teacher/ujian/${e.id}`}>
@@ -66,6 +67,59 @@ const Unreleased: FC<{ exam: Exam; color: string; klass: string }> = ({ exam: e,
         </div>
       </div>
     </article>
+  );
+};
+
+interface ToSee {
+  key: string;
+  count: number | string;
+  color: string;
+  title: string;
+  about: string;
+  href: string;
+}
+/** What else waits for this teacher, beside the answer that is open for grading. */
+const Beside: FC<{ live: Exam[]; unreleased: Exam[]; soon?: Exam; waiting: ToSee[] }> = ({ live, unreleased, soon, waiting }) => {
+  const known = byId(useRoom().classes);
+  const [running, livePager] = usePages(live, 1);
+  const [ended, endedPager] = usePages(unreleased, live.length ? 1 : 2);
+  const [rows, pager] = usePages(waiting, live.length || unreleased.length ? 2 : 3);
+  return (
+    <div className="ssp">
+      {live.length > 0 && (
+        <section>
+          <h2>Sedang berlangsung</h2>
+          {running.map((e) => (
+            <LiveExam key={e.id} exam={e} klass={known.get(e.classId)!} />
+          ))}
+          {livePager}
+        </section>
+      )}
+      {unreleased.length > 0 && (
+        <section>
+          <h2>Hasil belum dibuka</h2>
+          {ended.map((e) => (
+            <Unreleased key={e.id} exam={e} color={classColor(known.get(e.classId)!)} klass={className(known.get(e.classId)!)} />
+          ))}
+          {endedPager}
+        </section>
+      )}
+      {waiting.length > 0 && (
+        <section>
+          <h2>Perlu kamu lihat</h2>
+          {rows.map((x) => (
+            <Row key={x.key} href={x.href} tile={<NumberTile color={x.color}>{x.count}</NumberTile>} title={x.title} sub={x.about} />
+          ))}
+          {pager}
+        </section>
+      )}
+      {soon && !live.length && (
+        <section>
+          <h2>Ujian berikutnya</h2>
+          <Planned exam={soon} klass={known.get(soon.classId)!} />
+        </section>
+      )}
+    </div>
   );
 };
 
@@ -106,6 +160,24 @@ export const TeacherHome: FC = () => {
   const waiting = room.assignments.filter((a) => known.has(a.classId)).reduce((n, a) => n + a.submitted - a.graded, 0);
   const live = room.exams.filter((e) => known.has(e.classId) && phase(e) === 'open' && (e.closesAt || e.working || (e.opensAt && dayKey(e.opensAt) === today())));
   const unreleased = room.exams.filter((e) => known.has(e.classId) && phase(e) === 'over' && !e.released && e.finished > 0);
+  const soon = room.exams.filter((e) => known.has(e.classId) && phase(e) === 'soon').sort((a, b) => (a.opensAt ?? '').localeCompare(b.opensAt ?? ''))[0];
+  const toSee: ToSee[] = [
+    ...room.assignments
+      .filter((a) => known.has(a.classId) && a.submitted > a.graded)
+      .map((a) => ({
+        key: a.id,
+        count: a.submitted - a.graded,
+        color: classColor(known.get(a.classId)!),
+        title: a.title,
+        about: `${className(known.get(a.classId)!)}, ${a.submitted} dari ${known.get(a.classId)!.students} mengumpulkan`,
+        href: `/teacher/nilai/${a.id}`,
+      })),
+    // Open without a closing time and nobody in it: easy to forget.
+    ...room.exams
+      .filter((e) => known.has(e.classId) && phase(e) === 'open' && !live.includes(e))
+      .map((e) => ({ key: e.id, count: e.finished, color: classColor(known.get(e.classId)!), title: e.title, about: `${className(known.get(e.classId)!)}, ujian ini masih terbuka`, href: `/teacher/ujian/${e.id}` })),
+  ];
+  const beside = live.length + unreleased.length + toSee.length > 0 || !!soon;
   const lonely = classes.find((k) => !k.students);
   const agenda = teacherAgenda(room);
   const starting = classes.every((k) => !k.students);
@@ -116,8 +188,15 @@ export const TeacherHome: FC = () => {
           <>
             Halo, <Mark color="#1e82ff">{first}.</Mark>
           </>
-        }>
-        {starting ? 'Kelasmu sudah jadi. Sekarang tinggal mengajak siswanya.' : waiting ? `${waiting} jawaban siswa menunggu dinilai${live.length ? ', dan ada ujian yang sedang berlangsung' : ''}.` : live.length ? 'Ada ujian yang sedang berlangsung.' : 'Semua jawaban siswa sudah dinilai.'}
+        }
+      >
+        {starting
+          ? 'Kelasmu sudah jadi. Sekarang tinggal mengajak siswanya.'
+          : waiting
+            ? `${waiting} jawaban siswa menunggu dinilai${live.length ? ', dan ada ujian yang sedang berlangsung' : ''}.`
+            : live.length
+              ? 'Ada ujian yang sedang berlangsung.'
+              : 'Semua jawaban siswa sudah dinilai.'}
       </Head>
       {starting && lonely ? (
         <>
@@ -127,28 +206,14 @@ export const TeacherHome: FC = () => {
           <Steps done={agenda.length ? 3 : 1} />
         </>
       ) : (
-        <section className={`dk nli ${live.length || unreleased.length ? '' : 'st1'}`}>
+        <section className={`dk nli ${beside ? '' : 'st1'}`}>
           <div>
             <div className="kpl">
               <h2>Jawaban yang masuk</h2>
             </div>
             <GradingStack />
           </div>
-          {(live.length > 0 || unreleased.length > 0) && (
-            <div className="ssp">
-              {live.length > 0 && (
-                <div className="kpl">
-                  <h2>Sedang berlangsung</h2>
-                </div>
-              )}
-              {live.slice(0, 2).map((e) => (
-                <LiveExam key={e.id} exam={e} klass={known.get(e.classId)!} />
-              ))}
-              {unreleased.slice(0, 3).map((e) => (
-                <Unreleased key={e.id} exam={e} color={classColor(known.get(e.classId)!)} klass={className(known.get(e.classId)!)} />
-              ))}
-            </div>
-          )}
+          {beside && <Beside live={live} unreleased={unreleased} soon={soon} waiting={toSee} />}
         </section>
       )}
       <Week

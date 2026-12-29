@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     const decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
     const userDoc = await adminDb.collection('users').doc(decoded.uid).get();
 
-    if (!userDoc.exists) {
+    if (!userDoc.exists()) {
       return NextResponse.json({ error: 'User profile not found' }, { status: 404 });
     }
 

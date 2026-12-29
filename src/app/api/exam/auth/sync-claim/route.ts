@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
     // Verify user exists in exam_users
     const userDoc = await adminDb.collection('exam_users').doc(decoded.uid).get();
-    if (!userDoc.exists) {
+    if (!userDoc.exists()) {
       return NextResponse.json({ error: 'User tidak ditemukan' }, { status: 404 });
     }
 

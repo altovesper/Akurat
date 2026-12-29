@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const doc = await adminDb.collection(CONFIG_COLLECTION).doc(CONFIG_DOC).get();
-    const config = doc.exists ? { ...defaultConfig, ...doc.data() } : defaultConfig;
+    const config = doc.exists() ? { ...defaultConfig, ...doc.data() } : defaultConfig;
     return NextResponse.json({ config });
   } catch (err) {
     console.error('[admin/config GET]', err);
@@ -93,7 +93,7 @@ export async function PATCH(req: NextRequest) {
 
     // Return merged config
     const doc = await adminDb.collection(CONFIG_COLLECTION).doc(CONFIG_DOC).get();
-    const config = doc.exists ? { ...defaultConfig, ...doc.data() } : defaultConfig;
+    const config = doc.exists() ? { ...defaultConfig, ...doc.data() } : defaultConfig;
 
     return NextResponse.json({ config });
   } catch (err) {

@@ -7,22 +7,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuth } from 'firebase-admin/auth';
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { Pool, type PoolClient } from 'pg';
-import { notifyDirectMessage } from '@/lib/notify';
+import { source } from '@/lib/pg-firestore';
 import {
   COLLECTION_ACCESS,
   ForbiddenError,
   canAccess,
-  describeScope,
-  docMatchesScope,
-  enforceWriteScope,
   isOwner,
-  scopeSqlClause,
   stripProtectedFields,
   writeOwnerField,
   type AccessLevel,
   type CollectionRule,
   type DataUser,
-  type ScopeSpec,
 } from '@/lib/data-access';
 
 // Init Firebase Admin (for auth verification only)
@@ -152,7 +147,7 @@ async function verifyAuth(req: NextRequest): Promise<{ uid: string; role?: strin
     const app = getAdminApp();
     const decoded = await getAuth(app).verifyIdToken(authHeader.slice(7));
     const res = await pool.query(
-      "SELECT data->>'role' AS role FROM documents WHERE collection = 'users' AND id = $1",
+      "SELECT data->>'role' AS role FROM legacy_documents WHERE collection = 'users' AND id = $1",
       [decoded.uid],
     );
     const dbRole = res.rows[0]?.role as string | undefined;
@@ -162,28 +157,10 @@ async function verifyAuth(req: NextRequest): Promise<{ uid: string; role?: strin
   }
 }
 
-// ===== Scope helpers =====
 type Db = { query: (text: string, values?: unknown[]) => Promise<{ rows: Array<Record<string, unknown>> }> };
 
 function asDb(c: Pool | PoolClient): Db {
   return { query: (text, values) => c.query(text, values) };
-}
-
-async function loadClassIds(user: DataUser, db: Db = asDb(pool)): Promise<string[]> {
-  const res = user.role === 'teacher'
-    ? await db.query(
-        "SELECT id FROM documents WHERE collection = 'classes' AND data->>'teacherId' = $1",
-        [user.uid],
-      )
-    : await db.query(
-        "SELECT id FROM documents WHERE collection = 'classes' AND data->'studentIds' @> $1::jsonb",
-        [JSON.stringify([user.uid])],
-      );
-  return res.rows.map((r) => r.id as string);
-}
-
-async function classIdsFor(spec: ScopeSpec | null, user: DataUser, db?: Db): Promise<string[]> {
-  return spec?.kind === 'class-member' ? loadClassIds(user, db) : [];
 }
 
 // ===== Helpers =====
@@ -272,7 +249,7 @@ export async function GET(req: NextRequest, { params }: { params: { path: string
 
   try {
     if (docId) {
-      const res = await pool.query('SELECT data FROM documents WHERE collection = $1 AND id = $2', [collection, docId]);
+      const res = await pool.query(`SELECT data FROM ${source(collection)} WHERE collection = $1 AND id = $2`, [collection, docId]);
       const exists = res.rows.length > 0;
       const docData = exists ? deserializeValue(res.rows[0].data) as Record<string, unknown> : undefined;
 
@@ -280,14 +257,6 @@ export async function GET(req: NextRequest, { params }: { params: { path: string
       if (exists && access === 'owner' && rules && !isOwner(rules, docData!, user)) {
         // Fallback: allow if document ID matches user UID (common for exam_users, users)
         if (docId !== user.uid) {
-          return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-        }
-      }
-
-      const docScope = describeScope(collection, user);
-      if (exists && docScope) {
-        const classIds = await classIdsFor(docScope, user);
-        if (!docMatchesScope(docScope, docData!, user, classIds)) {
           return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
         }
       }
@@ -308,19 +277,13 @@ export async function GET(req: NextRequest, { params }: { params: { path: string
     const offsetParam = url.searchParams.get('offset');
 
     const params2: unknown[] = [collection];
-    let sql = 'SELECT id, data FROM documents WHERE collection = $1';
+    let sql = `SELECT id, data FROM ${source(collection)} WHERE collection = $1`;
 
     // For owner-scoped access, inject an owner filter
     if (access === 'owner' && rules?.ownerField) {
       const safeOwner = rules.ownerField.replace(/[^a-zA-Z0-9_.]/g, '');
       params2.push(user.uid);
       sql += ` AND data->>'${safeOwner}' = $${params2.length}`;
-    }
-
-    const listScope = describeScope(collection, user);
-    if (listScope) {
-      const classIds = await classIdsFor(listScope, user);
-      sql += ` AND ${scopeSqlClause(listScope, user, classIds, params2)}`;
     }
 
     const andClauses: string[] = [];
@@ -399,7 +362,7 @@ function errorResponse(e: unknown) {
 
 async function fetchExisting(db: Db, collection: string, id: string | null | undefined): Promise<Record<string, unknown> | null> {
   if (!id) return null;
-  const res = await db.query('SELECT data FROM documents WHERE collection = $1 AND id = $2', [collection, id]);
+  const res = await db.query(`SELECT data FROM ${source(collection)} WHERE collection = $1 AND id = $2`, [collection, id]);
   return res.rows[0] ? (res.rows[0].data as Record<string, unknown>) : null;
 }
 
@@ -417,8 +380,7 @@ function preserveProtected(
 }
 
 /**
- * Checks ownership and scope for a write. `incoming` is mutated to force the
- * owner field and scope field. Pass null for deletes. Returns the stored doc.
+ * Checks ownership for a write. `incoming` is mutated to force the owner field. Pass null for deletes. Returns the stored doc.
  */
 async function guardWrite(
   db: Db,
@@ -435,15 +397,12 @@ async function guardWrite(
     throw new ForbiddenError();
   }
   if (incoming && access === 'owner' && ownerField) incoming[ownerField] = user.uid;
-
-  const spec = describeScope(collection, user);
-  const classIds = await classIdsFor(spec, user, db);
-  enforceWriteScope(collection, user, existing, incoming ?? {}, classIds);
   return existing;
 }
 
-const UPSERT_SQL =
-  'INSERT INTO documents (collection, id, data) VALUES ($1,$2,$3::jsonb) ON CONFLICT (collection,id) DO UPDATE SET data=$3::jsonb, updated_at=now()';
+// The view behind moved collections handles existing rows itself and does not accept ON CONFLICT.
+const upsertSql = (collection: string) =>
+  `INSERT INTO ${source(collection)} (collection, id, data) VALUES ($1,$2,$3::jsonb)${source(collection) === 'documents' ? ' ON CONFLICT (collection,id) DO UPDATE SET data=$3::jsonb, updated_at=now()' : ''}`;
 
 export async function POST(req: NextRequest, { params }: { params: { path: string[] } }) {
   const user = await verifyAuth(req);
@@ -465,7 +424,7 @@ export async function POST(req: NextRequest, { params }: { params: { path: strin
 
         if (op.type === 'delete') {
           await guardWrite(db, op.collection, op.id, user, access, opRules, null);
-          await client.query('DELETE FROM documents WHERE collection=$1 AND id=$2', [op.collection, op.id]);
+          await client.query(`DELETE FROM ${source(op.collection)} WHERE collection=$1 AND id=$2`, [op.collection, op.id]);
           continue;
         }
 
@@ -476,11 +435,11 @@ export async function POST(req: NextRequest, { params }: { params: { path: strin
           const base = op.merge && existing ? existing : {};
           const next = applySentinels(base, incoming);
           if (!op.merge) preserveProtected(opRules, existing, next, user);
-          await client.query(UPSERT_SQL, [op.collection, op.id, JSON.stringify(next)]);
+          await client.query(upsertSql(op.collection), [op.collection, op.id, JSON.stringify(next)]);
         } else if (op.type === 'update') {
           if (!existing) throw new Error('Document not found');
           const merged = applySentinels(existing, incoming);
-          await client.query('UPDATE documents SET data=$3::jsonb, updated_at=now() WHERE collection=$1 AND id=$2', [op.collection, op.id, JSON.stringify(merged)]);
+          await client.query(`UPDATE ${source(op.collection)} SET data=$3::jsonb, updated_at=now() WHERE collection=$1 AND id=$2`, [op.collection, op.id, JSON.stringify(merged)]);
         }
       }
       await client.query('COMMIT');
@@ -507,8 +466,7 @@ export async function POST(req: NextRequest, { params }: { params: { path: strin
 
     const data = applySentinels({}, incoming);
     const id = body.id || generateId();
-    await pool.query('INSERT INTO documents (collection, id, data) VALUES ($1,$2,$3::jsonb)', [collection, id, JSON.stringify(data)]);
-    if (collection === 'messages') await notifyDirectMessage(data);
+    await pool.query(`INSERT INTO ${source(collection)} (collection, id, data) VALUES ($1,$2,$3::jsonb)`, [collection, id, JSON.stringify(data)]);
     return NextResponse.json({ id });
   } catch (e) {
     return errorResponse(e);
@@ -531,9 +489,12 @@ export async function PUT(req: NextRequest, { params }: { params: { path: string
     const incoming = stripProtectedFields(rules ?? EMPTY_RULES, serializeValue(body.data || {}), user);
     const existing = await guardWrite(asDb(pool), collection, docId, user, access, rules, incoming);
 
+    // Signing in to an account whose profile was never stored: there is nothing to merge into.
+    if (body.merge && !existing && collection === 'users' && !incoming.email) return NextResponse.json({ ok: true });
+
     const next = applySentinels(body.merge && existing ? existing : {}, incoming);
     if (!body.merge) preserveProtected(rules, existing, next, user);
-    await pool.query(UPSERT_SQL, [collection, docId, JSON.stringify(next)]);
+    await pool.query(upsertSql(collection), [collection, docId, JSON.stringify(next)]);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return errorResponse(e);
@@ -558,7 +519,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { path: stri
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const merged = applySentinels(existing, incoming);
-    await pool.query('UPDATE documents SET data=$3::jsonb, updated_at=now() WHERE collection=$1 AND id=$2', [collection, docId, JSON.stringify(merged)]);
+    await pool.query(`UPDATE ${source(collection)} SET data=$3::jsonb, updated_at=now() WHERE collection=$1 AND id=$2`, [collection, docId, JSON.stringify(merged)]);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return errorResponse(e);
@@ -578,7 +539,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { path: str
 
   try {
     await guardWrite(asDb(pool), collection, docId, user, access, rules, null);
-    await pool.query('DELETE FROM documents WHERE collection = $1 AND id = $2', [collection, docId]);
+    await pool.query(`DELETE FROM ${source(collection)} WHERE collection = $1 AND id = $2`, [collection, docId]);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return errorResponse(e);

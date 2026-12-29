@@ -15,7 +15,7 @@ export async function PATCH(
   const body = await req.json();
   const ref = adminDb.collection('materials').doc(params.id);
   const snap = await ref.get();
-  if (!snap.exists) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!snap.exists()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const allowed = ['title', 'description', 'topic', 'subtopic', 'content',
     'estimatedTime', 'status', 'order', 'learningObjectives', 'prerequisites', 'taxonomy'];
@@ -44,7 +44,7 @@ export async function DELETE(
 
   const ref = adminDb.collection('materials').doc(params.id);
   const snap = await ref.get();
-  if (!snap.exists) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!snap.exists()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const data = snap.data();
   await ref.delete();

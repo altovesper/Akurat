@@ -10,6 +10,14 @@ export const dynamic = 'force-dynamic';
 let ujianCache: { data: unknown; timestamp: number } | null = null;
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
+/** A write the database refuses for a reason the admin can act on. */
+function refusal(error: unknown) {
+  const { code, message } = error as { code?: string; message?: string };
+  if (code === 'AK400') return NextResponse.json({ error: message }, { status: 400 });
+  console.error(error);
+  return NextResponse.json({ error: 'Perubahannya gagal disimpan. Coba lagi.' }, { status: 500 });
+}
+
 function tsToIso(ts: Record<string, number> | null | undefined): string | null {
   if (!ts) return null;
   const secs = ts.seconds ?? ts._seconds;
@@ -157,11 +165,10 @@ export async function POST(req: NextRequest) {
     joinCode: randomBytes(4).toString('hex').slice(0, 6).toUpperCase(),
   } : data;
 
-  const docRef = await adminDb.collection(collection).add({
-    ...payload,
-    createdAt: FieldValue.serverTimestamp(),
-    createdBy: admin.uid,
-  });
+  const docRef = adminDb.collection(collection).doc();
+  try {
+    await docRef.set({ ...payload, createdAt: FieldValue.serverTimestamp(), createdBy: admin.uid });
+  } catch (error) { return refusal(error); }
 
   await adminDb.collection('audit_logs').add({
     actorId: admin.uid, actorRole: 'admin', action: `create_${collection}`,
@@ -182,7 +189,9 @@ export async function PATCH(req: NextRequest) {
   const allowed = ['classes', 'exam_schedules', 'exam_questions', 'exam_sessions'];
   if (!allowed.includes(collection) || !id) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
 
-  await adminDb.collection(collection).doc(id).update(data);
+  try {
+    await adminDb.collection(collection).doc(id).update(data);
+  } catch (error) { return refusal(error); }
 
   await adminDb.collection('audit_logs').add({
     actorId: admin.uid, actorRole: 'admin', action: `update_${collection}`,
@@ -208,7 +217,9 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
 
-  await adminDb.collection(collection).doc(id).delete();
+  try {
+    await adminDb.collection(collection).doc(id).delete();
+  } catch (error) { return refusal(error); }
 
   await adminDb.collection('audit_logs').add({
     actorId: admin.uid, actorRole: 'admin', action: `delete_${collection}`,

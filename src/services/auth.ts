@@ -25,7 +25,18 @@ import { UserRole, UserProfile } from '@/types/firestore';
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export async function signUp(
+/** The browser reports a new account before its profile is stored, so whoever reads the profile waits for this. */
+let storing: Promise<unknown> = Promise.resolve();
+export const profileStored = () => storing;
+function whileStoring<T>(work: () => Promise<T>): Promise<T> {
+  const run = work();
+  storing = run.catch(() => undefined);
+  return run;
+}
+
+export const signUp = (...account: Parameters<typeof register>) => whileStoring(() => register(...account));
+
+async function register(
   email: string,
   password: string,
   displayName: string,
@@ -96,7 +107,9 @@ export async function signIn(
   }
 }
 
-export async function signInWithGoogle(): Promise<'popup' | 'redirect'> {
+export const signInWithGoogle = () => whileStoring(openGoogle);
+
+async function openGoogle(): Promise<'popup' | 'redirect'> {
   try {
     const { user } = await signInWithPopup(auth, googleProvider);
     await _syncGoogleUser(user);

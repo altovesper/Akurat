@@ -22,7 +22,7 @@ export async function GET(
 
   try {
     const userDoc = await adminDb.collection('exam_users').doc(params.uid).get();
-    if (!userDoc.exists) {
+    if (!userDoc.exists()) {
       return NextResponse.json({ error: 'User tidak ditemukan' }, { status: 404 });
     }
 

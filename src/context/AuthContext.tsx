@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { getUserProfile } from '@/services/auth';
+import { getUserProfile, profileStored } from '@/services/auth';
 import { UserProfile } from '@/types/firestore';
 
 /**
@@ -49,6 +49,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   const loadProfile = useCallback(async (firebaseUser: User) => {
     try {
+      await profileStored();
       const userProfile = await getUserProfile(firebaseUser.uid);
       setProfile(userProfile);
       setProfileStatus(userProfile ? 'ready' : 'missing');
@@ -79,7 +80,8 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   const refreshProfile = useCallback(async () => {
     if (!auth.currentUser) return;
-    setProfileStatus('loading');
+    // A refresh behind an open page must not replace that page with the loader.
+    setProfileStatus((now) => (now === 'ready' ? now : 'loading'));
     await loadProfile(auth.currentUser);
   }, [loadProfile]);
 

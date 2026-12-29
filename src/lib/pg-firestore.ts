@@ -5,11 +5,15 @@
  */
 import { Pool, PoolClient } from 'pg';
 
-const pool = new Pool({
+export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: 10,
   idleTimeoutMillis: 30000,
 });
+
+// These collections live in real tables now. The view answers in the old shape and passes writes on.
+const MOVED = new Set(['users', 'classes', 'materials', 'question_bank', 'exam_questions', 'tp_definitions', 'exam_schedules', 'exam_sessions']);
+export const source = (collection: string) => (MOVED.has(collection) ? 'legacy_documents' : 'documents');
 
 // ===== Timestamp =====
 export class Timestamp {
@@ -202,7 +206,7 @@ function buildWhere(clauses: WhereClause[], params: unknown[]): string {
     const esc = w.field.replace(/'/g, "''");
     const parts = w.field.split('.');
     const path = parts.length > 1
-      ? `data->${parts.map((p) => `'${p.replace(/'/g, "''")}'`).join('->')}`
+      ? `data #>> '{${parts.map((p) => p.replace(/[^\w-]/g, '')).join(',')}}'`
       : `data->>'${esc}'`;
     switch (w.op) {
       case '==': {
@@ -266,7 +270,7 @@ export class DocumentReference {
   constructor(public collection: string, public id: string, private client?: PoolClient) {}
 
   async get() {
-    const q = `SELECT data FROM documents WHERE collection = $1 AND id = $2`;
+    const q = `SELECT data FROM ${source(this.collection)} WHERE collection = $1 AND id = $2`;
     const res = await this.query(q, [this.collection, this.id]);
     const exists = res.rows.length > 0;
     return {
@@ -288,18 +292,23 @@ export class DocumentReference {
     if (opts?.merge) {
       const existing = await this.get();
       const merged = applySentinels((existing.data() as Record<string, unknown>) || {}, serialized);
-      await this.query(
-        `INSERT INTO documents (collection, id, data) VALUES ($1, $2, $3::jsonb)
-         ON CONFLICT (collection, id) DO UPDATE SET data = $3::jsonb, updated_at = now()`,
-        [this.collection, this.id, JSON.stringify(serializeValue(merged) as Record<string, unknown>)]
-      );
+      await this.write(JSON.stringify(serializeValue(merged) as Record<string, unknown>));
     } else {
+      await this.write(json);
+    }
+  }
+
+  private async write(json: string) {
+    if (!MOVED.has(this.collection)) {
       await this.query(
         `INSERT INTO documents (collection, id, data) VALUES ($1, $2, $3::jsonb)
          ON CONFLICT (collection, id) DO UPDATE SET data = $3::jsonb, updated_at = now()`,
-        [this.collection, this.id, json]
+        [this.collection, this.id, json],
       );
+      return;
     }
+    const changed = await this.query('UPDATE legacy_documents SET data = $3::jsonb WHERE collection = $1 AND id = $2', [this.collection, this.id, json]);
+    if (!changed.rowCount) await this.query('INSERT INTO legacy_documents (collection, id, data) VALUES ($1, $2, $3::jsonb)', [this.collection, this.id, json]);
   }
 
   async update(data: Record<string, unknown>) {
@@ -309,13 +318,13 @@ export class DocumentReference {
     const serialized = serializeValue(data) as Record<string, unknown>;
     const processed = applySentinels(current, serialized);
     await this.query(
-      `UPDATE documents SET data = $3::jsonb, updated_at = now() WHERE collection = $1 AND id = $2`,
+      `UPDATE ${source(this.collection)} SET data = $3::jsonb, updated_at = now() WHERE collection = $1 AND id = $2`,
       [this.collection, this.id, JSON.stringify(serializeValue(processed) as Record<string, unknown>)]
     );
   }
 
   async delete() {
-    await this.query(`DELETE FROM documents WHERE collection = $1 AND id = $2`, [this.collection, this.id]);
+    await this.query(`DELETE FROM ${source(this.collection)} WHERE collection = $1 AND id = $2`, [this.collection, this.id]);
   }
 
   private async query(text: string, params: unknown[]) {
@@ -363,7 +372,7 @@ export class Query {
 
   async get() {
     const params: unknown[] = [this.collection];
-    let sql = `SELECT id, data FROM documents WHERE collection = $1`;
+    let sql = `SELECT id, data FROM ${source(this.collection)} WHERE collection = $1`;
     if (this.wheres.length) {
       sql += ' AND ' + buildWhere(this.wheres, params);
     }
@@ -392,7 +401,7 @@ export class Query {
     return {
       get: async () => {
         const params: unknown[] = [this.collection];
-        let sql = `SELECT count(*)::int AS n FROM documents WHERE collection = $1`;
+        let sql = `SELECT count(*)::int AS n FROM ${source(this.collection)} WHERE collection = $1`;
         if (this.wheres.length) sql += ' AND ' + buildWhere(this.wheres, params);
         const res = await this.query(sql, params);
         const n = res.rows[0]?.n || 0;

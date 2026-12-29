@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
   // Check if already exists
   const existingDoc = await adminDb.collection('exam_users').doc(decoded.uid).get();
-  if (existingDoc.exists) {
+  if (existingDoc.exists()) {
     return NextResponse.json({ error: 'Akun sudah terdaftar' }, { status: 409 });
   }
 

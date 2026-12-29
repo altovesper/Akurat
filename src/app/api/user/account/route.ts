@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { FieldValue } from '@/lib/pg-firestore';
+import { pool } from '@/lib/pg-firestore';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 
 export const dynamic = 'force-dynamic';
@@ -47,13 +47,11 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    const classes = await adminDb.collection('classes').where('studentIds', 'array-contains', decoded.uid).get();
-    for (const cls of classes.docs) {
-      await cls.ref.update({ studentIds: FieldValue.arrayRemove(decoded.uid) });
+    const left = await pool.query("UPDATE class_members SET left_at = now() WHERE left_at IS NULL AND user_id = (SELECT id FROM users WHERE auth_uid = $1)", [decoded.uid]);
+    // Private things go with the account. Grades stay with the class, without the name.
+    for (const table of ['notifications', 'study_plan_items', 'student_notes']) {
+      await pool.query(`DELETE FROM ${table} WHERE ${table === 'student_notes' ? 'student_id' : 'user_id'} = (SELECT id FROM users WHERE auth_uid = $1)`, [decoded.uid]);
     }
-
-    const notifications = await adminDb.collection('notifications').where('userId', '==', decoded.uid).get();
-    for (const n of notifications.docs) await n.ref.delete();
 
     await adminDb.collection('audit_logs').add({
       actorId: decoded.uid,
@@ -61,7 +59,7 @@ export async function DELETE(req: NextRequest) {
       action: 'delete_own_account',
       targetId: decoded.uid,
       targetType: 'user',
-      details: { classesLeft: classes.docs.length },
+      details: { classesLeft: left.rowCount ?? 0 },
       timestamp: new Date(),
     });
 

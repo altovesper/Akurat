@@ -21,7 +21,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   const reference = adminDb.collection('taxonomy_nodes').doc(params.id);
   const current = await reference.get();
-  if (!current.exists) return NextResponse.json({ error: 'Taxonomy tidak ditemukan.' }, { status: 404 });
+  if (!current.exists()) return NextResponse.json({ error: 'Taxonomy tidak ditemukan.' }, { status: 404 });
 
   const body = await req.json() as Record<string, unknown>;
   const update: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
@@ -41,7 +41,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     let ancestorIds: string[] = [];
     if (parentId) {
       const parent = await adminDb.collection('taxonomy_nodes').doc(parentId).get();
-      if (!parent.exists || (parent.data()?.ancestorIds ?? []).includes(params.id)) {
+      if (!parent.exists() || (parent.data()?.ancestorIds ?? []).includes(params.id)) {
         return NextResponse.json({ error: 'Pemindahan akan membuat struktur kategori berputar.' }, { status: 400 });
       }
       ancestorIds = [...(parent.data()?.ancestorIds ?? []), parentId];

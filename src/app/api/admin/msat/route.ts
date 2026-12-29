@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
 
   // Verify admin role
   const userDoc = await adminDb.collection('users').doc(decoded.uid).get();
-  if (!userDoc.exists || userDoc.data()?.role !== 'admin') {
+  if (!userDoc.exists() || userDoc.data()?.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

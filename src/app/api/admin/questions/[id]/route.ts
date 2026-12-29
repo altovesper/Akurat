@@ -14,7 +14,7 @@ export async function PATCH(
   const body = await req.json();
   const ref = adminDb.collection('question_bank').doc(params.id);
   const snap = await ref.get();
-  if (!snap.exists) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!snap.exists()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const allowed = ['topic', 'subtopic', 'difficulty', 'stem', 'options', 'correctAnswer',
     'explanation', 'baseTime', 'status', 'misconceptions', 'taxonomy'];
@@ -43,7 +43,7 @@ export async function DELETE(
 
   const ref = adminDb.collection('question_bank').doc(params.id);
   const snap = await ref.get();
-  if (!snap.exists) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!snap.exists()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   await ref.delete();
 

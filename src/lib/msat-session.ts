@@ -222,3 +222,19 @@ export function isSessionOverdue(
   const deadline = sessionDeadlineMs(session, exam);
   return deadline !== null && nowMs > deadline;
 }
+
+/** An exam without a closing time is closed this long after it was last opened. */
+export const EXAM_OPEN_LIMIT_MS = 7 * 24 * 60 * 60_000;
+/** Time after the last participant could have finished before the exam is closed for everyone. */
+export const EXAM_CLOSE_GRACE_MS = 15 * 60_000;
+
+/**
+ * When an exam is closed for everyone, whether the admin did it or not. Those
+ * who joined just before the closing time still get one full attempt.
+ */
+export function examShutsAtMs(exam: ExamTiming & { expiresAt?: unknown; scheduledAt?: unknown; createdAt?: unknown; activatedAt?: unknown }): number | null {
+  const closes = toMillis(exam.expiresAt);
+  if (closes !== null) return Math.max(closes, toMillis(exam.activatedAt) ?? 0) + plannedSessionMs(exam) + EXAM_CLOSE_GRACE_MS;
+  const opened = [exam.scheduledAt, exam.createdAt, exam.activatedAt].map(toMillis).filter((v): v is number => v !== null);
+  return opened.length ? Math.max(...opened) + EXAM_OPEN_LIMIT_MS : null;
+}

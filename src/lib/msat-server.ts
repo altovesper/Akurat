@@ -96,12 +96,17 @@ export async function expireIfOverdue(sessionId: string, examHint?: Data | null)
   if (peek.status !== 'in_progress' && peek.status !== 'on_break') return peek.status as string;
   const exam = examHint !== undefined ? examHint : await loadExam(peek.examId);
   if (!isSessionOverdue(peek, exam, Date.now())) return peek.status as string;
+  return endSession(sessionId, (session) => isSessionOverdue(session, exam, Date.now()));
+}
 
+/** Ends a running attempt and scores what was saved, if it still has to end once the attempt is locked. */
+export async function endSession(sessionId: string, mustEnd: (session: Data) => boolean): Promise<string> {
+  const ref = sessionRef(sessionId);
   return runTransaction(async (tx) => {
     await tx.lock(`msat_session:${sessionId}`);
     const snap = await tx.get(ref);
     const session = snap.data() as Data;
-    if (!isSessionOverdue(session, exam, Date.now())) return session.status as string;
+    if ((session.status !== 'in_progress' && session.status !== 'on_break') || !mustEnd(session)) return session.status as string;
 
     const stage = session.currentStage as number;
     const state = (session.stageState as Record<string, StageState> | undefined)?.[String(stage)];

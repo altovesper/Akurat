@@ -136,21 +136,25 @@ const lines = (value: string) =>
     .filter(Boolean);
 const estimate = (parts: Part[]) => Math.max(5, Math.round(parts.reduce((n, p) => n + p.pieces.reduce((k, x) => k + x.text.length / 220 + (x.media.length ? 2 : 0), 0) + p.quizzes.length, 0) + 3));
 
+/** The admin writes from the admin pages, a teacher from their own. */
+export const materialsHome = (role: string) => (role === 'admin' ? '/admin/content' : '/teacher/materials');
+
 export const MaterialEditor: FC<{ id?: string; copy?: string }> = ({ id, copy }) => {
   const room = useRoom();
+  const home = materialsHome(room.me.role);
   const wanted = id ?? copy;
   const { data, error } = useView(wanted ? 'material' : null, { id: wanted }, 0);
   const m = room.materials.find((x) => x.id === wanted);
   if (wanted && (!m || (id && !m.mine && room.me.role !== 'admin')))
     return (
       <Page title="Materi" scene="teacherWrite">
-        <Back href="/teacher/materials">Materi</Back>
+        <Back href={home}>Materi</Back>
         <Empty
           board={text('?')}
           color="ungu"
           title={m ? 'Materi ini milik guru lain.' : 'Materi ini tidak ada.'}
           action={
-            <Link className="btn" href={m ? `/teacher/materials/tulis?salin=${m.id}` : '/teacher/materials'}>
+            <Link className="btn" href={m ? `${home}/tulis?salin=${m.id}` : home}>
               {m ? 'Buat salinannya' : 'Lihat semua materi'}
             </Link>
           }
@@ -162,7 +166,7 @@ export const MaterialEditor: FC<{ id?: string; copy?: string }> = ({ id, copy })
   if (wanted && !data)
     return (
       <Page title="Materi" scene="teacherWrite">
-        <Back href="/teacher/materials">Materi</Back>
+        <Back href={home}>Materi</Back>
         <p className="p" role="status">
           {error ? 'Isinya belum bisa dibuka. Cek internetmu, lalu coba lagi.' : 'Mengambil isi materinya.'}
         </p>
@@ -174,6 +178,7 @@ export const MaterialEditor: FC<{ id?: string; copy?: string }> = ({ id, copy })
 
 const Form: FC<{ id?: string; copy: boolean; material?: Material; detail?: MaterialDetail; classes: string[] }> = ({ id, copy, material, detail, classes }) => {
   const room = useRoom();
+  const home = materialsHome(room.me.role);
   const router = useRouter();
   const { act, busy } = useAct();
   const { open, toast } = useSheet();
@@ -228,7 +233,7 @@ const Form: FC<{ id?: string; copy: boolean; material?: Material; detail?: Mater
     const changed = d.classes.length !== classes.length || d.classes.some((x) => !classes.includes(x));
     if (!draft && changed && !(await act('class.share', { materialId: done.materialId, classIds: d.classes }))) return;
     saved.current = true;
-    router.push('/teacher/materials');
+    router.push(home);
     const names = room.classes
       .filter((k) => d.classes.includes(k.id))
       .map((k) => k.name)
@@ -271,7 +276,7 @@ const Form: FC<{ id?: string; copy: boolean; material?: Material; detail?: Mater
           }}
         >
           <div>
-            <Back href="/teacher/materials">Materi</Back>
+            <Back href={home}>Materi</Back>
             <h1>{id ? 'Ubah materi' : copy ? 'Salin materi' : 'Buat materi'}</h1>
           </div>
           <div>

@@ -156,7 +156,7 @@ const SCENES = {
   materials: [disc('merah', 205, 'width:32vw;right:-10vw;top:-10vw'), shape('wave', 'biru', 'width:max(26vw,220px);right:-4vw;bottom:-70px')],
   practice: [disc('biru', 200, 'width:36vw;right:-10vw;top:-10vw'), shape('flask', 'kuning', 'width:max(20vw,190px);right:2vw;bottom:-40px')],
   exam: [disc('ungu', 205, 'width:46vw;right:-13vw;top:-9vw'), shape('atom', 'ungu', 'width:max(27vw,230px);left:-7vw;bottom:-60px')],
-  result: [disc('ungu', 200, 'width:36vw;right:-11vw;top:-11vw'), shape('wave', 'biru', 'width:max(24vw,210px);left:-8vw;bottom:-70px')],
+  result: [disc('ungu', 200, 'width:36vw;right:-11vw;top:-11vw'), shape('wave', 'biru', 'width:max(18vw,170px);left:-9vw;bottom:-90px')],
   messages: [disc('ungu', 200, 'width:34vw;right:-10vw;top:-10vw'), shape('molecule', 'biru', 'width:max(16vw,160px);left:-4vw;bottom:-30px')],
   account: [disc('biru', 200, 'width:34vw;right:-10vw;top:-10vw')],
   teacherHome: [disc('biru', 200, 'width:40vw;right:-11vw;top:-9vw'), disc('ungu', 20, 'width:26vw;left:-13vw;top:52%'), shape('atom', 'merah', 'width:max(17vw,170px);right:-3vw;bottom:-40px')],
@@ -168,6 +168,10 @@ const SCENES = {
   teacherExamForm: [disc('merah', 205, 'width:32vw;right:-10vw;top:-10vw'), shape('atom', 'biru', 'width:max(20vw,180px);right:0;bottom:-40px'), shape('ring', 'ungu', 'width:max(12vw,130px);left:-6vw;bottom:18%')],
   teacherResults: [disc('ungu', 200, 'width:36vw;right:-11vw;top:-11vw'), shape('wave', 'biru', 'width:max(24vw,210px);left:-8vw;bottom:-70px'), shape('molecule', 'merah', 'width:max(14vw,150px);right:-3vw;bottom:-20px')],
   teacherGrading: [disc('biru', 200, 'width:32vw;right:-10vw;top:-10vw'), shape('flask', 'ungu', 'width:max(15vw,150px);left:-2vw;bottom:-40px'), shape('ring', 'merah', 'width:max(14vw,150px);right:-5vw;bottom:-30px')],
+  examHome: [disc('biru', 205, 'width:46vw;right:-13vw;top:-9vw'), shape('flask', 'biru', 'width:max(13vw,130px);left:-3vw;bottom:-40px'), shape('atom', 'kuning', 'width:max(13vw,130px);right:-3vw;bottom:-40px')],
+  examResult: [disc('biru', 200, 'width:36vw;right:-11vw;top:-11vw'), shape('wave', 'biru', 'width:max(18vw,170px);left:-9vw;bottom:-90px')],
+  examToken: [disc('kuning', 200, 'width:34vw;right:-10vw;top:-10vw'), shape('ring', 'biru', 'width:max(13vw,130px);left:-6vw;bottom:-70px')],
+  examGuide: [disc('biru', 205, 'width:40vw;right:-12vw;top:-10vw'), shape('molecule', 'ungu', 'width:max(16vw,160px);right:-3vw;bottom:-30px')],
 } satisfies Record<string, Item[]>;
 export type Scene = keyof typeof SCENES;
 

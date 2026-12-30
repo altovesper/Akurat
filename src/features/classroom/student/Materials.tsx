@@ -5,7 +5,8 @@ import { useRoom } from '../data';
 import { readShare } from '../lookup';
 import { Page } from '../shell/Page';
 import type { Material } from '../types';
-import { Filter, Head, MaterialTile, SearchBox, TileGrid } from '../ui/kit';
+import { Filter, Head, MaterialTile, SearchBox } from '../ui/kit';
+import { Shelves } from '../ui/Shelves';
 import { readable } from './Home';
 
 /** Groups that keep the order of the list. */
@@ -40,11 +41,16 @@ export const StudentMaterials: FC = () => {
         {done ? `${done} dari ${all.length} sudah selesai kamu baca. Yang berwarna sudah kamu baca, yang titik-titik belum.` : `${all.length} bacaan. Setiap bagian yang kamu baca mewarnai ubinnya.`}
       </Head>
       {names.length > 1 && <Filter value={shelf} onChange={setShelf} options={[['', 'Semua'], ...names.map((n) => [n, n] as const)]} />}
-      <TileGrid key={shelf + q} tall>
-        {found.map((m) => (
-          <MaterialTile key={m.id} material={m} href={`/materi/${m.id}`} />
-        ))}
-      </TileGrid>
+      <Shelves
+        key={shelf}
+        groups={names.length > 1 ? groupBy(found, of) : found.length ? [['', found]] : []}
+        about={(items) => {
+          const read = items.filter((m) => readShare(m) >= 1).length;
+          return read ? `${read} dari ${items.length} selesai` : `${items.length} bacaan`;
+        }}
+        tile={(m) => <MaterialTile material={m} href={`/materi/${m.id}`} />}
+        onMore={shelf || q || names.length < 2 ? undefined : setShelf}
+      />
       {!found.length && <p className="p">{q ? `Tidak ada materi dengan kata “${query}”.` : 'Belum ada materi yang bisa dibaca.'}</p>}
     </Page>
   );

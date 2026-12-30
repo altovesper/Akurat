@@ -12,12 +12,14 @@ import { usePagesOf, useSwipe } from '../reader/pages';
 import { Page } from '../shell/Page';
 import type { Material, MaterialDetail } from '../types';
 import { Ask, SheetFrame, useSheet } from '../ui/Sheet';
-import { Filter, Head, MaterialTile, SearchBox, TileGrid, coverOf, materialColor, saveFile, usePages } from '../ui/kit';
+import { Filter, Head, MaterialTile, SearchBox, coverOf, materialColor, saveFile, usePages } from '../ui/kit';
 import { Icon } from '../ui/icons';
+import { Shelves } from '../ui/Shelves';
 import { Line } from '../ui/rich';
 import { shelves } from '../student/Materials';
 import { materialFile, readMaterials } from './files';
 import { ClassPicker } from './forms';
+import { materialsHome } from './MaterialForm';
 
 export const TeacherMaterials: FC = () => {
   const room = useRoom();
@@ -54,17 +56,20 @@ export const TeacherMaterials: FC = () => {
         {mine.size ? `${published} materi terbit${drafts ? `, ${drafts} masih draf` : ''}.` : `${published} materi siap pakai. Bagikan langsung, atau ubah dulu sesuai caramu mengajar.`}
       </Head>
       {names.length > 1 && <Filter value={shelf} onChange={setShelf} options={[['', 'Semua'], ...names.map((n) => [n, n] as const)]} />}
-      <TileGrid key={shelf + q} tall>
-        {found.map((m) => (
+      <Shelves
+        key={shelf}
+        groups={names.length > 1 ? names.map((n): [string, Material[]] => [n, found.filter((m) => of(m) === n)]).filter(([, items]) => items.length) : found.length ? [['', found]] : []}
+        about={(items) => `${items.length} materi`}
+        onMore={shelf || q || names.length < 2 ? undefined : setShelf}
+        tile={(m) => (
           <MaterialTile
-            key={m.id}
             material={m}
             fill={m.status === 'draft' ? 0 : 1}
             caption={m.status === 'draft' ? 'Draf, belum terlihat siswa' : used(m) ? `Dipakai ${used(m)} kelas` : `${m.minutes} menit`}
             onClick={() => open(<MaterialPeek id={m.id} />, 'lbr')}
           />
-        ))}
-      </TileGrid>
+        )}
+      />
       {!found.length && <p className="p">{q ? `Tidak ada materi dengan kata “${query}”.` : 'Belum ada materi. Tekan Buat untuk menulis yang pertama.'}</p>}
     </Page>
   );
@@ -79,7 +84,8 @@ export const MaterialPeek: FC<{ id: string }> = ({ id }) => {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const m = room.materials.find((x) => x.id === id);
   if (!m) return null;
-  const own = m.mine || room.me.role === 'admin';
+  const admin = room.me.role === 'admin';
+  const own = m.mine || admin;
   const classes = activeClasses(room).filter((k) => k.materialIds.includes(id));
   const draft = m.status === 'draft';
   const setStatus = async (status: Material['status']) => {
@@ -101,7 +107,8 @@ export const MaterialPeek: FC<{ id: string }> = ({ id }) => {
     if (status === 'draft') {
       close();
       toast('Jadi draf. Siswa tidak melihatnya lagi.');
-    } else open(<ShareMaterial id={id} fresh />, 'sdg');
+    } else if (admin) toast('Terbit. Guru bisa membagikannya ke kelas.');
+    else open(<ShareMaterial id={id} fresh />, 'sdg');
   };
   const remove = () =>
     open(
@@ -151,24 +158,26 @@ export const MaterialPeek: FC<{ id: string }> = ({ id }) => {
         </p>
       )}
       <footer>
-        {draft ? (
-          own && (
-            <button type="button" className="btn" disabled={busy || !data} onClick={() => void setStatus('published')}>
-              Terbitkan
-            </button>
-          )
-        ) : (
-          <button type="button" className="btn" onClick={() => open(<ShareMaterial id={id} />, 'sdg')}>
-            Bagikan ke kelas
-          </button>
-        )}
-        <Link className="btn l" href={`/teacher/materials/tulis?${own ? 'id' : 'salin'}=${id}`} onClick={close}>
+        {draft
+          ? own && (
+              <button type="button" className="btn" disabled={busy || !data} onClick={() => void setStatus('published')}>
+                Terbitkan
+              </button>
+            )
+          : !admin && (
+              <button type="button" className="btn" onClick={() => open(<ShareMaterial id={id} />, 'sdg')}>
+                Bagikan ke kelas
+              </button>
+            )}
+        <Link className={admin && !draft ? 'btn' : 'btn l'} href={`${materialsHome(room.me.role)}/tulis?${own ? 'id' : 'salin'}=${id}`} onClick={close}>
           {own ? 'Ubah' : 'Salin dan ubah'}
         </Link>
         <div>
-          <Link className="lk" href={`/materi/${id}`} onClick={close}>
-            Baca
-          </Link>
+          {!admin && (
+            <Link className="lk" href={`/materi/${id}`} onClick={close}>
+              Baca
+            </Link>
+          )}
           {own && !draft && (
             <button type="button" className="lk" disabled={busy || !data} onClick={() => void setStatus('draft')}>
               Jadikan draf
@@ -195,7 +204,10 @@ const PeekPages: FC<{ material: Material; data: MaterialDetail; color: string; s
   const frame = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
   const { page, pages, from, ready, go, goSection } = usePagesOf(frame, flow, 0, m.id);
-  const now = Math.max(0, from.findLastIndex((x) => x <= page));
+  const now = Math.max(
+    0,
+    from.findLastIndex((x) => x <= page)
+  );
   const names = useMemo(() => sectionNames(data), [data]);
   const turn = useCallback((by: number) => go(page + by), [go, page]);
   useSwipe(frame, turn);
@@ -244,7 +256,11 @@ const PeekPages: FC<{ material: Material; data: MaterialDetail; color: string; s
   );
 };
 const PeekParts: FC<{ names: string[]; now: number; onPick: (i: number) => void }> = ({ names, now, onPick }) => {
-  const [shown, pager] = usePages(names.map((name, i) => ({ name, i })), 5, Math.floor(now / 5));
+  const [shown, pager] = usePages(
+    names.map((name, i) => ({ name, i })),
+    5,
+    Math.floor(now / 5)
+  );
   return (
     <nav className="pl-bab" aria-label="Bagian materi">
       <ol>

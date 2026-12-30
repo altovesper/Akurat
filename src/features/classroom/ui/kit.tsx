@@ -37,7 +37,10 @@ const SMALL = new Set('dan atau dari dalam pada untuk yang dengan di ke the of p
 export function coverOf(m: Pick<Material, 'cover' | 'title'>): BoardSpec {
   const known = m.cover as BoardSpec | null;
   if (known && known.kind && !(known.kind === 'text' && !known.text.trim())) return known;
-  const words = m.title.replace(/[^\p{L}\p{N}\s₀-₉⁰-⁹]/gu, ' ').split(/\s+/).filter((w) => w && !SMALL.has(w.toLowerCase()));
+  const words = m.title
+    .replace(/[^\p{L}\p{N}\s₀-₉⁰-⁹]/gu, ' ')
+    .split(/\s+/)
+    .filter((w) => w && !SMALL.has(w.toLowerCase()));
   // Two words when both fit; never a word that is cut in half.
   const pair = words.slice(0, 2).join(' ');
   return text((pair.length <= 16 ? pair : words[0]) || m.title.split(' ')[0]);
@@ -215,7 +218,7 @@ export function useRowsThatFit(height: number, least = 3): [(node: HTMLElement |
       watcher.current = new ResizeObserver(() => setRows(Math.max(least, Math.floor((node.clientHeight + 2) / height))));
       watcher.current.observe(node);
     },
-    [height, least],
+    [height, least]
   );
   return [box, rows];
 }
@@ -288,11 +291,11 @@ export function rowsOf(n: number, most = 4): React.CSSProperties {
   return { '--c': columns, '--s': 1 + ((columns - (n % columns)) % columns) } as React.CSSProperties;
 }
 /** Tiles that fill whole rows, one screen at a time. */
-export const TileGrid: FC<{ children: ReactNode[]; tall?: boolean }> = ({ children, tall }) => {
+export const TileGrid: FC<{ children: ReactNode[] }> = ({ children }) => {
   const [tiles, pager] = usePages(children, usePhone() ? 6 : 8);
   return (
     <>
-      <div className={`dinding ks ${tall ? 'luas' : ''} ${tiles.length > 4 ? 'dua' : ''}`} style={rowsOf(tiles.length)}>
+      <div className="dinding ks" style={rowsOf(tiles.length)}>
         {tiles}
       </div>
       {pager}
@@ -311,33 +314,43 @@ interface CodeInputProps {
   /** Id of the line below that says what is going on. */
   hintId: string;
   autoFocus?: boolean;
+  /** The longest code there is. */
+  most?: number;
+  color?: string;
 }
 /** Every letter that is typed becomes a small dot board. */
-export const CodeInput: FC<CodeInputProps> = ({ size, value, state, onChange, label, hintId, autoFocus }) => {
+export const CodeInput: FC<CodeInputProps> = ({ size, value, state, onChange, label, hintId, autoFocus, most = 10, color = 'ungu' }) => {
   const boxes = Math.max(size, value.length);
   const specs = useMemo(() => Array.from({ length: boxes }, (_, i) => text(value[i] ?? '')), [boxes, value]);
   return (
-      <div className={`kt k${size}`} style={{ '--n': boxes } as React.CSSProperties}>
-        {specs.map((spec, i) => (
-          <div key={i} className={`sl ${i === Math.min(boxes - 1, value.length) && value.length < boxes ? 'kini' : ''}`}>
-            <Board spec={spec} color={!value[i] ? 'polos' : state === 'wrong' ? 'merah' : 'ungu'} cell={[8, 5.5]} quick />
-          </div>
-        ))}
-        <input
-          type="text"
-          aria-label={label}
-          aria-describedby={hintId}
-          maxLength={14}
-          autoCapitalize="characters"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          autoFocus={autoFocus}
-          value={value}
-          onChange={(e) => onChange(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))}
-        />
-      </div>
+    <div className={`kt k${size}`} style={{ '--n': boxes } as React.CSSProperties}>
+      {specs.map((spec, i) => (
+        <div key={i} className={`sl ${i === Math.min(boxes - 1, value.length) && value.length < boxes ? 'kini' : ''}`}>
+          <Board spec={spec} color={!value[i] ? 'polos' : state === 'wrong' ? 'merah' : color} cell={[8, 5.5]} quick />
+        </div>
+      ))}
+      <input
+        type="text"
+        aria-label={label}
+        aria-describedby={hintId}
+        maxLength={most + 4}
+        autoCapitalize="characters"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="go"
+        autoFocus={autoFocus}
+        value={value}
+        onChange={(e) =>
+          onChange(
+            e.target.value
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, '')
+              .slice(0, most)
+          )
+        }
+      />
+    </div>
   );
 };
 export const codeClass = (state: CodeState) => ({ typing: 'k-isi', wrong: 'k-salah', ok: 'k-ok', known: 'k-sudah' })[state];
@@ -370,11 +383,7 @@ export const FaceBoard: FC<{ me: { name: string; photo?: string | null }; color:
     <Board spec={me.photo ? { kind: 'photo', url: me.photo } : text(initials(me.name))} color={color} cell={[8, 6]} />
   </div>
 );
-export const Facts: FC<{ items: Array<[string, ReactNode] | null | false> }> = ({ items }) => (
-  <dl className="akn">
-    {items.flatMap((item) => (item ? [<dt key={`${item[0]}t`}>{item[0]}</dt>, <dd key={`${item[0]}d`}>{item[1]}</dd>] : []))}
-  </dl>
-);
+export const Facts: FC<{ items: Array<[string, ReactNode] | null | false> }> = ({ items }) => <dl className="akn">{items.flatMap((item) => (item ? [<dt key={`${item[0]}t`}>{item[0]}</dt>, <dd key={`${item[0]}d`}>{item[1]}</dd>] : []))}</dl>;
 export const Field: FC<{ label: string; hint?: ReactNode; children: (id: string) => ReactNode }> = ({ label, hint, children }) => {
   const id = useId();
   return (
@@ -390,7 +399,7 @@ export function useCopy() {
   return (value: string, done: string) => {
     navigator.clipboard?.writeText(value).then(
       () => toast(done),
-      () => toast(`Belum bisa menyalin otomatis. Salin sendiri: ${value}`),
+      () => toast(`Belum bisa menyalin otomatis. Salin sendiri: ${value}`)
     );
   };
 }

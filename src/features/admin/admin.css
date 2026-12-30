@@ -2930,6 +2930,10 @@
   line-height: 1.3;
   color: var(--ink);
 }
+.adm .q-topics .more {
+  color: var(--hue);
+  font-weight: 600;
+}
 .q-topics b {
   font-weight: 600;
   font-variant-numeric: tabular-nums;

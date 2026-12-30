@@ -60,7 +60,7 @@ vi.mock('@/lib/notify', () => ({
   notifyUsers: async () => undefined,
   notifyAdmins: async (draft: unknown) => { state.adminNotified.push(draft); },
 }));
-vi.mock('@/lib/admin-alert', () => ({ sendAdminAlert: async (a: { subject: string; text: string }) => { state.alerts.push(`${a.subject}\n${a.text}`); } }));
+vi.mock('@/lib/admin-alert', () => ({ sendAdminAlert: async (a: { subject: string; text: string }) => { state.alerts.push(`${a.subject}\n${a.text}`); return true; }, adminEmailStatus: () => ({ configured: true, to: [], from: '' }) }));
 
 import { GET as getProof, POST as postProof } from '@/app/api/exam/tokens/orders/[id]/proof/route';
 import { GET as getInvoice } from '@/app/api/exam/tokens/orders/[id]/route';

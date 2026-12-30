@@ -13,6 +13,11 @@ CREATE FUNCTION pg_temp.slug(v text) RETURNS text LANGUAGE sql IMMUTABLE AS
 CREATE FUNCTION pg_temp.opts(v jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE AS
   $$ SELECT coalesce(jsonb_agg(jsonb_build_object('key', key, 'text', value) ORDER BY key), '[]') FROM jsonb_each_text(v) WHERE value <> '' $$;
 CREATE TEMP TABLE doc AS SELECT collection AS c, id, data AS d, created_at AS row_at FROM documents;
+-- Signing in once left an empty row for people who only take the official exam. They have no classroom account,
+-- so that row and what they were told about their exam stay in `documents`.
+UPDATE doc x SET c = 'exam_only_users' WHERE c = 'users' AND NOT d ? 'email' AND NOT d ? 'role' AND EXISTS (SELECT 1 FROM documents e WHERE e.collection = 'exam_users' AND e.id = x.id);
+UPDATE doc x SET c = 'exam_only_notifications' WHERE c = 'notifications' AND EXISTS (SELECT 1 FROM documents e WHERE e.collection = 'exam_users' AND e.id = x.d->>'userId')
+   AND NOT EXISTS (SELECT 1 FROM doc u WHERE u.c = 'users' AND u.id = x.d->>'userId');
 -- Sessions without a class exam belong to the old official exam. They stay in `documents`.
 UPDATE doc SET c = 'official_sessions' WHERE c = 'exam_sessions' AND NOT d ? 'examScheduleId';
 -- Work that points at a deleted exam or class gets an archived one, so its grades stay readable.
@@ -203,8 +208,9 @@ SELECT k.id, u.id, d->>'text', doc.id, coalesce(pg_temp.ts(d->'createdAt'), row_
 INSERT INTO direct_messages (sender_id, receiver_id, body, legacy_id, created_at, read_at)
 SELECT s.id, r.id, d->>'content', doc.id, coalesce(pg_temp.ts(d->'createdAt'), row_at), pg_temp.ts(d->'readAt') FROM doc
   JOIN users s ON s.auth_uid = d->>'senderId' JOIN users r ON r.auth_uid = d->>'receiverId' WHERE c = 'messages' ON CONFLICT DO NOTHING;
+-- The old app sometimes sent the same notice twice. Both are kept, but only the first keeps the key that prevents doubles.
 INSERT INTO notifications (user_id, kind, title, body, link, dedupe_key, legacy_id, created_at, read_at)
-SELECT u.id, d->>'type', d->>'title', coalesce(d->>'body', ''), coalesce(d->>'link', ''), d->>'dedupeKey', doc.id, coalesce(pg_temp.ts(d->'createdAt'), row_at),
+SELECT u.id, d->>'type', d->>'title', coalesce(d->>'body', ''), coalesce(d->>'link', ''), CASE WHEN row_number() OVER (PARTITION BY u.id, d->>'dedupeKey' ORDER BY row_at, doc.id) = 1 THEN d->>'dedupeKey' END, doc.id, coalesce(pg_temp.ts(d->'createdAt'), row_at),
        CASE WHEN (d->>'read')::boolean THEN coalesce(pg_temp.ts(d->'createdAt'), row_at) END
   FROM doc JOIN users u ON u.auth_uid = d->>'userId' WHERE c = 'notifications' ON CONFLICT DO NOTHING;
 

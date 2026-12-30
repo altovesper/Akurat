@@ -3,6 +3,8 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'akurat_app') THEN CREATE ROLE akurat_app NOLOGIN; END IF;
   EXECUTE format('GRANT akurat_app TO %I', current_user);
 END $$;
+-- Compiling these short queries takes far longer than running them.
+DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET jit = off', current_database()); END $$;
 GRANT USAGE ON SCHEMA public TO akurat_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON
   schools, users, school_teachers, student_notes, subjects, modules, topics, materials, material_sections, material_reads,

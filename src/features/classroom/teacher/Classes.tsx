@@ -322,7 +322,7 @@ const MaterialsTab: FC<{ klass: Klass }> = ({ klass: k }) => {
       </div>
       <TileGrid>
         {list.map((m) => (
-          <MaterialTile key={m.id} material={m} fill={m.status === 'draft' ? 0 : 1} caption={m.status === 'draft' ? 'Draf' : `${m.minutes} menit`} onClick={() => open(<MaterialPeek id={m.id} />, 'lbr2')} />
+          <MaterialTile key={m.id} material={m} fill={m.status === 'draft' ? 0 : 1} caption={m.status === 'draft' ? 'Draf' : `${m.minutes} menit`} onClick={() => open(<MaterialPeek id={m.id} />, 'lbr')} />
         ))}
       </TileGrid>
     </>

@@ -4357,6 +4357,7 @@
 }
 :where(.room) .lb {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: 100%;
   max-height: calc(100dvh - 48px);
@@ -4386,7 +4387,7 @@
   width: 100%;
 }
 :where(.room) .lb footer .br2 {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 :where(.room) .lbi h3 {
   margin: 20px 0 6px;

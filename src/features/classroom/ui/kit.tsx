@@ -219,8 +219,8 @@ export function useRowsThatFit(height: number, least = 3): [(node: HTMLElement |
   );
   return [box, rows];
 }
-export function usePages<T>(items: T[], size = 5): [T[], ReactNode] {
-  const [page, setPage] = useState(0);
+export function usePages<T>(items: T[], size = 5, first = 0): [T[], ReactNode] {
+  const [page, setPage] = useState(first);
   const pages = Math.max(1, Math.ceil(items.length / size));
   const at = Math.min(page, pages - 1);
   const pager =

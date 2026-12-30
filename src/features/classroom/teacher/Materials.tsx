@@ -1,18 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { FC, useState } from 'react';
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Board } from '../board/Board';
 import { tint } from '../board/palette';
 import { useAct, useRoom, useView } from '../data';
-import { sectionTitle, withoutHeading } from '../headings';
 import { activeClasses } from '../lookup';
+import { SectionBody, sectionNames } from '../reader/Section';
+import { usePagesOf, useSwipe } from '../reader/pages';
 import { Page } from '../shell/Page';
-import type { Material } from '../types';
+import type { Material, MaterialDetail } from '../types';
 import { Ask, SheetFrame, useSheet } from '../ui/Sheet';
-import { Filter, Head, MaterialTile, SearchBox, TileGrid, coverOf, materialColor, saveFile } from '../ui/kit';
+import { Filter, Head, MaterialTile, SearchBox, TileGrid, coverOf, materialColor, saveFile, usePages } from '../ui/kit';
 import { Icon } from '../ui/icons';
-import { Line, Markdown, Media, Prose } from '../ui/rich';
+import { Line } from '../ui/rich';
 import { shelves } from '../student/Materials';
 import { materialFile, readMaterials } from './files';
 import { ClassPicker } from './forms';
@@ -59,7 +61,7 @@ export const TeacherMaterials: FC = () => {
             material={m}
             fill={m.status === 'draft' ? 0 : 1}
             caption={m.status === 'draft' ? 'Draf, belum terlihat siswa' : used(m) ? `Dipakai ${used(m)} kelas` : `${m.minutes} menit`}
-            onClick={() => open(<MaterialPeek id={m.id} />, 'lbr2')}
+            onClick={() => open(<MaterialPeek id={m.id} />, 'lbr')}
           />
         ))}
       </TileGrid>
@@ -74,6 +76,7 @@ export const MaterialPeek: FC<{ id: string }> = ({ id }) => {
   const { act, busy } = useAct();
   const { open, close, toast } = useSheet();
   const { data, error } = useView('material', { id }, 0);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const m = room.materials.find((x) => x.id === id);
   if (!m) return null;
   const own = m.mine || room.me.role === 'admin';
@@ -116,79 +119,148 @@ export const MaterialPeek: FC<{ id: string }> = ({ id }) => {
       </Ask>,
       'kcl'
     );
+  const color = materialColor(m);
   return (
-    <SheetFrame
-      title={<Line>{m.title}</Line>}
-      footer={
-        <div className="br2">
-          {draft ? (
-            own && (
-              <button type="button" className="btn" disabled={busy || !data} onClick={() => void setStatus('published')}>
-                Terbitkan
-              </button>
-            )
-          ) : (
-            <button type="button" className="btn" onClick={() => open(<ShareMaterial id={id} />, 'sdg')}>
-              Bagikan ke kelas
+    <div className="plih" style={tint(color)}>
+      <aside>
+        <div className="pl-sampul">
+          <Board spec={coverOf(m)} color={color} cell={[7, 5]} />
+        </div>
+        <div className="pl-ket">
+          <h2 id="sheet-title" tabIndex={-1} className={m.title.length > 34 ? 'pj' : ''}>
+            <Line>{m.title}</Line>
+          </h2>
+          <p>
+            {m.topic && m.topic !== m.title ? `${m.subject}, ${m.topic}` : m.subject}. {m.minutes} menit membaca.
+          </p>
+          <p>
+            {draft ? 'Masih draf, siswa belum melihatnya.' : classes.length ? `Dipakai di ${classes.map((k) => k.name).join(', ')}.` : 'Belum dibagikan ke kelas.'}
+            {!m.mine && ` Ditulis ${m.author}.`}
+          </p>
+        </div>
+        <div ref={setSlot} />
+      </aside>
+      <button type="button" className="bul pl-tutup" onClick={close} aria-label="Tutup">
+        <Icon name="close" />
+      </button>
+      {data?.sections.length ? (
+        <PeekPages key={id} material={m} data={data} color={color} slot={slot} />
+      ) : (
+        <p className="pl-isi pl-kosong" role="status">
+          {error ? 'Isinya belum bisa dibuka. Coba lagi sebentar.' : data ? 'Belum ada isinya. Tekan Ubah untuk mulai menulis.' : 'Mengambil isinya.'}
+        </p>
+      )}
+      <footer>
+        {draft ? (
+          own && (
+            <button type="button" className="btn" disabled={busy || !data} onClick={() => void setStatus('published')}>
+              Terbitkan
             </button>
-          )}
-          <Link className="btn l" href={`/teacher/materials/tulis?${own ? 'id' : 'salin'}=${id}`} onClick={close}>
-            {own ? 'Ubah' : 'Salin dan ubah'}
-          </Link>
-          <Link className="btn l" href={`/materi/${id}`} onClick={close}>
+          )
+        ) : (
+          <button type="button" className="btn" onClick={() => open(<ShareMaterial id={id} />, 'sdg')}>
+            Bagikan ke kelas
+          </button>
+        )}
+        <Link className="btn l" href={`/teacher/materials/tulis?${own ? 'id' : 'salin'}=${id}`} onClick={close}>
+          {own ? 'Ubah' : 'Salin dan ubah'}
+        </Link>
+        <div>
+          <Link className="lk" href={`/materi/${id}`} onClick={close}>
             Baca
           </Link>
           {own && !draft && (
-            <button type="button" className="btn l" disabled={busy || !data} onClick={() => void setStatus('draft')}>
+            <button type="button" className="lk" disabled={busy || !data} onClick={() => void setStatus('draft')}>
               Jadikan draf
             </button>
           )}
           {data && (
-            <button type="button" className="btn l" onClick={() => saveFile(`${m.title}.json`, JSON.stringify(materialFile(m, data), null, 2), 'application/json')}>
-              Unduh berkas
+            <button type="button" className="lk" onClick={() => saveFile(`${m.title}.json`, JSON.stringify(materialFile(m, data), null, 2), 'application/json')}>
+              Unduh
             </button>
           )}
           {own && (
-            <button type="button" className="btn l" onClick={remove}>
+            <button type="button" className="lk" onClick={remove}>
               Hapus
             </button>
           )}
         </div>
-      }
-    >
-      <div className="klp" style={tint(materialColor(m))}>
-        <Board spec={coverOf(m)} color={materialColor(m)} cell={[8, 6]} />
-      </div>
-      <p className="p">
-        {m.subject}, {m.topic}. {draft ? 'Masih draf.' : classes.length ? `Dipakai di ${classes.map((k) => k.name).join(', ')}.` : 'Belum dibagikan ke kelas.'} {!m.mine && `Ditulis ${m.author}.`}
-      </p>
-      {data ? (
-        <ol className="lsm">
-          {data.sections.map((s) => (
-            <li key={s.id}>
-              {sectionTitle(s.title) && s.title !== m.title && <b>{s.title}</b>}
-              {s.blocks.map((b, i) =>
-                b.type === 'text' ? (
-                  <Prose key={i} text={b.text} />
-                ) : b.type === 'markdown' ? (
-                  <Markdown key={i} text={withoutHeading(b.text, s.title, m.title)} />
-                ) : b.type === 'question' ? (
-                  <p key={i} className="p">
-                    Pertanyaan: {b.stem}
-                  </p>
-                ) : b.type === 'board' ? null : (
-                  <Media key={i} blocks={[b]} />
-                )
-              )}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="p" role="status">
-          {error ? 'Isinya belum bisa dibuka. Coba lagi sebentar.' : 'Mengambil isinya.'}
+      </footer>
+    </div>
+  );
+};
+
+/** The same pages a student turns, one column wide, with the parts listed beside them. */
+const PeekPages: FC<{ material: Material; data: MaterialDetail; color: string; slot: HTMLElement | null }> = ({ material: m, data, color, slot }) => {
+  const frame = useRef<HTMLDivElement>(null);
+  const flow = useRef<HTMLDivElement>(null);
+  const { page, pages, from, ready, go, goSection } = usePagesOf(frame, flow, 0, m.id);
+  const now = Math.max(0, from.findLastIndex((x) => x <= page));
+  const names = useMemo(() => sectionNames(data), [data]);
+  const turn = useCallback((by: number) => go(page + by), [go, page]);
+  useSwipe(frame, turn);
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest?.('input, textarea, select, [role=radiogroup], iframe')) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') turn(1);
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') turn(-1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
+  }, [turn]);
+  return (
+    <>
+      {slot && names.length > 1 && createPortal(<PeekParts key={Math.floor(now / 5)} names={names} now={now} onPick={goSection} />, slot)}
+      <div className="pl-atas">
+        <p>
+          <Line>{from[now] === page ? '' : names[now]}</Line>
         </p>
-      )}
-    </SheetFrame>
+        {pages > 1 && (
+          <div className="pgr">
+            <button type="button" aria-label="Halaman sebelumnya" disabled={!page} onClick={() => turn(-1)}>
+              <Icon name="left" />
+            </button>
+            <span aria-live="polite">
+              {page + 1} dari {pages}
+            </span>
+            <button type="button" aria-label="Halaman berikutnya" disabled={page >= pages - 1} onClick={() => turn(1)}>
+              <Icon name="right" />
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="pl-isi" ref={frame}>
+        <div className={`bk-alir ${ready ? 'siap' : ''}`} ref={flow}>
+          {data.sections.map((s, i) => (
+            <article key={s.id} className="bk-bab">
+              <SectionBody section={s} material={m} first={!i} color={color} />
+            </article>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+};
+const PeekParts: FC<{ names: string[]; now: number; onPick: (i: number) => void }> = ({ names, now, onPick }) => {
+  const [shown, pager] = usePages(names.map((name, i) => ({ name, i })), 5, Math.floor(now / 5));
+  return (
+    <nav className="pl-bab" aria-label="Bagian materi">
+      <ol>
+        {shown.map(({ name, i }) => (
+          <li key={i}>
+            <button type="button" aria-current={i === now ? 'true' : undefined} onClick={() => onPick(i)}>
+              <span>{i + 1}</span>
+              <b>
+                <Line>{name}</Line>
+              </b>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {pager}
+    </nav>
   );
 };
 

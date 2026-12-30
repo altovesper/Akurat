@@ -20,7 +20,7 @@ export function usePagesOf(frame: RefObject<HTMLElement>, flow: RefObject<HTMLEl
   const [ready, setReady] = useState(false);
   const now = useRef({ page: 0, anchor: null as Element | null, opened: false });
 
-  const stride = useCallback(() => (frame.current?.clientWidth ?? 1) + (parseFloat(getComputedStyle(flow.current!).columnGap) || 0), [frame, flow]);
+  const stride = useCallback(() => (frame.current?.getBoundingClientRect().width ?? 1) + (parseFloat(getComputedStyle(flow.current!).columnGap) || 0), [frame, flow]);
   const pageOf = useCallback(
     (node: Element, end = false) => {
       const boxes = node.getClientRects();

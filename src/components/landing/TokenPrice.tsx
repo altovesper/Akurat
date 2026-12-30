@@ -48,7 +48,7 @@ export const TokenPrice: FC = () => {
             <span>{count > 1 ? <>{rupiah(tokenTotal(count) / count)} per ujian, <b>hemat {saving}%</b></> : 'Makin banyak, makin murah per ujiannya'}</span>
           </div>
         </div>
-        <Link href="/exam/tokens" className="ak-btn">Beli token</Link>
+        <Link href={`/exam/tokens?jumlah=${Math.max(1, count)}`} className="ak-btn">Beli token</Link>
         <p className="ak-small">Bayar lewat QRIS. Token masuk setelah pembayaran diperiksa, paling lama 1x24 jam. Butuh lebih dari 100 untuk sekolah? Tulis ke <a href="mailto:hello.akurat@gmail.com">hello.akurat@gmail.com</a>.</p>
       </div>
       <div className="ak-coins-side">

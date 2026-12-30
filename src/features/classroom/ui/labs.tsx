@@ -262,7 +262,15 @@ const MassBuilder: FC<{ lab: Extract<Lab, { kind: 'mass' }> }> = ({ lab }) => {
   const done = goal && elements.every((el) => count[el] === goal[el]);
   return (
     <>
-      <h3>{lab.target ? <>Susun <Line>{lab.target}</Line></> : 'Susun molekulmu'}</h3>
+      <h3>
+        {lab.target ? (
+          <>
+            Susun <Line>{lab.target}</Line>
+          </>
+        ) : (
+          'Susun molekulmu'
+        )}
+      </h3>
       <div className="lb-susun">
         {elements.map((el) => (
           <div key={el}>
@@ -287,6 +295,112 @@ const MassBuilder: FC<{ lab: Extract<Lab, { kind: 'mass' }> }> = ({ lab }) => {
   );
 };
 
+const FIRST_TWENTY = 'H Hidrogen,He Helium,Li Litium,Be Berilium,B Boron,C Karbon,N Nitrogen,O Oksigen,F Fluorin,Ne Neon,Na Natrium,Mg Magnesium,Al Aluminium,Si Silikon,P Fosfor,S Belerang,Cl Klorin,Ar Argon,K Kalium,Ca Kalsium'
+  .split(',')
+  .map((e) => e.split(' '));
+const Shells: FC<{ start?: number }> = ({ start = 11 }) => {
+  const [z, setZ] = useState(Math.min(20, Math.max(1, start)));
+  let left = z;
+  const shells = [2, 8, 8, 2]
+    .map((room) => {
+      const n = Math.min(room, left);
+      left -= n;
+      return n;
+    })
+    .filter(Boolean);
+  const [symbol, name] = FIRST_TWENTY[z - 1];
+  const outer = shells[shells.length - 1];
+  const full = outer === 8 || z === 2;
+  return (
+    <>
+      <h3>Isi kulitnya satu per satu</h3>
+      <div className="lb-kulit">
+        <svg viewBox="0 0 240 240" aria-hidden="true">
+          {shells.map((n, k) => {
+            const r = 44 + k * 23;
+            return (
+              <g key={k}>
+                <circle cx="120" cy="120" r={r} fill="none" stroke="#c9bdf3" strokeWidth="2" />
+                {Array.from({ length: n }, (_, i) => {
+                  const a = (i / n) * 2 * Math.PI - Math.PI / 2;
+                  return (
+                    <circle
+                      key={i}
+                      cx={(120 + Math.cos(a) * r).toFixed(2)}
+                      cy={(120 + Math.sin(a) * r).toFixed(2)}
+                      r="6.5"
+                      fill={k === shells.length - 1 ? '#fec41f' : '#5b2be0'}
+                      stroke={k === shells.length - 1 ? '#150c3a' : 'none'}
+                      strokeWidth="1.5"
+                    />
+                  );
+                })}
+              </g>
+            );
+          })}
+          <circle cx="120" cy="120" r="27" fill="#175cf0" />
+          <text x="120" y="129" textAnchor="middle" fill="#fff" fontFamily="Nunito" fontWeight="900" fontSize="25">
+            {symbol}
+          </text>
+        </svg>
+        <p className="lb-kata" aria-live="polite">
+          <b>
+            {name}: {shells.join(', ')}
+          </b>
+          {full ? 'Kulit terluarnya penuh, jadi ia hampir tidak bereaksi.' : `Elektron valensinya ${outer}, yang kuning. Ada di periode ${shells.length}.`}
+        </p>
+      </div>
+      <Slide label="Nomor atom" value={z} min={1} max={20} step={1} shown={`${z}`} onChange={setZ} />
+    </>
+  );
+};
+
+const POWER = (n: number) =>
+  String(n)
+    .replace(/-/g, '⁻')
+    .replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]);
+const NEAR: Record<number, string> = {
+  1: 'asam lambung',
+  2: 'air jeruk nipis',
+  3: 'cuka makan',
+  4: 'air tomat',
+  5: 'kopi hitam',
+  6: 'air hujan',
+  7: 'air murni',
+  8: 'air laut',
+  9: 'larutan soda kue',
+  10: 'air sabun',
+  11: 'larutan amonia',
+  12: 'air kapur',
+  13: 'pembersih saluran',
+};
+const Acidity: FC = () => {
+  const [ph, setPh] = useState(3);
+  // Half the dots at pH 7, one step moves a tenth of them: the scale itself is what the sentence explains.
+  const acid = Math.round(((14 - ph) / 14) * PLACES.length);
+  return (
+    <>
+      <h3>Geser pH-nya</h3>
+      <div className="lb-ph">
+        <svg viewBox="0 0 320 130" aria-hidden="true">
+          <rect width="320" height="130" rx="14" fill="#fff" />
+          {PLACES.map(([x, y], i) => (
+            <circle key={i} cx={(14 + x * 292).toFixed(1)} cy={(14 + y * 102).toFixed(1)} r="5" fill={i < acid ? '#f0443a' : '#5b2be0'} />
+          ))}
+        </svg>
+        <p>
+          <b>pH {ph}</b>
+          {ph < 7 ? 'Asam' : ph > 7 ? 'Basa' : 'Netral'}, seperti {NEAR[ph]}
+        </p>
+      </div>
+      <Slide label="pH" value={ph} min={1} max={13} step={1} shown={String(ph)} onChange={setPh} />
+      <p className="lb-kata" aria-live="polite">
+        [H⁺] = 10{POWER(-ph)} M dan [OH⁻] = 10{POWER(ph - 14)} M. {ph === 7 ? 'Keduanya sama banyak.' : `Dibanding air murni, ${ph < 7 ? 'H⁺' : 'OH⁻'}-nya ${number(10 ** Math.abs(7 - ph))} kali lebih banyak.`}
+      </p>
+    </>
+  );
+};
+
 const LabBox: FC<{ lab: Lab }> = ({ lab }) => (
   <section className={`lab lab-${lab.kind}`}>
     {lab.kind === 'balance' && <Balance lab={lab} />}
@@ -294,6 +408,8 @@ const LabBox: FC<{ lab: Lab }> = ({ lab }) => (
     {lab.kind === 'mole' && <Mole lab={lab} />}
     {lab.kind === 'dilute' && <Dilute />}
     {lab.kind === 'mass' && <MassBuilder lab={lab} />}
+    {lab.kind === 'shell' && <Shells start={lab.start} />}
+    {lab.kind === 'ph' && <Acidity />}
   </section>
 );
 export default LabBox;

@@ -38,6 +38,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** The admin and the sending account, once each when they are the same. */
+const inboxes = Array.from(new Set([ADMIN_EMAIL, ALERT_SENDER_EMAIL]));
+
 describe('sendAdminEmail', () => {
   it('stays silent until the Brevo key and sender are set', async () => {
     expect(await sendAdminEmail(alert)).toBe(false);
@@ -58,6 +61,13 @@ describe('sendAdminEmail', () => {
     expect(body.sender.email).toBe('noreply@e-akurat.com');
     expect(body.subject).toContain('AKR-261222-AAAA');
     expect(body.textContent).toContain('https://e-akurat.com/admin/payments');
+  });
+
+  it('lets ADMIN_ALERT_EMAIL hold several addresses', async () => {
+    process.env.SMTP_PASS = 'x';
+    process.env.ADMIN_ALERT_EMAIL = 'a@x.id, b@x.id';
+    await sendAdminEmail(alert);
+    expect(smtp.sent[0].to).toEqual(['a@x.id', 'b@x.id']);
   });
 
   it('lets ADMIN_ALERT_EMAIL override the recipient', async () => {
@@ -81,16 +91,15 @@ describe('sendAdminEmail', () => {
 });
 
 describe('sendAdminEmail over Gmail SMTP', () => {
-  it('sends from hello.akurat@gmail.com to the admin when SMTP_PASS is set', async () => {
+  it('sends from the AKURAT account to every admin inbox when SMTP_PASS is set', async () => {
     process.env.SMTP_PASS = 'app-password';
     process.env.BREVO_API_KEY = 'k';
     process.env.MAIL_FROM = 'x@y.id';
     expect(await sendAdminEmail(alert)).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(smtp.options[0]).toMatchObject({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: ALERT_SENDER_EMAIL, pass: 'app-password' } });
-    expect(ALERT_SENDER_EMAIL).toBe('hello.akurat@gmail.com');
-    expect(smtp.sent[0].to).toBe(ADMIN_EMAIL);
-    expect(smtp.sent[0].from.address).toBe('hello.akurat@gmail.com');
+    expect(smtp.sent[0].to).toEqual(inboxes);
+    expect(smtp.sent[0].from.address).toBe(ALERT_SENDER_EMAIL);
     expect(smtp.sent[0].subject).toContain('AKR-261222-AAAA');
     expect(smtp.sent[0].html).toContain('Buka halaman pembayaran');
   });
@@ -134,7 +143,7 @@ describe('sendAdminAlert', () => {
 describe('adminEmailStatus', () => {
   it('reports the Gmail sender and admin inbox without exposing secrets', async () => {
     const { adminEmailStatus } = await import('@/lib/admin-alert');
-    expect(adminEmailStatus()).toEqual({ configured: false, to: ADMIN_EMAIL, from: 'hello.akurat@gmail.com' });
+    expect(adminEmailStatus()).toEqual({ configured: false, to: inboxes, from: ALERT_SENDER_EMAIL });
     process.env.SMTP_PASS = 'secret';
     const st = adminEmailStatus();
     expect(st.configured).toBe(true);

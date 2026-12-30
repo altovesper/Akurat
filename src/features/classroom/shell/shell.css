@@ -195,7 +195,7 @@ html:has(.room)::-webkit-scrollbar-thumb:hover,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border-radius: 26px;
   overflow: hidden;
-  background: #f1edfc;
+  background: var(--pl1, #f1edfc);
 }
 :where(.room) .pfl .wjh {
   min-height: clamp(200px, 27vh, 290px);
@@ -309,11 +309,11 @@ html:has(.room)::-webkit-scrollbar-thumb:hover,
   background: #fff;
 }
 :where(.room) .psl > div > [aria-current] {
-  background: #e9e4fb;
+  background: var(--pl2, #e9e4fb);
 }
 @media (hover: hover) {
   :where(.room) .psl > div > button:not([aria-current]):hover {
-    background: #f7f5fd;
+    background: var(--pl0, #f7f5fd);
   }
 }
 :where(.room) .psl .pgr {

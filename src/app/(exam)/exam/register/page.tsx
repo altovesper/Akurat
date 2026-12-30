@@ -46,7 +46,11 @@ const ExamRegisterPage: FC = () => {
 
   const set = (key: keyof ExamRegistrationData, val: string) => {
     setForm((prev) => ({ ...prev, [key]: val }));
-    setFieldErrors((prev) => { const n = { ...prev }; delete n[key]; return n; });
+    setFieldErrors((prev) => {
+      const n = { ...prev };
+      delete n[key];
+      return n;
+    });
     setError('');
   };
 
@@ -161,14 +165,31 @@ const ExamRegisterPage: FC = () => {
   const field = (key: keyof ExamRegistrationData) => ({ id: `daftar-${key}`, value: form[key], wrong: fieldErrors[key], onChange: (e: { target: { value: string } }) => set(key, e.target.value) });
 
   return (
-    <AuthScene kind="ujian" art="kartu" step={step} ticket={{ name: form.displayName.trim(), school: form.institution.trim() }}
+    <AuthScene
+      kind="ujian"
+      art="kartu"
+      step={step}
+      ticket={{ name: form.displayName.trim(), school: form.institution.trim() }}
       lines={step === 3 ? ['Kartumu jadi.', `Cocok, *${name}?*`] : name ? ['Kartu ini punya', `*${name}.*`] : ['Kartumu masih', '~kosong.~']}
-      text={step === 3 ? 'Nama di kartu ini yang nanti tertulis di sertifikatmu.' : 'Isi formulirnya, dan kartu ini ikut terisi. Tiap langkah yang selesai membuka jalurnya.'}>
+      text={step === 3 ? 'Nama di kartu ini yang nanti tertulis di sertifikatmu.' : 'Isi formulirnya, dan kartu ini ikut terisi. Tiap langkah yang selesai membuka jalurnya.'}
+    >
       <ol className="ak-steps" aria-label="Langkah pendaftaran">
-        {STEPS.map((s, i) => <li key={s.label} data-done={i <= step} aria-current={i === step ? 'step' : undefined}>{s.label}</li>)}
+        {STEPS.map((s, i) => (
+          <li key={s.label} data-done={i <= step} aria-current={i === step ? 'step' : undefined}>
+            {s.label}
+          </li>
+        ))}
       </ol>
       <h2>{STEPS[step].title}</h2>
-      <p>{step === 0 ? <>Sudah punya akun? <Link href="/exam/login">Masuk ujian</Link></> : STEPS[step].desc}</p>
+      <p>
+        {step === 0 ? (
+          <>
+            Sudah punya akun? <Link href="/exam/login">Masuk ujian</Link>
+          </>
+        ) : (
+          STEPS[step].desc
+        )}
+      </p>
       <Alert text={error} />
 
       <form onSubmit={handleSubmit} style={{ marginTop: 22 }}>
@@ -177,7 +198,18 @@ const ExamRegisterPage: FC = () => {
             <Field label="Nama lengkap" autoComplete="name" placeholder="Tanpa gelar" {...field('displayName')} />
             <Field label="Email aktif" type="email" autoComplete="email" placeholder="nama@email.com" {...field('email')} />
             <Field label="Kata sandi" type="password" autoComplete="new-password" placeholder="Minimal 8 karakter" {...field('password')} />
-            <Field id="daftar-ulang" label="Ulangi kata sandi" type="password" autoComplete="new-password" value={confirmPassword} wrong={fieldErrors.confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setError(''); }} />
+            <Field
+              id="daftar-ulang"
+              label="Ulangi kata sandi"
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              wrong={fieldErrors.confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                setError('');
+              }}
+            />
           </div>
         )}
 
@@ -187,7 +219,11 @@ const ExamRegisterPage: FC = () => {
             <fieldset className="ak-field" aria-describedby={fieldErrors.gender ? 'daftar-gender-salah' : undefined}>
               <legend>Jenis kelamin</legend>
               <div className="ak-choose">
-                {(['L', 'P'] as const).map((g) => <button key={g} type="button" aria-pressed={form.gender === g} onClick={() => set('gender', g)}>{g === 'L' ? 'Laki-laki' : 'Perempuan'}</button>)}
+                {(['L', 'P'] as const).map((g) => (
+                  <button key={g} type="button" aria-pressed={form.gender === g} onClick={() => set('gender', g)}>
+                    {g === 'L' ? 'Laki-laki' : 'Perempuan'}
+                  </button>
+                ))}
               </div>
               <Wrong id="daftar-gender" text={fieldErrors.gender} />
             </fieldset>
@@ -204,7 +240,13 @@ const ExamRegisterPage: FC = () => {
               <div className="ak-field">
                 <label htmlFor="daftar-identityType">Tipe identitas</label>
                 <div className="ak-in">
-                  <select id="daftar-identityType" value={form.identityType} aria-invalid={!!fieldErrors.identityType || undefined} aria-describedby={fieldErrors.identityType ? 'daftar-identityType-salah' : undefined} onChange={(e) => set('identityType', e.target.value)}>
+                  <select
+                    id="daftar-identityType"
+                    value={form.identityType}
+                    aria-invalid={!!fieldErrors.identityType || undefined}
+                    aria-describedby={fieldErrors.identityType ? 'daftar-identityType-salah' : undefined}
+                    onChange={(e) => set('identityType', e.target.value)}
+                  >
                     <option value="">Pilih tipe</option>
                     <option value="NIM">NIM</option>
                     <option value="NIK">NIK</option>
@@ -220,7 +262,16 @@ const ExamRegisterPage: FC = () => {
             <div className="ak-field">
               <label htmlFor="daftar-address">Alamat lengkap</label>
               <div className="ak-in">
-                <textarea id="daftar-address" rows={3} autoComplete="street-address" placeholder="Jalan, kota, provinsi" value={form.address} aria-invalid={!!fieldErrors.address || undefined} aria-describedby={fieldErrors.address ? 'daftar-address-salah' : undefined} onChange={(e) => set('address', e.target.value)} />
+                <textarea
+                  id="daftar-address"
+                  rows={3}
+                  autoComplete="street-address"
+                  placeholder="Jalan, kota, provinsi"
+                  value={form.address}
+                  aria-invalid={!!fieldErrors.address || undefined}
+                  aria-describedby={fieldErrors.address ? 'daftar-address-salah' : undefined}
+                  onChange={(e) => set('address', e.target.value)}
+                />
               </div>
               <Wrong id="daftar-address" text={fieldErrors.address} />
             </div>
@@ -229,20 +280,49 @@ const ExamRegisterPage: FC = () => {
 
         {step === 3 && (
           <dl className="ak-recap">
-            <div><dt>Akun</dt><dd>{form.displayName}</dd><dd>{form.email}</dd></div>
-            <div><dt>Identitas</dt><dd>{form.gender === 'L' ? 'Laki-laki' : 'Perempuan'}, lahir di {form.birthPlace}, {form.birthDate}</dd><dd>{form.phoneNumber}</dd></div>
-            <div><dt>Institusi</dt><dd>{form.institution}</dd><dd>{form.identityType} {form.identityNumber}</dd><dd>{form.address}</dd></div>
+            <div>
+              <dt>Akun</dt>
+              <dd>{form.displayName}</dd>
+              <dd>{form.email}</dd>
+            </div>
+            <div>
+              <dt>Identitas</dt>
+              <dd>
+                {form.gender === 'L' ? 'Laki-laki' : 'Perempuan'}, lahir di {form.birthPlace}, {form.birthDate}
+              </dd>
+              <dd>{form.phoneNumber}</dd>
+            </div>
+            <div>
+              <dt>Institusi</dt>
+              <dd>{form.institution}</dd>
+              <dd>
+                {form.identityType} {form.identityNumber}
+              </dd>
+              <dd>{form.address}</dd>
+            </div>
           </dl>
         )}
 
         <div className="ak-row">
-          {step > 0 && <button type="button" className="ak-btn ak-btn-soft" onClick={handleBack}>Kembali</button>}
-          {step < 3
-            ? <button key="lanjut" type="button" className="ak-btn" onClick={handleNext}>Lanjut</button>
-            : <button key="daftar" type="submit" className="ak-btn" disabled={loading}>{loading ? 'Mendaftar' : 'Daftar sekarang'}</button>}
+          {step > 0 && (
+            <button type="button" className="ak-btn ak-btn-soft" onClick={handleBack}>
+              Kembali
+            </button>
+          )}
+          {step < 3 ? (
+            <button key="lanjut" type="button" className="ak-btn" onClick={handleNext}>
+              Lanjut
+            </button>
+          ) : (
+            <button key="daftar" type="submit" className="ak-btn" disabled={loading}>
+              {loading ? 'Mendaftar' : 'Daftar sekarang'}
+            </button>
+          )}
         </div>
       </form>
-      <p className="ak-small">Dengan mendaftar, kamu menyetujui <Link href="/terms">Syarat Layanan</Link> dan <Link href="/privacy">Kebijakan Privasi</Link>.</p>
+      <p className="ak-small">
+        Dengan mendaftar, kamu menyetujui <Link href="/terms">Syarat Layanan</Link> dan <Link href="/privacy">Kebijakan Privasi</Link>.
+      </p>
     </AuthScene>
   );
 };

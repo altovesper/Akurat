@@ -37,6 +37,7 @@ export async function GET(req: NextRequest) {
         userEmail: String(data.userEmail ?? ''),
         reviewedByName: String(data.reviewedByName ?? ''),
         reviewNote: String(data.reviewNote ?? ''),
+        mailed: (data.mailed as { created?: number; reported?: number } | undefined) ?? null,
       };
     });
 

@@ -107,13 +107,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       return NextResponse.json({ error: 'Order ini sudah diproses admin' }, { status: 409 });
     }
     if (outcome.firstReport) {
-      await announceReportedOrder({
-        orderCode: String(outcome.order.orderCode),
-        userName: outcome.order.userName,
-        userEmail: outcome.order.userEmail,
-        totalAmount: outcome.order.totalAmount,
-        hasProof: true,
-      });
+      await announceReportedOrder(params.id, outcome.order);
     }
 
     const fresh = await ref.get();

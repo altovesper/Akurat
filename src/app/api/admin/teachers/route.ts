@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 // ── In-memory cache with TTL ─────────────────────────────────────────
 let teachersCache: { data: unknown; timestamp: number } | null = null;
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const CACHE_TTL = 20_000;
 
 function tsToIso(ts: Record<string, number> | null | undefined): string | null {
   if (!ts) return null;
@@ -23,10 +23,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(teachersCache.data);
   }
 
-  const [
-    usersSnap, materialsSnap, questionsSnap,
-    classesSnap, schedulesSnap, sessionsSnap,
-  ] = await Promise.all([
+  const [usersSnap, materialsSnap, questionsSnap, classesSnap, schedulesSnap, sessionsSnap] = await Promise.all([
     adminDb.collection('users').where('role', 'in', ['teacher', 'admin']).get(),
     adminDb.collection('materials').get(),
     adminDb.collection('question_bank').get(),
@@ -37,31 +34,31 @@ export async function GET(req: NextRequest) {
 
   // Aggregate per-teacher counts
   const materialsByTeacher: Record<string, number> = {};
-  materialsSnap.docs.forEach(d => {
+  materialsSnap.docs.forEach((d) => {
     const uid = d.data().createdBy as string;
     if (uid) materialsByTeacher[uid] = (materialsByTeacher[uid] ?? 0) + 1;
   });
 
   const questionsByTeacher: Record<string, number> = {};
-  questionsSnap.docs.forEach(d => {
+  questionsSnap.docs.forEach((d) => {
     const uid = d.data().createdBy as string;
     if (uid) questionsByTeacher[uid] = (questionsByTeacher[uid] ?? 0) + 1;
   });
 
   const classesByTeacher: Record<string, number> = {};
   const studentsByTeacher: Record<string, Set<string>> = {};
-  classesSnap.docs.forEach(d => {
+  classesSnap.docs.forEach((d) => {
     const uid = d.data().teacherId as string;
     if (!uid) return;
     classesByTeacher[uid] = (classesByTeacher[uid] ?? 0) + 1;
     if (!studentsByTeacher[uid]) studentsByTeacher[uid] = new Set();
     const studentIds = (d.data().studentIds as string[]) ?? [];
-    studentIds.forEach(sid => studentsByTeacher[uid].add(sid));
+    studentIds.forEach((sid) => studentsByTeacher[uid].add(sid));
   });
 
   const schedulesByTeacher: Record<string, number> = {};
   const scheduleIdsByTeacher: Record<string, Set<string>> = {};
-  schedulesSnap.docs.forEach(d => {
+  schedulesSnap.docs.forEach((d) => {
     const uid = d.data().teacherId as string;
     if (!uid) return;
     schedulesByTeacher[uid] = (schedulesByTeacher[uid] ?? 0) + 1;
@@ -71,7 +68,7 @@ export async function GET(req: NextRequest) {
 
   // Count exam sessions that belong to each teacher's schedules
   const sessionsByTeacher: Record<string, { total: number; completed: number }> = {};
-  sessionsSnap.docs.forEach(d => {
+  sessionsSnap.docs.forEach((d) => {
     const scheduleId = d.data().examScheduleId as string;
     // Find which teacher owns this schedule
     for (const [teacherUid, schedIds] of Object.entries(scheduleIdsByTeacher)) {
@@ -83,7 +80,7 @@ export async function GET(req: NextRequest) {
     }
   });
 
-  const teachers = usersSnap.docs.map(d => {
+  const teachers = usersSnap.docs.map((d) => {
     const uid = d.id;
     const data = d.data();
     return {

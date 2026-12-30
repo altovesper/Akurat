@@ -61,8 +61,10 @@ interface QuestionSheetProps {
   topicId?: string;
   /** Set when an exam asks for the question. */
   forExam?: (id: string, topicId: string) => void;
+  /** After every save or removal, for lists kept elsewhere. */
+  onDone?: () => void;
 }
-export const QuestionSheet: FC<QuestionSheetProps> = ({ question: q, copy, topicId, forExam }) => {
+export const QuestionSheet: FC<QuestionSheetProps> = ({ question: q, copy, topicId, forExam, onDone }) => {
   const room = useRoom();
   const { act, busy } = useAct();
   const { open, close, toast } = useSheet();
@@ -118,6 +120,7 @@ export const QuestionSheet: FC<QuestionSheetProps> = ({ question: q, copy, topic
     const bank = await mutate();
     const place = bank?.questions.find((x) => x.id === saved.questionId)?.topicId ?? topic;
     forExam?.(saved.questionId, place);
+    onDone?.();
     if (more) {
       setD({ ...blank(d.usedFor), kind: d.kind, level: d.level });
       setTopic(place);
@@ -137,6 +140,7 @@ export const QuestionSheet: FC<QuestionSheetProps> = ({ question: q, copy, topic
         onConfirm={async () => {
           if (!(await act('question.remove', { id: q!.id }))) return;
           await mutate();
+          onDone?.();
           close();
           toast('Soal dihapus.');
         }}>

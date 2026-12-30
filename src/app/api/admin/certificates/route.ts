@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const status = url.searchParams.get('status');
   const limitParam = parseInt(url.searchParams.get('limit') ?? '50', 10);
-  const limit = Math.min(Math.max(limitParam, 1), 100);
+  const limit = Math.min(Math.max(limitParam, 1), 5000);
 
   try {
     let query: FirebaseFirestore.Query = adminDb.collection('exam_certificates');
@@ -30,21 +30,13 @@ export async function GET(req: NextRequest) {
 
     const snap = await query.limit(limit).get();
 
-    const certificates: Record<string, unknown>[] = await Promise.all(
-      snap.docs.map(async doc => {
-        const data = doc.data();
-        // Fetch user info
-        const userDoc = await adminDb.collection('exam_users').doc(data.userId).get();
-        const userData = userDoc.exists() ? userDoc.data() : null;
-
-        return {
-          id: doc.id,
-          ...data,
-          userName: userData?.displayName ?? 'Unknown',
-          userEmail: userData?.email ?? '',
-        };
-      })
-    );
+    // One read for every name, instead of one read per certificate.
+    const people = new Map(snap.empty ? [] : (await adminDb.collection('exam_users').limit(5000).get()).docs.map((doc) => [doc.id, doc.data()] as const));
+    const certificates: Record<string, unknown>[] = snap.docs.map((doc) => {
+      const data = doc.data();
+      const person = people.get(data.userId);
+      return { id: doc.id, ...data, userName: person?.displayName ?? 'Akun terhapus', userEmail: person?.email ?? '' };
+    });
 
     // Sort by issuedAt descending in memory
     certificates.sort((a, b) => {
@@ -65,7 +57,9 @@ export async function PATCH(req: NextRequest) {
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch {
+  try {
+    body = await req.json();
+  } catch {
     return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
   }
 
@@ -136,14 +130,26 @@ export async function PATCH(req: NextRequest) {
 
     if (action === 'revoke') {
       await certRef.update({ status: 'revoked', revokedAt: FieldValue.serverTimestamp(), revokedBy: admin.uid });
-      await adminDb.collection('audit_logs').add({ actorId: admin.uid, actorRole: 'admin', action: 'revoke_certificate', targetId: certificateId, targetType: 'exam_certificate', details: { userId: certData.userId, previousStatus: certData.status }, timestamp: FieldValue.serverTimestamp() });
+      await adminDb
+        .collection('audit_logs')
+        .add({
+          actorId: admin.uid,
+          actorRole: 'admin',
+          action: 'revoke_certificate',
+          targetId: certificateId,
+          targetType: 'exam_certificate',
+          details: { userId: certData.userId, previousStatus: certData.status },
+          timestamp: FieldValue.serverTimestamp(),
+        });
       await notifyUsers([certData.userId], content.certificateStatus({ status: 'revoked', examTitle: certData.examTitle, certificateId }));
       return NextResponse.json({ success: true, status: 'revoked' });
     }
 
     if (action === 'restore') {
       await certRef.update({ status: 'approved', revokedAt: null, revokedBy: null, approvedAt: FieldValue.serverTimestamp() });
-      await adminDb.collection('audit_logs').add({ actorId: admin.uid, actorRole: 'admin', action: 'restore_certificate', targetId: certificateId, targetType: 'exam_certificate', details: { userId: certData.userId }, timestamp: FieldValue.serverTimestamp() });
+      await adminDb
+        .collection('audit_logs')
+        .add({ actorId: admin.uid, actorRole: 'admin', action: 'restore_certificate', targetId: certificateId, targetType: 'exam_certificate', details: { userId: certData.userId }, timestamp: FieldValue.serverTimestamp() });
       await notifyUsers([certData.userId], content.certificateStatus({ status: 'restored', examTitle: certData.examTitle, certificateId }));
       return NextResponse.json({ success: true, status: 'approved' });
     }
@@ -159,13 +165,18 @@ export async function PATCH(req: NextRequest) {
  * POST /api/admin/certificates — generate certificates for completed sessions without one
  * Body: { sessionId?: string } — if provided, generate for that session only
  *        if not provided, generate for all completed sessions without certificates
+ * Body: { count: true } — only say how many are missing
  */
 export async function POST(req: NextRequest) {
   const admin = await verifyAdmin(req);
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   let body: Record<string, unknown> = {};
-  try { body = await req.json(); } catch { /* empty body is ok */ }
+  try {
+    body = await req.json();
+  } catch {
+    /* empty body is ok */
+  }
 
   const { sessionId } = body as { sessionId?: string };
 
@@ -181,8 +192,7 @@ export async function POST(req: NextRequest) {
       const session = sessionDoc.data()!;
 
       // Check if certificate already exists
-      const existingCert = await adminDb.collection('exam_certificates')
-        .where('sessionId', '==', sessionId).limit(1).get();
+      const existingCert = await adminDb.collection('exam_certificates').where('sessionId', '==', sessionId).limit(1).get();
       if (!existingCert.empty) {
         return NextResponse.json({ error: 'Sertifikat sudah ada untuk sesi ini' }, { status: 409 });
       }
@@ -191,18 +201,20 @@ export async function POST(req: NextRequest) {
       if (certId) generated.push(certId);
     } else {
       // Generate for all completed sessions without certificates
-      const completedSnap = await adminDb.collection('msat_sessions')
-        .where('status', '==', 'completed')
-        .limit(100)
-        .get();
+      const [completedSnap, certSnap, peopleSnap] = await Promise.all([
+        adminDb.collection('msat_sessions').where('status', '==', 'completed').get(),
+        adminDb.collection('exam_certificates').get(),
+        adminDb.collection('exam_users').get(),
+      ]);
+      const having = new Set(certSnap.docs.map((d) => d.data().sessionId));
+      const people = new Set(peopleSnap.docs.map((d) => d.id));
+      // Attempts that were cut short never get a certificate.
+      const missing = completedSnap.docs.filter((d) => !having.has(d.id) && d.data().terminated !== true && people.has(d.data().studentId));
+      // The admin is asked first, with the number of certificates it would make.
+      if (body.count === true) return NextResponse.json({ missing: missing.length });
 
-      for (const doc of completedSnap.docs) {
+      for (const doc of missing) {
         const session = doc.data();
-
-        // Check if certificate already exists
-        const existingCert = await adminDb.collection('exam_certificates')
-          .where('sessionId', '==', doc.id).limit(1).get();
-        if (!existingCert.empty) continue;
 
         const certId = await createCertificate(doc.id, session);
         if (certId) generated.push(certId);
@@ -233,14 +245,13 @@ async function createCertificate(sessionId: string, session: FirebaseFirestore.D
 
   // Calculate score and predikat
   const stageResponses = session.stageResponses as Array<{ stageNumber: number; totalCorrect: number; passed: boolean }> | undefined;
-  const finalScore = session.finalScore ?? (stageResponses
-    ? Math.round(stageResponses.reduce((sum, sr) => sum + sr.totalCorrect, 0) / Math.max(stageResponses.length, 1) / 12 * 100)
-    : 0);
+  const finalScore = session.finalScore ?? (stageResponses ? Math.round((stageResponses.reduce((sum, sr) => sum + sr.totalCorrect, 0) / Math.max(stageResponses.length, 1) / 12) * 100) : 0);
   const predikat = session.predikat ?? getPredikat(finalScore);
 
   // Generate certificate number
   const year = new Date().getFullYear();
-  const countSnap = await adminDb.collection('exam_certificates')
+  const countSnap = await adminDb
+    .collection('exam_certificates')
     .where('issuedAt', '>=', new Date(`${year}-01-01`))
     .get();
   const sequence = countSnap.size + 1;

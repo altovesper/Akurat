@@ -10,9 +10,9 @@ export const MarkShapes: FC<{ hideDrop?: boolean; night?: boolean }> = ({ hideDr
   </>
 );
 
-export const AkuratMark: FC<{ className?: string }> = ({ className }) => (
+export const AkuratMark: FC<{ className?: string; night?: boolean }> = ({ className, night }) => (
   <svg viewBox="60 75 485 455" className={className} aria-hidden="true">
-    <MarkShapes />
+    <MarkShapes night={night} />
   </svg>
 );
 

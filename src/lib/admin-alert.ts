@@ -11,7 +11,8 @@ import { ADMIN_EMAIL, ALERT_SENDER_EMAIL } from '@/lib/payment-config';
  *   Gmail defaults.
  * - Email via the Brevo API instead, when SMTP_PASS is absent: BREVO_API_KEY
  *   and MAIL_FROM. Brevo rewrites free-mail senders such as gmail.com.
- * ADMIN_ALERT_EMAIL overrides the recipient, which defaults to ADMIN_EMAIL.
+ * Alerts go to ADMIN_EMAIL and to the sending account itself. ADMIN_ALERT_EMAIL,
+ * one or more addresses separated by commas, replaces both.
  * - Telegram: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.
  */
 export interface AdminAlert {
@@ -23,6 +24,11 @@ export interface AdminAlert {
 }
 
 const TIMEOUT_MS = 6000;
+
+export function alertRecipients(): string[] {
+  const set = (process.env.ADMIN_ALERT_EMAIL ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return set.length ? set : Array.from(new Set([ADMIN_EMAIL, ALERT_SENDER_EMAIL]));
+}
 
 async function postJson(url: string, headers: Record<string, string>, body: unknown): Promise<Response> {
   const controller = new AbortController();
@@ -45,16 +51,16 @@ const escapeHtml = (s: string) =>
 export function alertEmailHtml(alert: AdminAlert): string {
   const lines = alert.text.split('\n').map((l) => escapeHtml(l)).join('<br>');
   const button = alert.link
-    ? `<p style="margin:24px 0 0"><a href="${escapeHtml(alert.link.url)}" style="display:inline-block;background:#4F6EF7;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:12px">${escapeHtml(alert.link.label)}</a></p>`
+    ? `<p style="margin:24px 0 0"><a href="${escapeHtml(alert.link.url)}" style="display:inline-block;background:#5b2be0;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">${escapeHtml(alert.link.label)}</a></p>`
     : '';
-  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#0F172A;max-width:520px">
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#150c3a;max-width:520px">
 <p style="margin:0 0 4px;font-size:18px;font-weight:700">${escapeHtml(alert.subject)}</p>
 <p style="margin:12px 0 0">${lines}</p>${button}
-<p style="margin:28px 0 0;font-size:12px;color:#64748B">Email otomatis dari AKURAT Exam. Validasi dilakukan di halaman admin, bukan dengan membalas email ini.</p>
+<p style="margin:28px 0 0;font-size:12px;color:#5d5679">Email otomatis dari AKURAT Exam. Validasi dilakukan di halaman admin, bukan dengan membalas email ini.</p>
 </div>`;
 }
 
-async function sendViaSmtp(alert: AdminAlert, to: string, text: string, pass: string): Promise<boolean> {
+async function sendViaSmtp(alert: AdminAlert, to: string[], text: string, pass: string): Promise<boolean> {
   const user = process.env.SMTP_USER || ALERT_SENDER_EMAIL;
   const port = Number(process.env.SMTP_PORT || 465);
   try {
@@ -82,15 +88,15 @@ async function sendViaSmtp(alert: AdminAlert, to: string, text: string, pass: st
 }
 
 /** Whether an email channel is configured, and where alerts go. No secrets. */
-export function adminEmailStatus(): { configured: boolean; to: string; from: string } {
-  const to = process.env.ADMIN_ALERT_EMAIL || ADMIN_EMAIL;
+export function adminEmailStatus(): { configured: boolean; to: string[]; from: string } {
+  const to = alertRecipients();
   if (process.env.SMTP_PASS) return { configured: true, to, from: process.env.SMTP_USER || ALERT_SENDER_EMAIL };
   if (process.env.BREVO_API_KEY && process.env.MAIL_FROM) return { configured: true, to, from: process.env.MAIL_FROM };
   return { configured: false, to, from: ALERT_SENDER_EMAIL };
 }
 
 export async function sendAdminEmail(alert: AdminAlert): Promise<boolean> {
-  const to = process.env.ADMIN_ALERT_EMAIL || ADMIN_EMAIL;
+  const to = alertRecipients();
   const text = alert.link ? `${alert.text}\n\n${alert.link.label}: ${alert.link.url}` : alert.text;
 
   const smtpPass = process.env.SMTP_PASS;
@@ -103,7 +109,7 @@ export async function sendAdminEmail(alert: AdminAlert): Promise<boolean> {
   try {
     const res = await postJson('https://api.brevo.com/v3/smtp/email', { 'api-key': apiKey }, {
       sender: { name: 'AKURAT Exam', email: from },
-      to: [{ email: to, name: 'Admin AKURAT' }],
+      to: to.map((email) => ({ email, name: 'Admin AKURAT' })),
       subject: alert.subject,
       textContent: text,
       htmlContent: alertEmailHtml(alert),
@@ -135,6 +141,8 @@ async function sendTelegram(alert: AdminAlert): Promise<void> {
   }
 }
 
-export async function sendAdminAlert(alert: AdminAlert): Promise<void> {
-  await Promise.all([sendAdminEmail(alert), sendTelegram(alert)]);
+/** True when the email went out. */
+export async function sendAdminAlert(alert: AdminAlert): Promise<boolean> {
+  const [mailed] = await Promise.all([sendAdminEmail(alert), sendTelegram(alert)]);
+  return mailed;
 }

@@ -30,10 +30,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ config });
   } catch (err) {
     console.error('[admin/config GET]', err);
-    return NextResponse.json(
-      { error: 'Internal server error', detail: err instanceof Error ? err.message : String(err) },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error', detail: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }
 
@@ -98,9 +95,6 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ config });
   } catch (err) {
     console.error('[admin/config PATCH]', err);
-    return NextResponse.json(
-      { error: 'Internal server error', detail: err instanceof Error ? err.message : String(err) },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error', detail: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }

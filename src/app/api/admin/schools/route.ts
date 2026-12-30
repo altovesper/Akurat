@@ -26,7 +26,13 @@ export const POST = (req: NextRequest) =>
     if (!change) throw new Refused('Perintah ini tidak dikenal.', 404);
     const { target, detail } = await asServer((sql) => change(sql, input));
     await adminDb.collection('audit_logs').add({
-      actorId: person.uid, actorRole: 'admin', action: `school_${name}`, targetId: target, targetType: name === 'place' ? 'user' : 'school', details: detail, timestamp: new Date(),
+      actorId: person.uid,
+      actorRole: 'admin',
+      action: `school_${name}`,
+      targetId: target,
+      targetType: name === 'place' ? 'user' : 'school',
+      details: detail,
+      timestamp: new Date(),
     });
     return schoolList();
   });

@@ -23,7 +23,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const current = await reference.get();
   if (!current.exists()) return NextResponse.json({ error: 'Taxonomy tidak ditemukan.' }, { status: 404 });
 
-  const body = await req.json() as Record<string, unknown>;
+  const body = (await req.json()) as Record<string, unknown>;
   const update: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
 
   if (typeof body.name === 'string' && body.name.trim()) {
@@ -32,7 +32,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
   if (typeof body.description === 'string') update.description = body.description.trim();
   if (typeof body.order === 'number') update.order = body.order;
-  if (Array.isArray(body.aliases)) update.aliases = body.aliases.filter(item => typeof item === 'string');
+  if (Array.isArray(body.aliases)) update.aliases = body.aliases.filter((item) => typeof item === 'string');
   if (body.status === 'active' || body.status === 'archived') update.status = body.status;
 
   if (body.parentId !== undefined) {
@@ -57,7 +57,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     action: body.status === 'archived' ? 'archive_taxonomy' : 'update_taxonomy',
     targetId: params.id,
     targetType: 'taxonomy',
-    details: { changedFields: Object.keys(update).filter(key => key !== 'updatedAt') },
+    details: { changedFields: Object.keys(update).filter((key) => key !== 'updatedAt') },
     timestamp: FieldValue.serverTimestamp(),
   });
 

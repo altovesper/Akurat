@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 // ── In-memory cache with TTL ─────────────────────────────────────────
 let ujianCache: { data: unknown; timestamp: number } | null = null;
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const CACHE_TTL = 20_000;
 
 /** A write the database refuses for a reason the admin can act on. */
 function refusal(error: unknown) {
@@ -41,19 +41,17 @@ export async function GET(req: NextRequest) {
     adminDb.collection('users').get(),
   ]);
 
-  const userMap = Object.fromEntries(
-    usersSnap.docs.map(d => [d.id, { name: d.data().displayName ?? d.id.slice(0, 8), role: d.data().role }])
-  );
+  const userMap = Object.fromEntries(usersSnap.docs.map((d) => [d.id, { name: d.data().displayName ?? d.id.slice(0, 8), role: d.data().role }]));
 
-  const classes = classesSnap.docs.map(d => ({
+  const classes = classesSnap.docs.map((d) => ({
     id: d.id,
     ...d.data(),
     teacherName: userMap[d.data().teacherId]?.name ?? d.data().teacherId,
-    studentCount: (d.data().studentIds as string[] ?? []).length,
+    studentCount: ((d.data().studentIds as string[]) ?? []).length,
     createdAt: tsToIso(d.data().createdAt as Record<string, number>),
   }));
 
-  const schedules = schedulesSnap.docs.map(d => ({
+  const schedules = schedulesSnap.docs.map((d) => ({
     id: d.id,
     ...d.data(),
     teacherName: userMap[d.data().teacherId]?.name ?? d.data().teacherId,
@@ -61,15 +59,19 @@ export async function GET(req: NextRequest) {
   }));
 
   const comprehensionOrder = ['paham_konsep', 'paham_sebagian', 'tidak_paham', 'miskonsepsi', 'hasil_nebak'];
-  const sessions = sessionsSnap.docs.map(d => {
+  const sessions = sessionsSnap.docs.map((d) => {
     const data = d.data();
     const domainResponses = (data.domainResponses ?? {}) as Record<string, { comprehensionCategory: string; numericScore: number; responses: unknown[] }>;
     const comprehensionSummary: Record<string, number> = {};
     for (const cat of comprehensionOrder) comprehensionSummary[cat] = 0;
-    let domainScoreSum = 0, domainCount = 0;
+    let domainScoreSum = 0,
+      domainCount = 0;
     for (const dr of Object.values(domainResponses)) {
       if (dr.comprehensionCategory) comprehensionSummary[dr.comprehensionCategory] = (comprehensionSummary[dr.comprehensionCategory] ?? 0) + 1;
-      if (typeof dr.numericScore === 'number') { domainScoreSum += dr.numericScore; domainCount++; }
+      if (typeof dr.numericScore === 'number') {
+        domainScoreSum += dr.numericScore;
+        domainCount++;
+      }
     }
     return {
       id: d.id,
@@ -87,17 +89,15 @@ export async function GET(req: NextRequest) {
     };
   });
 
-  const questions = questionsSnap.docs.map(d => ({
+  const questions = questionsSnap.docs.map((d) => ({
     id: d.id,
     ...d.data(),
     createdAt: tsToIso(d.data().createdAt as Record<string, number>),
   }));
 
   // Aggregate MSAT stats
-  const completedSessions = sessions.filter(s => s.status === 'completed');
-  const avgNumericScore = completedSessions.length
-    ? Math.round(completedSessions.reduce((sum, s) => sum + (s.numericScore ?? 0), 0) / completedSessions.length)
-    : 0;
+  const completedSessions = sessions.filter((s) => s.status === 'completed');
+  const avgNumericScore = completedSessions.length ? Math.round(completedSessions.reduce((sum, s) => sum + (s.numericScore ?? 0), 0) / completedSessions.length) : 0;
 
   const comprehensionDistribution: Record<string, number> = {};
   for (const cat of comprehensionOrder) comprehensionDistribution[cat] = 0;
@@ -111,7 +111,7 @@ export async function GET(req: NextRequest) {
   const domainPerf: Record<string, { count: number; comprehensionCounts: Record<string, number> }> = {};
   for (const sessionDoc of sessionsSnap.docs) {
     const rawDr = sessionDoc.data().domainResponses;
-    const drArr = Array.isArray(rawDr) ? rawDr as Array<{ domainId?: string; comprehensionCategory?: string }> : [];
+    const drArr = Array.isArray(rawDr) ? (rawDr as Array<{ domainId?: string; comprehensionCategory?: string }>) : [];
     for (const resp of drArr) {
       const domainId = resp.domainId;
       if (!domainId) continue;
@@ -155,24 +155,34 @@ export async function POST(req: NextRequest) {
   if (collection === 'classes' && (!data?.name || !data?.teacherId)) {
     return NextResponse.json({ error: 'Nama kelas dan guru wajib diisi.' }, { status: 400 });
   }
-  const payload = collection === 'classes' ? {
-    name: data.name,
-    teacherId: data.teacherId,
-    subject: data.taxonomy?.subject?.name ?? data.subject ?? '',
-    taxonomy: data.taxonomy ?? null,
-    status: data.status === 'archived' ? 'archived' : 'active',
-    studentIds: [],
-    joinCode: randomBytes(4).toString('hex').slice(0, 6).toUpperCase(),
-  } : data;
+  const payload =
+    collection === 'classes'
+      ? {
+          name: data.name,
+          teacherId: data.teacherId,
+          subject: data.taxonomy?.subject?.name ?? data.subject ?? '',
+          taxonomy: data.taxonomy ?? null,
+          status: data.status === 'archived' ? 'archived' : 'active',
+          studentIds: [],
+          joinCode: randomBytes(4).toString('hex').slice(0, 6).toUpperCase(),
+        }
+      : data;
 
   const docRef = adminDb.collection(collection).doc();
   try {
     await docRef.set({ ...payload, createdAt: FieldValue.serverTimestamp(), createdBy: admin.uid });
-  } catch (error) { return refusal(error); }
+  } catch (error) {
+    return refusal(error);
+  }
 
   await adminDb.collection('audit_logs').add({
-    actorId: admin.uid, actorRole: 'admin', action: `create_${collection}`,
-    targetId: docRef.id, targetType: collection, details: payload, timestamp: new Date(),
+    actorId: admin.uid,
+    actorRole: 'admin',
+    action: `create_${collection}`,
+    targetId: docRef.id,
+    targetType: collection,
+    details: payload,
+    timestamp: new Date(),
   });
 
   // Invalidate cache
@@ -191,11 +201,18 @@ export async function PATCH(req: NextRequest) {
 
   try {
     await adminDb.collection(collection).doc(id).update(data);
-  } catch (error) { return refusal(error); }
+  } catch (error) {
+    return refusal(error);
+  }
 
   await adminDb.collection('audit_logs').add({
-    actorId: admin.uid, actorRole: 'admin', action: `update_${collection}`,
-    targetId: id, targetType: collection, details: data, timestamp: new Date(),
+    actorId: admin.uid,
+    actorRole: 'admin',
+    action: `update_${collection}`,
+    targetId: id,
+    targetType: collection,
+    details: data,
+    timestamp: new Date(),
   });
 
   // Invalidate cache
@@ -219,11 +236,18 @@ export async function DELETE(req: NextRequest) {
 
   try {
     await adminDb.collection(collection).doc(id).delete();
-  } catch (error) { return refusal(error); }
+  } catch (error) {
+    return refusal(error);
+  }
 
   await adminDb.collection('audit_logs').add({
-    actorId: admin.uid, actorRole: 'admin', action: `delete_${collection}`,
-    targetId: id, targetType: collection, details: {}, timestamp: new Date(),
+    actorId: admin.uid,
+    actorRole: 'admin',
+    action: `delete_${collection}`,
+    targetId: id,
+    targetType: collection,
+    details: {},
+    timestamp: new Date(),
   });
 
   // Invalidate cache

@@ -1,0 +1,1015 @@
+/* ---------- the three stages, drawn as a branching path ---------- */
+.x-path {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) clamp(36px, 5vw, 84px) minmax(0, 1fr)
+    clamp(36px, 5vw, 84px) minmax(0, 1fr);
+  padding: 34px 0 6px;
+}
+.x-path.gate {
+  grid-template-columns:
+    minmax(130px, 0.72fr) 26px minmax(0, 1fr) clamp(30px, 4vw, 70px)
+    minmax(0, 1fr) clamp(30px, 4vw, 70px) minmax(0, 1fr);
+}
+.x-path .stage,
+.x-path .room0 {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  align-items: center;
+}
+.x-path .stage {
+  grid-auto-rows: 1fr;
+}
+.x-path .stage > h3,
+.x-path .room0 > h3 {
+  position: absolute;
+  top: -32px;
+  left: 0;
+  font: 600 15px/1.3 Onest;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.x-path.gate .room0 {
+  grid-column: 1;
+}
+.x-path.gate .room0::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: 26px;
+  border-top: 2px dashed #cfc6ec;
+}
+.x-path.gate .s1 {
+  grid-column: 3;
+}
+.x-path .rule {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 16px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.x-path .rule span::before {
+  content: '';
+  display: inline-block;
+  width: 20px;
+  margin-right: 7px;
+  vertical-align: middle;
+  border-top: 2.5px solid var(--violet);
+}
+.x-path .rule span + span::before {
+  border-top: 2.5px dashed #a79bd3;
+}
+.x-path .fork {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.x-path .fork path {
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.x-path .fork .low {
+  stroke: #a79bd3;
+  stroke-dasharray: 5 5;
+}
+.adm .x-path .node {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  min-height: 74px;
+  padding: 11px 14px 12px;
+  border-radius: 14px;
+  background: var(--wash);
+  text-align: left;
+  color: var(--ink);
+  transition:
+    box-shadow 0.16s,
+    background 0.16s;
+}
+.x-path .who {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.x-path .who b {
+  font: 800 17px/1.25 Nunito;
+}
+.x-path .who small {
+  font-size: 15px;
+  color: var(--soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.adm .x-path button.node[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 0 0 2.5px var(--violet);
+}
+@media (hover: hover) {
+  .adm .x-path button.node:hover {
+    background: #ece7fb;
+  }
+}
+
+/* people */
+.x-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0 -4px;
+  min-height: 26px;
+}
+.adm .x-dots button {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  background: none;
+  animation: x-in 0.38s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i) * 28ms) backwards;
+}
+.x-dots button::before {
+  content: '';
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--violet);
+  box-sizing: border-box;
+  transition: scale 0.16s;
+}
+.x-dots button.rest::before {
+  background: #fff;
+  border: 4px solid var(--violet);
+}
+.x-dots button.wait::before {
+  background: #b9aee0;
+}
+.x-dots button.flag::before {
+  box-shadow:
+    0 0 0 2px var(--wash),
+    0 0 0 4.5px var(--red);
+}
+.x-dots button:focus-visible::before,
+.x-dots button:hover::before {
+  scale: 1.3;
+}
+@keyframes x-in {
+  from {
+    scale: 0;
+  }
+}
+.x-live figcaption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  min-height: 42px;
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--soft);
+}
+.x-live figcaption b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.x-live .key::before {
+  content: '';
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--violet);
+}
+.x-live .key.rest::before {
+  background: #fff;
+  border: 3.5px solid var(--violet);
+}
+.x-live .key.flag::before {
+  width: 10px;
+  height: 10px;
+  margin: 0 11px 0 3px;
+  vertical-align: 0;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--red);
+}
+
+/* twelve questions: four each for knowing, applying, reasoning */
+.x-twelve {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.x-twelve > span {
+  display: flex;
+  gap: 4px;
+}
+.x-twelve i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #dcd5f0;
+}
+.x-twelve .on {
+  background: var(--violet);
+}
+.x-twelve .applying .on {
+  background: #1e82ff;
+}
+.x-twelve .reasoning .on {
+  background: #e3a008;
+}
+.x-twelve.short {
+  gap: 4px 10px;
+  flex-wrap: nowrap;
+}
+.x-twelve.short i {
+  width: 9px;
+  height: 9px;
+}
+.x-twelve.short > span {
+  gap: 3px;
+}
+.x-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--soft);
+}
+.x-key span::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  background: var(--violet);
+}
+.x-key .applying::before {
+  background: #1e82ff;
+}
+.x-key .reasoning::before {
+  background: #e3a008;
+}
+
+/* what waits for the admin inside one exam */
+.x-now b {
+  font-weight: 600;
+  display: block;
+}
+.x-now small {
+  color: var(--soft);
+  font-size: 15px;
+}
+.x-now li > div {
+  flex: 1;
+  min-width: 0;
+}
+.x-now .btn {
+  flex: none;
+}
+.x-code > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 1180px) {
+  .x-path.gate {
+    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr) 40px minmax(0, 1fr);
+  }
+  .x-path.gate .room0 {
+    grid-column: 1 / -1;
+    margin: 0 0 44px;
+  }
+  .x-path.gate .room0::after {
+    display: none;
+  }
+  .x-path.gate .s1 {
+    grid-column: 1;
+  }
+}
+@media (max-width: 720px) {
+  .x-path,
+  .x-path.gate {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 0;
+  }
+  .x-path .fork {
+    display: none;
+  }
+  .x-path .stage,
+  .x-path .room0 {
+    grid-auto-rows: auto;
+    gap: 8px;
+  }
+  .x-path .stage > h3,
+  .x-path .room0 > h3 {
+    position: static;
+    display: block;
+  }
+  .x-path .rule {
+    margin-top: 0;
+  }
+  .x-path.gate .room0 {
+    margin: 0;
+  }
+  .adm .x-path .node {
+    min-height: 0;
+  }
+  .x-now li {
+    flex-wrap: wrap;
+  }
+  .x-now li > div {
+    flex-basis: 100%;
+  }
+}
+
+/* results */
+.x-meter {
+  display: flex;
+  border-radius: 6px;
+  overflow: hidden;
+  gap: 2px;
+  height: 12px;
+}
+.x-meter i,
+.x-meter u {
+  display: block;
+  flex-basis: 0;
+  background: var(--violet);
+}
+.x-meter u {
+  background: #c9bfec;
+}
+.x-pass {
+  font-size: 15px;
+  color: var(--soft);
+}
+.x-three {
+  display: inline-flex;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.x-three span {
+  width: 30px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--soft);
+}
+.x-three .up {
+  background: var(--violet);
+  color: #fff;
+  font-weight: 600;
+}
+.x-stages {
+  display: grid;
+  border-top: 2px solid var(--ink);
+  margin-top: 20px;
+}
+.x-stages li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.x-stages b {
+  display: block;
+  font-weight: 600;
+}
+.x-stages small {
+  font-size: 15px;
+  color: var(--soft);
+}
+.x-says {
+  display: grid;
+  gap: 14px;
+  margin: 24px 0;
+}
+.x-says dt {
+  font-weight: 600;
+}
+.x-says dt span {
+  margin-left: 6px;
+  color: var(--soft);
+  font-weight: 500;
+}
+.x-says dd {
+  max-width: 68ch;
+}
+.adm .contents {
+  display: contents;
+}
+
+/* the top of one exam */
+.x-top .x-code {
+  margin: 0;
+}
+@media (max-width: 1180px) {
+  .x-top {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .x-top .x-now {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 720px) {
+  .x-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* question bank and exam form */
+.x-stock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.x-stock b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.x-stock .low,
+.x-stock .low b {
+  color: var(--red);
+}
+.x-paper {
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 22px;
+}
+.x-paper .stem {
+  font-weight: 600;
+  font-size: 18px;
+  margin-bottom: 14px;
+}
+.x-paper ol {
+  display: grid;
+  gap: 8px;
+}
+.x-paper li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 13px;
+  border-radius: 11px;
+  background: var(--wash);
+}
+.x-paper li b {
+  font-weight: 600;
+  color: var(--soft);
+}
+.x-paper li.on {
+  background: #e7f0ff;
+  box-shadow: inset 0 0 0 2px #1558c0;
+}
+.x-paper li.on b {
+  color: #1558c0;
+}
+.x-paper p {
+  margin: 0;
+}
+.x-write {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+  gap: 32px;
+  align-items: start;
+  grid-column: 1 / -1;
+}
+.x-write > div:first-child {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+.x-write > div:first-child > :not(.half) {
+  grid-column: 1 / -1;
+}
+.x-write > div:last-child {
+  position: sticky;
+  top: 0;
+}
+.x-write > div:last-child > small {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.x-opts {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.x-opts legend,
+.x-mode legend {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.x-opts > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.adm .x-opts button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e7e0fa;
+  font-weight: 600;
+}
+.adm .x-opts .on button {
+  background: #1558c0;
+  color: #fff;
+}
+.adm .x-opts .on input {
+  border-color: #1558c0;
+}
+.adm .a-form.x-wide {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 24px;
+}
+.adm .a-form.x-wide > .half {
+  grid-column: span 2;
+}
+.adm .a-form.x-wide > .half:nth-child(n + 3):nth-child(-n + 6) {
+  grid-column: span 1;
+}
+.x-codefield {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm .x-codefield input {
+  font: 800 21px/1 Nunito;
+  letter-spacing: 0.14em;
+  max-width: 260px;
+}
+.x-mode {
+  grid-column: 1 / -1;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 40px;
+}
+.adm .x-mode label {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+.adm .x-mode input,
+.adm .x-check input {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--violet);
+}
+.x-mode b {
+  display: block;
+  font-weight: 600;
+}
+.x-mode small {
+  color: var(--soft);
+  font-size: 15px;
+}
+.adm .x-check {
+  display: flex;
+  gap: 13px;
+  cursor: pointer;
+}
+.x-picker {
+  margin-top: 26px;
+}
+.adm .x-picker h3 {
+  font: 800 20px/1.2 Nunito;
+  margin: 0 12px 0 0;
+}
+.x-ready b {
+  font-weight: 600;
+}
+@media (max-width: 1180px) {
+  .adm .a-form.x-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .x-write {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .x-write > div:last-child {
+    position: static;
+  }
+}
+@media (max-width: 720px) {
+  .x-ready {
+    flex-direction: column;
+    align-items: stretch;
+    margin-inline: calc(var(--pad) * -1);
+    padding-inline: var(--pad);
+  }
+}
+
+/* ---------- which exam: a few at a time ---------- */
+.a-exams .a-parthead .cr {
+  flex: 1 1 190px;
+  min-width: 0;
+  max-width: 320px;
+  margin: 0 0 0 auto;
+}
+.a-exams .a-parthead .cr input {
+  min-height: 46px;
+}
+.a-exams .a-parthead {
+  gap: 12px 14px;
+}
+.a-turn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.a-turn span {
+  margin-right: 6px;
+  white-space: nowrap;
+}
+.a-exams .a-partbody {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-block: 18px;
+  background: var(--head);
+  border-radius: 0 0 17px 17px;
+}
+.adm .a-exams .a-partbody > button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-height: 128px;
+  padding: 13px 16px 14px;
+  border: 1px solid var(--edge-line);
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  color: var(--ink);
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.a-exams .up {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.a-exams code {
+  font: 800 15px/1 Nunito;
+  letter-spacing: 0.08em;
+  color: var(--soft);
+}
+.a-exams button b {
+  font: 800 17px/1.28 Nunito;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.a-exams button small {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 14.5px;
+  color: var(--soft);
+}
+.adm .a-exams .a-partbody > [aria-pressed='true'] {
+  background: var(--hue);
+  border-color: var(--hue);
+  color: #fff;
+}
+.a-exams [aria-pressed='true'] :is(small, code) {
+  color: #f0eaff;
+}
+.a-exams .all b {
+  font-size: 21px;
+}
+.a-exams .none {
+  grid-column: 1 / -1;
+  padding: 18px 4px;
+  color: var(--soft);
+}
+@media (hover: hover) {
+  .adm .a-exams .a-partbody > [aria-pressed='false']:hover {
+    border-color: var(--hue);
+    background: var(--tint);
+  }
+}
+
+/* the chosen exam, like the ticket the participants hold */
+.x-watch {
+  overflow: hidden;
+}
+.x-ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--tint);
+}
+.x-ticket > div:first-child {
+  padding: 22px var(--in) 24px;
+}
+.adm .x-ticket h2 {
+  margin: 9px 0 4px;
+  font: 900 clamp(24px, 2vw, 31px)/1.15 Nunito;
+  letter-spacing: -0.015em;
+}
+.x-ticket p {
+  color: var(--soft);
+}
+.x-ticket .a-acts {
+  margin-top: 16px;
+}
+.x-pass0 {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 300px;
+  padding: 20px 38px;
+  background: #fec41f;
+  color: var(--ink);
+}
+/* the torn edge */
+.x-pass0::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -5px;
+  width: 10px;
+  background: radial-gradient(circle, var(--tint) 4.6px, transparent 5px) 0 3px / 10px 16px;
+}
+.x-pass0 b {
+  font: 900 clamp(34px, 3vw, 46px)/1.15 Nunito;
+  letter-spacing: 0.1em;
+  margin-right: -0.1em;
+}
+.adm .x-pass0 button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 600;
+  border-radius: 10px;
+}
+.x-pass0 .ik {
+  width: 18px;
+}
+@media (hover: hover) {
+  .adm .x-pass0 button:hover {
+    background: #00000014;
+  }
+}
+.x-line {
+  margin: 0;
+  border-width: 1px 0;
+  border-radius: 0;
+}
+.x-line > div,
+.x-line > div:first-child {
+  background: #fff;
+}
+.x-line > div:first-child {
+  padding-left: var(--in);
+}
+.a-partbody > .x-live .x-path {
+  margin-top: 4px;
+}
+.adm .x-path .node {
+  background: var(--head);
+  border: 1px solid var(--edge-line);
+}
+.adm .x-path button.node[aria-pressed='true'] {
+  background: var(--tint);
+}
+
+/* grades as a row of columns */
+.x-grades {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.adm .x-grades button {
+  position: relative;
+  display: grid;
+  align-content: start;
+  min-height: 168px;
+  padding: 13px 16px;
+  border: 1px solid var(--edge-line);
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+  text-align: left;
+  color: var(--ink);
+}
+.x-grades button > :not(i) {
+  position: relative;
+  z-index: 1;
+}
+.x-grades span {
+  font-weight: 600;
+}
+.x-grades b {
+  font: 900 34px/1.15 Nunito;
+}
+.x-grades small {
+  font-size: 14.5px;
+}
+.x-grades i {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--g);
+  opacity: 0.32;
+}
+.adm .x-grades [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+}
+.g-istimewa {
+  --g: #0b8a4d;
+}
+.g-unggul {
+  --g: #2f7bea;
+}
+.g-madya {
+  --g: #7a4bf0;
+}
+.g-semenjana {
+  --g: #e9a90c;
+}
+.g-terbatas {
+  --g: #dd4b41;
+}
+.x-grade {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.x-grade::before {
+  content: '';
+  width: 5px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--g);
+}
+
+/* creating an exam: what is missing stays in sight */
+.x-ready {
+  position: sticky;
+  bottom: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 30px;
+  padding: 14px 16px 14px var(--in);
+  border-radius: 16px;
+  background: #ffefc0;
+  border: 1px solid #ecc65a;
+}
+.x-ready .a-problem {
+  color: #6b2a00;
+}
+.adm .x-ready .btn:disabled {
+  background: #fff;
+  color: #6e6a7d;
+}
+.x-picker {
+  margin-top: 22px;
+  border: 1px solid var(--edge-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+@media (max-width: 1240px) {
+  .a-exams .a-partbody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .a-exams .a-parthead .cr {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .a-exams .a-parthead .a-choice {
+    order: 4;
+  }
+  .a-exams .a-partbody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .adm .a-exams .a-partbody > button {
+    min-height: 0;
+  }
+  .x-ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .x-pass0::before {
+    inset: -5px 0 auto;
+    width: auto;
+    height: 10px;
+    background: radial-gradient(circle, var(--tint) 4.6px, transparent 5px) 3px 0 / 16px 10px;
+  }
+  .x-grades {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm .x-grades button {
+    min-height: 110px;
+  }
+  .x-ready {
+    bottom: 10px;
+  }
+}
+
+.x-when {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: 14px clamp(24px, 3vw, 52px);
+}
+.x-when dt {
+  font-size: 15px;
+  color: var(--soft);
+}
+.x-when dd {
+  font: 800 19px/1.35 Nunito;
+}
+.x-pass0 > span {
+  display: flex;
+  gap: 2px;
+}
+.x-now {
+  border-top: 1px solid var(--edge-line);
+}
+.x-now li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 14px var(--in);
+}
+.x-now li + li {
+  border-top: 1px solid var(--line);
+}
+.x-now b {
+  display: block;
+  font: 800 17px/1.35 Nunito;
+}
+.x-now small {
+  font-size: 15px;
+  color: var(--soft);
+}
+@media (max-width: 720px) {
+  .x-when {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .x-now li {
+    flex-wrap: wrap;
+  }
+}

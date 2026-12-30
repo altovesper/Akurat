@@ -1,14 +1,14 @@
 // The five official chemistry readings. build.mjs checks them and writes ../005_lessons.sql.
-const p = (text) => ({ type: 'text', text });
-const f = (text) => ({ type: 'formula', text });
-const img = (name, caption) => ({ type: 'image', url: name.startsWith('/') ? name : `/lessons/${name}.webp`, caption });
-const vid = (id, caption) => ({ type: 'video', url: `https://www.youtube.com/watch?v=${id}`, caption });
-const note = (text) => ({ type: 'note', text });
-const eg = (stem, steps, answer) => ({ type: 'example', stem, steps, answer });
-const q = (stem, options, answer, explanation) => ({ type: 'question', stem, options, answer, explanation });
-const lab = (l) => ({ type: 'lab', lab: l });
-const tab = (...rows) => ({ type: 'table', rows });
-const s = (title, ...blocks) => ({ title, blocks });
+export const p = (text) => ({ type: 'text', text });
+export const f = (text) => ({ type: 'formula', text });
+export const img = (name, caption) => ({ type: 'image', url: name.startsWith('/') ? name : `/lessons/${name}.webp`, caption });
+export const vid = (id, caption) => ({ type: 'video', url: `https://www.youtube.com/watch?v=${id}`, caption });
+export const note = (text) => ({ type: 'note', text });
+export const eg = (stem, steps, answer) => ({ type: 'example', stem, steps, answer });
+export const q = (stem, options, answer, explanation) => ({ type: 'question', stem, options, answer, explanation });
+export const lab = (l) => ({ type: 'lab', lab: l });
+export const tab = (...rows) => ({ type: 'table', rows });
+export const s = (title, ...blocks) => ({ title, blocks });
 
 export const LESSONS = [
   {

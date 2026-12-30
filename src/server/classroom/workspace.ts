@@ -65,7 +65,7 @@ export async function workspace(person: Person): Promise<Workspace> {
          FROM materials m JOIN topics t ON t.id = m.topic_id JOIN modules d ON d.id = t.module_id JOIN subjects s ON s.id = d.subject_id JOIN users u ON u.id = m.created_by
          LEFT JOIN material_sections x ON x.material_id = m.id LEFT JOIN material_reads r ON r.section_id = x.id AND r.user_id = me()
         WHERE m.archived_at IS NULL AND (m.status = 'published' OR m.created_by = me())
-        GROUP BY m.id, t.id, d.id, s.id, u.id ORDER BY d.position, d.name, t.position, m.position, m.created_at`,
+        GROUP BY m.id, t.id, d.id, s.id, u.id ORDER BY d.position, d.name, m.position, t.position, m.created_at`,
     );
     const assignments = await sql(
       `SELECT a.id, a.class_id AS "classId", a.title, a.instructions, a.media, a.due_at AS "dueAt", a.max_score::float8 AS "maxScore", a.allow_late AS "allowLate", a.status,

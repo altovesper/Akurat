@@ -89,13 +89,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     if (outcome.kind === 'error') return NextResponse.json({ error: outcome.error }, { status: outcome.status });
 
     if (outcome.notifyAdmin) {
-      await announceReportedOrder({
-        orderCode: String(outcome.data.orderCode),
-        userName: outcome.data.userName,
-        userEmail: outcome.data.userEmail,
-        totalAmount: outcome.data.totalAmount,
-        hasProof: typeof outcome.data.proofFile === 'string' && outcome.data.proofFile.length > 0,
-      });
+      await announceReportedOrder(params.id, outcome.data);
     }
 
     const fresh = await ref.get();

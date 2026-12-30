@@ -12,7 +12,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!authHeader?.startsWith('Bearer ')) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   let decoded;
-  try { decoded = await adminAuth.verifyIdToken(authHeader.slice(7)); } catch {
+  try {
+    decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
+  } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -22,7 +24,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch {
+  try {
+    body = await req.json();
+  } catch {
     return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
   }
 
@@ -36,11 +40,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
 
     // Allowed fields for update
-    const allowedFields = [
-      'module', 'topic', 'stage', 'difficulty', 'tierPath', 'categoryLabel',
-      'cognitiveDomain', 'cognitiveLevel', 'stem', 'options', 'correctAnswer',
-      'subElement', 'competency', 'status', 'stageWeight', 'taxonomy',
-    ];
+    const allowedFields = ['module', 'topic', 'stage', 'difficulty', 'tierPath', 'categoryLabel', 'cognitiveDomain', 'cognitiveLevel', 'stem', 'options', 'correctAnswer', 'subElement', 'competency', 'status', 'stageWeight', 'taxonomy'];
 
     const updates: Record<string, unknown> = {};
     for (const key of allowedFields) {
@@ -56,13 +56,25 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     // Recalculate derived fields if difficulty changed
     if (updates.difficulty) {
       const diffToTier: Record<string, string> = {
-        sangat_mudah: 'sangat_mudah', mudah: 'mudah', sedang: 'medium', sukar: 'sukar', sangat_sukar: 'sangat_sukar',
+        sangat_mudah: 'sangat_mudah',
+        mudah: 'mudah',
+        sedang: 'medium',
+        sukar: 'sukar',
+        sangat_sukar: 'sangat_sukar',
       };
       const diffToCategory: Record<string, string> = {
-        sangat_mudah: 'Sangat Rendah', mudah: 'Rendah', sedang: 'Medium', sukar: 'Tinggi', sangat_sukar: 'Lebih Tinggi',
+        sangat_mudah: 'Sangat Rendah',
+        mudah: 'Rendah',
+        sedang: 'Medium',
+        sukar: 'Tinggi',
+        sangat_sukar: 'Lebih Tinggi',
       };
       const diffToWeight: Record<string, number> = {
-        sangat_mudah: 0.5, mudah: 0.7, sedang: 1.0, sukar: 1.3, sangat_sukar: 1.5,
+        sangat_mudah: 0.5,
+        mudah: 0.7,
+        sedang: 1.0,
+        sukar: 1.3,
+        sangat_sukar: 1.5,
       };
       if (!updates.tierPath) updates.tierPath = diffToTier[updates.difficulty as string] || 'medium';
       if (!updates.categoryLabel) updates.categoryLabel = diffToCategory[updates.difficulty as string] || 'Medium';
@@ -83,7 +95,9 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   if (!authHeader?.startsWith('Bearer ')) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   let decoded;
-  try { decoded = await adminAuth.verifyIdToken(authHeader.slice(7)); } catch {
+  try {
+    decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
+  } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -107,9 +121,12 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
       return Object.values(byBranch).some((ids) => Array.isArray(ids) && ids.includes(id));
     });
     if (usedBy) {
-      return NextResponse.json({
-        error: `Soal ini dipakai ujian "${(usedBy.data().title as string) ?? usedBy.id}". Ubah statusnya jadi nonaktif agar hasil ujian tetap utuh.`,
-      }, { status: 409 });
+      return NextResponse.json(
+        {
+          error: `Soal ini dipakai ujian "${(usedBy.data().title as string) ?? usedBy.id}". Ubah statusnya jadi nonaktif agar hasil ujian tetap utuh.`,
+        },
+        { status: 409 }
+      );
     }
 
     await docRef.delete();

@@ -38,9 +38,7 @@ export async function GET(req: NextRequest, { params }: { params: { examId: stri
     }
 
     // Fetch sessions for this exam
-    const sessionsSnap = await adminDb.collection('msat_sessions')
-      .where('examId', '==', examId)
-      .get();
+    const sessionsSnap = await adminDb.collection('msat_sessions').where('examId', '==', examId).get();
 
     const sessions: Record<string, unknown>[] = [];
     for (const doc of sessionsSnap.docs) {
@@ -82,7 +80,9 @@ export async function GET(req: NextRequest, { params }: { params: { examId: stri
             peringkat: result.peringkat,
             conclusions,
           };
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       }
 
       sessions.push(sessionData);
@@ -92,7 +92,6 @@ export async function GET(req: NextRequest, { params }: { params: { examId: stri
       exam: { id: examDoc.id, ...examDoc.data() },
       sessions,
     });
-
   } catch (err) {
     console.error('MSAT detail error:', err);
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 });
@@ -117,7 +116,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
 
   const { examId } = params;
   let body: { action?: string; targetSessionId?: string; reason?: string; scheduledAt?: string | null; closesAt?: string | null };
-  try { body = await req.json(); } catch {
+  try {
+    body = await req.json();
+  } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
@@ -133,18 +134,15 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
     let affectedSessions = 0;
 
     if (action === 'activate') {
-      await examRef.update({ status: 'active' });
+      await examRef.update({ status: 'active', activatedAt: new Date(), closedBy: null, closedAt: null });
     } else if (action === 'deactivate') {
       await examRef.update({ status: 'inactive' });
     } else if (action === 'start') {
       // Admin starts the exam — all waiting students move to in_progress
-      const waitingSnap = await adminDb.collection('msat_sessions')
-        .where('examId', '==', examId)
-        .where('status', '==', 'waiting')
-        .get();
+      const waitingSnap = await adminDb.collection('msat_sessions').where('examId', '==', examId).where('status', '==', 'waiting').get();
 
       const batch = adminDb.batch();
-      waitingSnap.docs.forEach(doc => {
+      waitingSnap.docs.forEach((doc) => {
         batch.update(doc.ref, {
           status: 'in_progress',
           startedAt: new Date(),
@@ -153,13 +151,16 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
       await batch.commit();
 
       // Update exam status so polling detects it
-      await examRef.update({ status: 'in_progress' });
+      await examRef.update({ status: 'in_progress', activatedAt: new Date() });
 
       // Update waiting room status
-      await adminDb.collection('msat_waiting_room').doc(examId).set({
-        status: 'started',
-        startedAt: new Date(),
-      }, { merge: true });
+      await adminDb.collection('msat_waiting_room').doc(examId).set(
+        {
+          status: 'started',
+          startedAt: new Date(),
+        },
+        { merge: true }
+      );
     } else if (action === 'update_schedule') {
       const parse = (v: unknown): Date | null | 'invalid' => {
         if (v === null || v === undefined || v === '') return null;
@@ -189,18 +190,15 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
         breakStartedAt: null,
         breakEndsAt: null,
         breakSkippedBy: decoded.uid,
-            stageReadyAtMs: Date.now(),
+        stageReadyAtMs: Date.now(),
       });
     } else if (action === 'skip_break_all') {
       // Skip break for all students on break
-      const onBreakSnap = await adminDb.collection('msat_sessions')
-        .where('examId', '==', examId)
-        .where('status', '==', 'on_break')
-        .get();
+      const onBreakSnap = await adminDb.collection('msat_sessions').where('examId', '==', examId).where('status', '==', 'on_break').get();
 
       if (!onBreakSnap.empty) {
         const batch = adminDb.batch();
-        onBreakSnap.docs.forEach(doc => {
+        onBreakSnap.docs.forEach((doc) => {
           batch.update(doc.ref, {
             status: 'in_progress',
             breakStartedAt: null,
@@ -231,23 +229,23 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
           resultsReleasedBy: decoded.uid,
         });
         affectedSessions = 1;
-        await notifyUsers([session.studentId], content.resultsReleased({
-          sessionId: targetSessionId,
-          examTitle: examDoc.data()?.title,
-        }));
+        await notifyUsers(
+          [session.studentId],
+          content.resultsReleased({
+            sessionId: targetSessionId,
+            examTitle: examDoc.data()?.title,
+          })
+        );
       }
     } else if (action === 'release_results_all') {
-      const completedSnap = await adminDb.collection('msat_sessions')
-        .where('examId', '==', examId)
-        .where('status', '==', 'completed')
-        .get();
+      const completedSnap = await adminDb.collection('msat_sessions').where('examId', '==', examId).where('status', '==', 'completed').get();
 
-      const unreleasedDocs = completedSnap.docs.filter(doc => !doc.data().resultsReleasedAt);
+      const unreleasedDocs = completedSnap.docs.filter((doc) => !doc.data().resultsReleasedAt);
       const releasedAt = new Date();
       const batchSize = 450;
       for (let offset = 0; offset < unreleasedDocs.length; offset += batchSize) {
         const batch = adminDb.batch();
-        unreleasedDocs.slice(offset, offset + batchSize).forEach(doc => {
+        unreleasedDocs.slice(offset, offset + batchSize).forEach((doc) => {
           batch.update(doc.ref, {
             resultsReleasedAt: releasedAt,
             resultsReleasedBy: decoded.uid,
@@ -258,9 +256,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
       affectedSessions = unreleasedDocs.length;
       const releasedExamTitle = examDoc.data()?.title;
       for (let offset = 0; offset < unreleasedDocs.length; offset += 20) {
-        await Promise.all(unreleasedDocs.slice(offset, offset + 20).map(doc =>
-          notifyUsers([doc.data().studentId], content.resultsReleased({ sessionId: doc.id, examTitle: releasedExamTitle })),
-        ));
+        await Promise.all(unreleasedDocs.slice(offset, offset + 20).map((doc) => notifyUsers([doc.data().studentId], content.resultsReleased({ sessionId: doc.id, examTitle: releasedExamTitle }))));
       }
     } else if (action === 'terminate_session' || action === 'cancel_session') {
       if (!targetSessionId) {
@@ -275,18 +271,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
         return NextResponse.json({ error: 'Sesi tidak ditemukan' }, { status: 404 });
       }
 
-      const result = action === 'terminate_session'
-        ? await terminateSessionByAdmin(targetSessionId, decoded.uid, reason)
-        : await cancelSessionByAdmin(targetSessionId, decoded.uid, reason);
+      const result = action === 'terminate_session' ? await terminateSessionByAdmin(targetSessionId, decoded.uid, reason) : await cancelSessionByAdmin(targetSessionId, decoded.uid, reason);
       if (isServiceError(result)) {
         return NextResponse.json({ error: result.error }, { status: result.status });
       }
 
       affectedSessions = 1;
       if (action === 'cancel_session') await refundJoinToken(targetSessionId, decoded.uid);
-      await notifyUsers([result.studentId], action === 'terminate_session'
-        ? content.sessionTerminated({ reason })
-        : content.sessionCancelled({ wasCompleted: result.wasCompleted, reason }));
+      await notifyUsers([result.studentId], action === 'terminate_session' ? content.sessionTerminated({ reason }) : content.sessionCancelled({ wasCompleted: result.wasCompleted, reason }));
     } else {
       return NextResponse.json({ error: 'Aksi tidak dikenali' }, { status: 400 });
     }
@@ -302,7 +294,6 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
     });
 
     return NextResponse.json({ success: true, affectedSessions });
-
   } catch (err) {
     console.error('MSAT update error:', err);
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 });

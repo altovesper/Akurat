@@ -21,6 +21,7 @@ const RULES: FlagRule[] = [
   { pattern: /^TOO_FAST_STAGE_(\d)$/, label: (m) => `Stage ${m[1]}: jawaban terlalu cepat`, severity: 'medium' },
   { pattern: /^LATE_SUBMIT_STAGE_(\d)$/, label: (m) => `Stage ${m[1]}: dikirim setelah waktu habis`, severity: 'medium' },
   { pattern: /^SUDDEN_DROP_STAGE_(\d)_TO_(\d)$/, label: (m) => `Skor turun mendadak stage ${m[1]} ke ${m[2]}`, severity: 'low' },
+  { pattern: /^SESSION_TIMEOUT$/, label: () => 'Waktu habis sebelum ujian selesai', severity: 'low' },
 ];
 
 const SEVERITY_ORDER: Record<Severity, number> = { high: 3, medium: 2, low: 1 };

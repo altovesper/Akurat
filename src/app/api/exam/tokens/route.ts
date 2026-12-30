@@ -14,6 +14,7 @@ import {
   QRIS_INFO,
   TOKEN_PACKAGES,
 } from '@/lib/payment-config';
+import { mailOrder } from '@/lib/order-report';
 import { serializeOrder } from '@/lib/token-orders-server';
 import {
   expiryFrom,
@@ -199,6 +200,9 @@ export async function POST(req: NextRequest) {
     });
 
     if (outcome.kind === 'rejected') return NextResponse.json({ error: outcome.error }, { status: outcome.status });
+
+    // The participant does not wait for the mail server.
+    void mailOrder(outcome.id, 'created');
 
     const fresh = await adminDb.collection('token_orders').doc(outcome.id).get();
     return NextResponse.json({ order: serializeOrder(outcome.id, fresh.data() as Data, Date.now()) }, { status: 201 });

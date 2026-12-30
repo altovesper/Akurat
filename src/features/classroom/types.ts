@@ -19,8 +19,12 @@ export type Lab =
   | { kind: 'limit'; left: string[]; right: string[]; answer: number[] }
   | { kind: 'dilute' }
   /** Put a molecule together and watch its mass. */
-  | { kind: 'mass'; target?: string };
-export const LABS = ['balance', 'mole', 'limit', 'dilute', 'mass'] as const;
+  | { kind: 'mass'; target?: string }
+  /** Electrons filling the shells of the first twenty elements. */
+  | { kind: 'shell'; start?: number }
+  /** One step on the pH scale is ten times the ions. */
+  | { kind: 'ph' };
+export const LABS = ['balance', 'mole', 'limit', 'dilute', 'mass', 'shell', 'ph'] as const;
 
 export type Block =
   | { type: 'text' | 'markdown' | 'formula'; text: string }

@@ -8,7 +8,7 @@ import { videoId, webAddress } from '../links';
 import { Formula } from './rich';
 import { useSheet } from './Sheet';
 
-const LAB_NAMES: Record<Lab['kind'], string> = { balance: 'menyetarakan reaksi', mole: 'gram, mol, dan partikel', limit: 'pereaksi yang habis duluan', dilute: 'mengencerkan larutan', mass: 'merakit molekul' };
+const LAB_NAMES: Record<Lab['kind'], string> = { balance: 'menyetarakan reaksi', mole: 'gram, mol, dan partikel', limit: 'pereaksi yang habis duluan', dilute: 'mengencerkan larutan', mass: 'merakit molekul', shell: 'mengisi kulit elektron', ph: 'skala pH' };
 export type Tool = 'formula' | 'image' | 'video' | 'link' | 'table';
 const TOOLS: Record<Tool, [string, IconName]> = { formula: ['Rumus', 'formula'], image: ['Gambar', 'picture'], video: ['Video', 'video'], link: ['Tautan', 'link'], table: ['Tabel', 'table'] };
 export const ALL_TOOLS: Tool[] = ['formula', 'image', 'video', 'link', 'table'];

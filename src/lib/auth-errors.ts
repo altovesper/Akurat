@@ -1,8 +1,15 @@
 export function getAuthErrorMessage(error: unknown): string | null {
-  const msg = error instanceof Error ? error.message : '';
+  const code = (error as { code?: string })?.code ?? '';
+  const rawMsg = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+  const msg = `${code} ${rawMsg}`.toLowerCase();
 
   // User cancelled — don't show error
-  if (msg.includes('popup-closed-by-user') || msg.includes('cancelled')) {
+  if (
+    msg.includes('popup-closed-by-user') ||
+    msg.includes('cancelled-popup-request') ||
+    msg.includes('user-cancelled') ||
+    msg.includes('cancelled')
+  ) {
     return null;
   }
 
@@ -29,13 +36,20 @@ export function getAuthErrorMessage(error: unknown): string | null {
     return 'Koneksi internet bermasalah. Periksa jaringanmu.';
   }
   if (msg.includes('popup-blocked')) {
-    return 'Popup diblok oleh browser. Mengalihkan ke halaman Google...';
+    return 'Popup diblokir oleh browser. Izinkan pop-up untuk login Google.';
   }
   if (msg.includes('unauthorized-domain')) {
     return 'Domain ini belum diotorisasi untuk Google Sign-In.';
   }
+  if (msg.includes('operation-not-allowed')) {
+    return 'Login Google belum diaktifkan di pengaturan autentikasi.';
+  }
   if (msg.includes('account-exists-with-different-credential')) {
     return 'Email ini sudah terdaftar dengan metode login lain. Coba login dengan email & password.';
+  }
+
+  if (rawMsg && !rawMsg.includes('Firebase: Error') && !rawMsg.includes('FirebaseError')) {
+    return rawMsg;
   }
 
   return 'Terjadi kesalahan. Silakan coba lagi.';

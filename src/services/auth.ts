@@ -117,8 +117,8 @@ async function openGoogle(as?: SignUpAs): Promise<'popup' | 'redirect'> {
     return 'popup';
   } catch (err: unknown) {
     const code = (err as { code?: string }).code ?? '';
-    // Fallback to redirect when popup is blocked or unavailable
-    if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request') {
+    // Redirect only when the browser blocked the popup; a second click also cancels the first one.
+    if (code === 'auth/popup-blocked') {
       // The page is left behind, so the choice has to be waiting when Google sends the visitor back.
       if (as) sessionStorage.setItem(CHOICE, JSON.stringify(as));
       else sessionStorage.removeItem(CHOICE);
@@ -141,7 +141,13 @@ export async function getGoogleRedirectResult(): Promise<UserProfile | null> {
 
 async function _syncGoogleUser(user: User, as?: SignUpAs): Promise<void> {
   const profileRef = doc(db, 'users', user.uid);
-  const profileSnap = await getDoc(profileRef);
+  const profileSnap = await getDoc(profileRef).catch((err) => {
+    // Someone who only signs in is let through; a new account still has to be stored.
+    if (as) throw err;
+    console.warn('Could not read user profile:', err);
+    return null;
+  });
+  if (!profileSnap) return;
   if (!profileSnap.exists()) {
     if (as) await storeProfile(user, as);
   } else {
@@ -152,7 +158,11 @@ async function _syncGoogleUser(user: User, as?: SignUpAs): Promise<void> {
     if (user.photoURL && !existingPhoto) {
       updates.photoURL = user.photoURL;
     }
-    await setDoc(profileRef, updates, { merge: true });
+    try {
+      await setDoc(profileRef, updates, { merge: true });
+    } catch (err) {
+      console.warn('Could not update last login for user:', err);
+    }
   }
 }
 
@@ -280,10 +290,11 @@ async function createUserProfile(
     const currentUser = auth.currentUser;
     if (currentUser) {
       const token = await currentUser.getIdToken();
-      await fetch('/api/auth/sync-claim', {
+      const res = await fetch('/api/auth/sync-claim', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (res.ok) await currentUser.getIdToken(true);
     }
   } catch {
     // Non-fatal: custom claim will be synced on next login or admin action

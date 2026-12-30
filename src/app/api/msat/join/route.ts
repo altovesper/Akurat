@@ -67,8 +67,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // Older codes are stored as XXXX-XXXX; people type them with and without the dash.
+    const typed = code.toUpperCase().trim();
+    const plain = typed.replace(/[^A-Z0-9]/g, '');
+    const spellings = Array.from(new Set([typed, plain, `${plain.slice(0, 4)}-${plain.slice(4)}`]));
     const codeSnap = await adminDb.collection('msat_access_code')
-      .where('code', '==', code.toUpperCase().trim())
+      .where('code', 'in', spellings)
       .where('status', 'in', ['active', 'in_progress'])
       .limit(1)
       .get();

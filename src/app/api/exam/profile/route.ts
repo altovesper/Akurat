@@ -1,3 +1,4 @@
+import { afterEdit, identityCheck } from '@/lib/exam-identity';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { sanitizeInput } from '@/lib/exam-validation';
@@ -23,9 +24,7 @@ export async function GET(req: NextRequest) {
     }
 
     const data = userDoc.data()!;
-    // Omit verificationNotes from response
-    const { verificationNotes: _, ...publicData } = data;
-    return NextResponse.json({ profile: { ...publicData, uid: decoded.uid } });
+    return NextResponse.json({ profile: { ...data, verificationStatus: identityCheck(data), uid: decoded.uid } });
   } catch {
     return NextResponse.json({ error: 'Token tidak valid' }, { status: 401 });
   }
@@ -94,6 +93,14 @@ export async function PATCH(req: NextRequest) {
       base.isActive = true;
       base.createdAt = new Date();
       base.lastLoginAt = new Date();
+    }
+
+    // The admin's check covers the details as they were, so changing them asks for another one.
+    const before = existing.data() ?? {};
+    const status = afterEdit(before, updates);
+    if (status !== before.verificationStatus) {
+      base.verificationStatus = status;
+      if (status === 'pending') base.verificationNotes = '';
     }
 
     await docRef.set(base, { merge: true });

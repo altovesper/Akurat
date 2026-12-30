@@ -52,21 +52,59 @@ const ExamLoginPage: FC = () => {
   };
 
   return (
-    <AuthScene kind="ujian" art="kartu" ticket={{ name }} onForget={name ? forget : undefined}
+    <AuthScene
+      kind="ujian"
+      art="kartu"
+      ticket={{ name }}
+      onForget={name ? forget : undefined}
       lines={name ? [`Siap, *${name}?*`, 'Tarik napas dulu.'] : ['Tarik napas,', 'lalu *mulai.*']}
-      text="Siapkan kode ujian dari penyelenggara, internet yang stabil, dan token kalau ujiannya berbayar.">
+      text="Siapkan kode ujian dari penyelenggara, internet yang stabil, dan token kalau ujiannya berbayar."
+    >
       <h2>Masuk ujian</h2>
-      <p>Untuk peserta AKURAT Exam. Belum punya akun? <Link href="/exam/register">Daftar</Link></p>
+      <p>
+        Untuk peserta AKURAT Exam. Belum punya akun? <Link href="/exam/register">Daftar</Link>
+      </p>
       <Alert text={error} />
       <GoogleButton onClick={handleGoogleSignIn} disabled={loading !== null} busy={loading === 'google'} />
       <form onSubmit={handleSubmit} className="ak-fields">
-        <Field id="exam-email" label="Email" type="email" required autoComplete="email" placeholder="nama@email.com" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }} />
-        <Field id="exam-password" label="Kata sandi" type="password" required minLength={8} autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setError(''); }}
-          aside={<Link href="/forgot-password">Lupa kata sandi?</Link>} />
-        <label className="ak-check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Tetap masuk di perangkat ini</label>
-        <button type="submit" className="ak-btn" disabled={loading !== null}>{loading === 'password' ? 'Sedang masuk' : 'Masuk'}</button>
+        <Field
+          id="exam-email"
+          label="Email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="nama@email.com"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setError('');
+          }}
+        />
+        <Field
+          id="exam-password"
+          label="Kata sandi"
+          type="password"
+          required
+          minLength={8}
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setError('');
+          }}
+          aside={<Link href="/forgot-password">Lupa kata sandi?</Link>}
+        />
+        <label className="ak-check">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          Tetap masuk di perangkat ini
+        </label>
+        <button type="submit" className="ak-btn" disabled={loading !== null}>
+          {loading === 'password' ? 'Sedang masuk' : 'Masuk'}
+        </button>
       </form>
-      <p className="ak-small">Dengan masuk, kamu menyetujui <Link href="/terms">Syarat Layanan</Link> dan <Link href="/privacy">Kebijakan Privasi</Link>.</p>
+      <p className="ak-small">
+        Dengan masuk, kamu menyetujui <Link href="/terms">Syarat Layanan</Link> dan <Link href="/privacy">Kebijakan Privasi</Link>.
+      </p>
     </AuthScene>
   );
 };

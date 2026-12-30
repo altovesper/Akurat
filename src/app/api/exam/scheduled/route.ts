@@ -56,7 +56,6 @@ export async function GET(req: NextRequest) {
           id: doc.id,
           title: data.title ?? 'Ujian',
           description: data.description ?? '',
-          code: data.code ?? '',
           totalStages: data.totalStages ?? 3,
           questionsPerStage: data.questionsPerStage ?? 12,
           durationPerStage: data.durationPerStage ?? 30,

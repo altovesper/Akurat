@@ -24,6 +24,8 @@ export const QRIS_INFO = {
   displayName: process.env.NEXT_PUBLIC_QRIS_DISPLAY_NAME ?? 'AKURAT',
   nmid: process.env.NEXT_PUBLIC_QRIS_NMID ?? '',
   imagePath: '/payment/qris.webp',
+  /** Text inside the printed code; each order gets its own copy with the amount filled in. */
+  payload: process.env.NEXT_PUBLIC_QRIS_PAYLOAD ?? '',
 } as const;
 
 /** Admin who validates payments. Contact goes by email, not WhatsApp. */

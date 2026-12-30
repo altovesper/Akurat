@@ -657,7 +657,8 @@
   letter-spacing: -0.02em;
   margin-bottom: 12px;
 }
-.exm .e-packs label {
+.exm .e-packs > label,
+.exm .e-any {
   display: grid;
   grid-template-columns: auto minmax(90px, auto) minmax(0, 1fr) auto;
   align-items: center;
@@ -669,11 +670,12 @@
   background: #fff;
   cursor: pointer;
 }
-.exm .e-packs label:has(:checked) {
+.exm .e-packs > :has(:checked) {
   border-color: var(--violet);
   background: #eff4ff;
 }
-.exm .e-packs label:has(:focus-visible) {
+.exm .e-packs > label:has(:focus-visible),
+.exm .e-any > label:has(:focus-visible) {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
@@ -685,6 +687,44 @@
 }
 .exm .e-packs em {
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.exm .e-any {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+}
+.exm .e-any > label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.exm .e-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.exm .e-step button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--grs);
+  font: 900 24px/1 Nunito;
+}
+.exm .e-step button:disabled {
+  opacity: 0.45;
+}
+.exm .e-step input {
+  width: 64px;
+  height: 44px;
+  border: 2px solid var(--grs);
+  border-radius: 12px;
+  background: #fff;
+  text-align: center;
+  font: 900 21px Nunito;
   font-variant-numeric: tabular-nums;
 }
 .exm .e-fine {
@@ -794,6 +834,13 @@
   font-weight: 600;
 }
 .exm .e-pay img,
+.exm .e-qrwait {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1129 / 1600;
+  border-radius: 8px;
+  background: var(--grs);
+}
 .exm .e-qris {
   display: block;
   width: 100%;
@@ -1086,7 +1133,26 @@
     grid-template-columns: 108px minmax(0, 1fr);
     align-items: start;
   }
-  .exm .e-packs label {
+  .exm .e-any > label {
+    gap: 12px;
+    white-space: nowrap;
+  }
+  .exm .e-step input {
+    width: 52px;
+  }
+  .exm .e-any {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 12px 16px;
+  }
+  .exm .e-packs > .e-any > span {
+    grid-area: 2 / 1;
+  }
+  .exm .e-packs > .e-any > em {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+  .exm .e-packs > label {
     grid-template-columns: auto minmax(0, 1fr) auto;
     padding: 12px 16px;
   }
@@ -1205,11 +1271,11 @@
   white-space: inherit;
   line-height: inherit;
 }
-.e-q.duak .tny {
+.e-q.duak > .tny {
   font: 500 clamp(18px, 1.35vw, 22px)/1.6 Onest;
   letter-spacing: 0;
 }
-.e-q.duak .opsi {
+.e-q.duak > .opsi {
   margin-top: 0;
 }
 

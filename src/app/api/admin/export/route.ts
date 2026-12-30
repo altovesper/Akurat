@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
   // Pagination: lanjut dari dokumen terakhir
   if (afterId) {
     const afterDoc = await adminDb.collection(col).doc(afterId).get();
-    if (afterDoc.exists) query = query.startAfter(afterDoc);
+    if (afterDoc.exists()) query = query.startAfter(afterDoc);
   }
 
   const snap = await query.get();

@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
   let ancestorIds: string[] = [];
   if (parentId) {
     const parent = await adminDb.collection('taxonomy_nodes').doc(parentId).get();
-    if (!parent.exists || parent.data()?.status === 'archived') {
+    if (!parent.exists() || parent.data()?.status === 'archived') {
       return NextResponse.json({ error: 'Parent taxonomy tidak valid.' }, { status: 400 });
     }
     ancestorIds = [...(parent.data()?.ancestorIds ?? []), parentId];

@@ -19,13 +19,13 @@ export async function GET(
     const decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
     const certDoc = await adminDb.collection('exam_certificates').doc(params.id).get();
 
-    if (!certDoc.exists) {
+    if (!certDoc.exists()) {
       return NextResponse.json({ error: 'Sertifikat tidak ditemukan' }, { status: 404 });
     }
 
     const certData = certDoc.data()!;
     const viewerDoc = await adminDb.collection('users').doc(decoded.uid).get();
-    const isAdmin = viewerDoc.exists && viewerDoc.data()?.role === 'admin';
+    const isAdmin = viewerDoc.exists() && viewerDoc.data()?.role === 'admin';
 
     if (certData.status === 'revoked' && !isAdmin) {
       return NextResponse.json({ error: 'Sertifikat ini telah dicabut' }, { status: 410 });
@@ -40,7 +40,7 @@ export async function GET(
 
     // Resolve recipient data from the certificate owner, never from the viewer.
     const ownerDoc = await adminDb.collection('exam_users').doc(certData.userId).get();
-    const owner = ownerDoc.exists ? ownerDoc.data()! : null;
+    const owner = ownerDoc.exists() ? ownerDoc.data()! : null;
     const recipient = owner ? {
       displayName: owner.displayName ?? '',
       identityNumber: owner.identityNumber ?? '',
@@ -55,7 +55,7 @@ export async function GET(
     let examCode = '';
     if (certData.sessionId) {
       const sessionDoc = await adminDb.collection('msat_sessions').doc(certData.sessionId).get();
-      if (sessionDoc.exists) {
+      if (sessionDoc.exists()) {
         const s = sessionDoc.data()!;
         session = {
           conclusions: s.conclusions ?? null,
@@ -66,7 +66,7 @@ export async function GET(
         // Fetch exam code
         if (s.examId) {
           const examDoc = await adminDb.collection('msat_access_code').doc(s.examId).get();
-          if (examDoc.exists) {
+          if (examDoc.exists()) {
             examCode = examDoc.data()?.code ?? '';
           }
         }

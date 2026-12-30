@@ -33,7 +33,7 @@ vi.mock('@/lib/firebase-admin', () => ({
   },
 }));
 
-vi.mock('firebase-admin/firestore', () => ({
+vi.mock('@/lib/pg-firestore', () => ({
   FieldValue: { serverTimestamp: () => 'SERVER_TIMESTAMP' },
 }));
 
@@ -60,7 +60,7 @@ describe('POST /api/exam/auth/google', () => {
   });
 
   it('updates the last login for an existing active Exam user', async () => {
-    mocks.userGet.mockResolvedValue({ exists: true, data: () => ({ isActive: true }) });
+    mocks.userGet.mockResolvedValue({ exists: () => true, data: () => ({ isActive: true }) });
     mocks.userUpdate.mockResolvedValue(undefined);
 
     const response = await POST(request());
@@ -75,7 +75,7 @@ describe('POST /api/exam/auth/google', () => {
   });
 
   it('creates an unverified Exam profile for a first-time Google user', async () => {
-    mocks.userGet.mockResolvedValue({ exists: false });
+    mocks.userGet.mockResolvedValue({ exists: () => false });
     mocks.getUser.mockResolvedValue({ email: 'Peserta@Example.com' });
     mocks.duplicateGet.mockResolvedValue({ empty: true });
     mocks.userSet.mockResolvedValue(undefined);
@@ -99,7 +99,7 @@ describe('POST /api/exam/auth/google', () => {
   });
 
   it('rejects a disabled Exam account', async () => {
-    mocks.userGet.mockResolvedValue({ exists: true, data: () => ({ isActive: false }) });
+    mocks.userGet.mockResolvedValue({ exists: () => true, data: () => ({ isActive: false }) });
 
     const response = await POST(request());
 

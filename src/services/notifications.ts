@@ -1,23 +1,11 @@
-import {
-  collection,
-  getDocs,
-  query,
-  where,
-  orderBy,
-  limit,
-  updateDoc,
-  doc,
-  writeBatch,
-  Timestamp,
-} from '@/lib/client-firestore';
-import { db } from '@/lib/firebase';
+import { auth } from '@/lib/firebase';
+import { Timestamp } from '@/lib/client-firestore';
+import type { NotificationType } from '@/lib/notification-content';
 
 export type { NotificationType } from '@/lib/notification-content';
-import type { NotificationType } from '@/lib/notification-content';
 
 export interface Notification {
   id: string;
-  userId: string;
   type: NotificationType;
   title: string;
   body: string;
@@ -26,33 +14,22 @@ export interface Notification {
   createdAt: Timestamp;
 }
 
-export async function getNotifications(
-  userId: string
-): Promise<Notification[]> {
+async function call(init?: RequestInit) {
+  const token = await auth.currentUser?.getIdToken();
+  if (!token) return null;
+  const res = await fetch('/api/notifications', { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
+  if (!res.ok) throw new Error(`${res.status}`);
+  return res.json();
+}
+
+export async function getNotifications(userId: string): Promise<Notification[]> {
   if (!userId) return [];
-  const q = query(
-    collection(db, 'notifications'),
-    where('userId', '==', userId),
-    orderBy('createdAt', 'desc'),
-    limit(30)
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Notification);
+  const data = await call();
+  return (data?.notifications ?? []).map(({ at, ...n }: { at: number } & Omit<Notification, 'createdAt'>) => ({ ...n, createdAt: Timestamp.fromMillis(at * 1000) }));
 }
-
 export async function markAsRead(notificationId: string): Promise<void> {
-  await updateDoc(doc(db, 'notifications', notificationId), { read: true });
+  await call({ method: 'POST', body: JSON.stringify({ id: notificationId }) });
 }
-
 export async function markAllAsRead(userId: string): Promise<void> {
-  if (!userId) return;
-  const q = query(
-    collection(db, 'notifications'),
-    where('userId', '==', userId),
-    where('read', '==', false)
-  );
-  const snap = await getDocs(q);
-  const batch = writeBatch(db);
-  snap.docs.forEach((d) => batch.update(d.ref, { read: true }));
-  await batch.commit();
+  if (userId) await call({ method: 'POST', body: '{}' });
 }

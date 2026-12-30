@@ -17,7 +17,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   const userDoc = await adminDb.collection('users').doc(decoded.uid).get();
-  if (!userDoc.exists || userDoc.data()?.role !== 'admin') {
+  if (!userDoc.exists() || userDoc.data()?.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -31,7 +31,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   try {
     const docRef = adminDb.collection('msat_question').doc(id);
     const docSnap = await docRef.get();
-    if (!docSnap.exists) {
+    if (!docSnap.exists()) {
       return NextResponse.json({ error: 'Soal tidak ditemukan' }, { status: 404 });
     }
 
@@ -88,7 +88,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   }
 
   const userDoc = await adminDb.collection('users').doc(decoded.uid).get();
-  if (!userDoc.exists || userDoc.data()?.role !== 'admin') {
+  if (!userDoc.exists() || userDoc.data()?.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -97,7 +97,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   try {
     const docRef = adminDb.collection('msat_question').doc(id);
     const docSnap = await docRef.get();
-    if (!docSnap.exists) {
+    if (!docSnap.exists()) {
       return NextResponse.json({ error: 'Soal tidak ditemukan' }, { status: 404 });
     }
 

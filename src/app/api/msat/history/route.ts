@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
       let examCode = '';
       try {
         const examDoc = await adminDb.collection('msat_access_code').doc(session.examId).get();
-        if (examDoc.exists) {
+        if (examDoc.exists()) {
           examTitle = examDoc.data()?.title ?? examTitle;
           examCode = examDoc.data()?.code ?? examCode;
         }

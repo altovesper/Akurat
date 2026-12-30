@@ -25,7 +25,7 @@ export async function GET(req: NextRequest, { params }: { params: { examId: stri
   }
 
   const userDoc = await adminDb.collection('users').doc(decoded.uid).get();
-  if (!userDoc.exists || userDoc.data()?.role !== 'admin') {
+  if (!userDoc.exists() || userDoc.data()?.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest, { params }: { params: { examId: stri
 
   try {
     const examDoc = await adminDb.collection('msat_access_code').doc(examId).get();
-    if (!examDoc.exists) {
+    if (!examDoc.exists()) {
       return NextResponse.json({ error: 'Ujian tidak ditemukan' }, { status: 404 });
     }
 
@@ -111,7 +111,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
   }
 
   const userDoc = await adminDb.collection('users').doc(decoded.uid).get();
-  if (!userDoc.exists || userDoc.data()?.role !== 'admin') {
+  if (!userDoc.exists() || userDoc.data()?.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -124,7 +124,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
   try {
     const examRef = adminDb.collection('msat_access_code').doc(examId);
     const examDoc = await examRef.get();
-    if (!examDoc.exists) {
+    if (!examDoc.exists()) {
       return NextResponse.json({ error: 'Ujian tidak ditemukan' }, { status: 404 });
     }
 
@@ -181,7 +181,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
         return NextResponse.json({ error: 'targetSessionId diperlukan' }, { status: 400 });
       }
       const sessionDoc = await adminDb.collection('msat_sessions').doc(targetSessionId).get();
-      if (!sessionDoc.exists) {
+      if (!sessionDoc.exists()) {
         return NextResponse.json({ error: 'Sesi tidak ditemukan' }, { status: 404 });
       }
       await sessionDoc.ref.update({
@@ -218,7 +218,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { examId: st
 
       const sessionDoc = await adminDb.collection('msat_sessions').doc(targetSessionId).get();
       const session = sessionDoc.data();
-      if (!sessionDoc.exists || session?.examId !== examId) {
+      if (!sessionDoc.exists() || session?.examId !== examId) {
         return NextResponse.json({ error: 'Sesi tidak ditemukan' }, { status: 404 });
       }
       if (session.status !== 'completed') {

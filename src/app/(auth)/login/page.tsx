@@ -50,6 +50,8 @@ const LoginPage: FC = () => {
         const profile = await getGoogleRedirectResult();
         if (profile) {
           redirectByRole(profile.role);
+        } else if (auth.currentUser && !(await getUserProfile(auth.currentUser.uid))) {
+          router.push('/register');
         } else if (auth.currentUser) {
           redirectByRole();
         }
@@ -95,7 +97,8 @@ const LoginPage: FC = () => {
           return;
         }
         const result = await fetchProfile(uid);
-        redirectByRole(result.profile?.role);
+        if (result.ok && !result.profile) router.push('/register');
+        else redirectByRole(result.profile?.role);
       }
     } catch (err) {
       const message = getAuthErrorMessage(err);

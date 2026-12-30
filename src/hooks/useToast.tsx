@@ -37,7 +37,7 @@ export const ToastProvider: FC<ToastProviderProps> = ({ children }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const addToast = useCallback((type: ToastType, message: string) => {
-    const id = Date.now().toString();
+    const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
     setToasts((prev) => [...prev, { id, type, message }]);
 
     setTimeout(() => {

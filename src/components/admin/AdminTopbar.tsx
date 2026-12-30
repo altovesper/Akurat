@@ -12,6 +12,7 @@ const PAGE_TITLES: Record<string, { title: string; sub: string }> = {
   '/admin/analytics':      { title: 'Analitik',             sub: 'Data & performa' },
   '/admin/analytics/exam': { title: 'Analitik AKURAT Exam', sub: 'Performa asesmen adaptif' },
   '/admin/users':          { title: 'Pengguna',             sub: 'Manajemen akun' },
+  '/admin/schools':        { title: 'Sekolah',              sub: 'Kode dan guru per sekolah' },
   '/admin/teachers':       { title: 'Guru',                 sub: 'Manajemen pengajar' },
   '/admin/classes':        { title: 'Manajemen Kelas',      sub: 'Kelola kelas & siswa' },
   '/admin/taxonomy':       { title: 'Struktur Pelajaran',   sub: 'Taxonomy akademik' },

@@ -13,7 +13,7 @@ export async function PATCH(
   try { body = await req.json(); } catch { return NextResponse.json({ error: 'Invalid request body' }, { status: 400 }); }
   const targetRef = adminDb.collection('users').doc(params.uid);
   const targetDoc = await targetRef.get();
-  if (!targetDoc.exists) return NextResponse.json({ error: 'Pengguna tidak ditemukan.' }, { status: 404 });
+  if (!targetDoc.exists()) return NextResponse.json({ error: 'Pengguna tidak ditemukan.' }, { status: 404 });
   const currentRole = targetDoc.data()?.role;
 
   if (body.role !== undefined && !['student', 'teacher', 'admin'].includes(String(body.role))) {
@@ -71,7 +71,7 @@ export async function DELETE(
     // Could add extra confirmation layer here if needed
   }
 
-  if (!targetDoc.exists) return NextResponse.json({ error: 'Pengguna tidak ditemukan.' }, { status: 404 });
+  if (!targetDoc.exists()) return NextResponse.json({ error: 'Pengguna tidak ditemukan.' }, { status: 404 });
   if (params.uid === admin.uid) {
     return NextResponse.json({ error: 'Anda tidak dapat menghapus akun sendiri.' }, { status: 400 });
   }

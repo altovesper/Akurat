@@ -25,7 +25,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     await advanceBreakIfDue(id);
     await expireIfOverdue(id);
     const sessionDoc = await adminDb.collection('msat_sessions').doc(id).get();
-    if (!sessionDoc.exists) {
+    if (!sessionDoc.exists()) {
       return NextResponse.json({ error: 'Sesi tidak ditemukan' }, { status: 404 });
     }
 
@@ -40,13 +40,13 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     // Get exam info
     const examDoc = await adminDb.collection('msat_access_code').doc(session.examId).get();
-    const exam = examDoc.exists ? examDoc.data() : null;
+    const exam = examDoc.exists() ? examDoc.data() : null;
 
     // Count waiting students
     let waitingCount = 0;
     if (session.status === 'waiting') {
       const waitingRoomDoc = await adminDb.collection('msat_waiting_room').doc(session.examId).get();
-      if (waitingRoomDoc.exists) {
+      if (waitingRoomDoc.exists()) {
         const students = waitingRoomDoc.data()?.students ?? {};
         waitingCount = Object.keys(students).length;
       }

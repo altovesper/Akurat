@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
         const data = doc.data();
         // Fetch user info
         const userDoc = await adminDb.collection('exam_users').doc(data.userId).get();
-        const userData = userDoc.exists ? userDoc.data() : null;
+        const userData = userDoc.exists() ? userDoc.data() : null;
 
         return {
           id: doc.id,
@@ -79,7 +79,7 @@ export async function PATCH(req: NextRequest) {
     const certRef = adminDb.collection('exam_certificates').doc(certificateId);
     const certSnap = await certRef.get();
 
-    if (!certSnap.exists) {
+    if (!certSnap.exists()) {
       return NextResponse.json({ error: 'Sertifikat tidak ditemukan' }, { status: 404 });
     }
 
@@ -175,7 +175,7 @@ export async function POST(req: NextRequest) {
     if (sessionId) {
       // Generate for a specific session
       const sessionDoc = await adminDb.collection('msat_sessions').doc(sessionId).get();
-      if (!sessionDoc.exists) {
+      if (!sessionDoc.exists()) {
         return NextResponse.json({ error: 'Sesi tidak ditemukan' }, { status: 404 });
       }
       const session = sessionDoc.data()!;
@@ -222,13 +222,13 @@ async function createCertificate(sessionId: string, session: FirebaseFirestore.D
 
   // Check if user is an exam_user
   const examUserDoc = await adminDb.collection('exam_users').doc(userId).get();
-  if (!examUserDoc.exists) return null;
+  if (!examUserDoc.exists()) return null;
 
   // Get exam title
   let examTitle = 'Ujian Kimia';
   if (session.examId) {
     const examDoc = await adminDb.collection('msat_access_code').doc(session.examId).get();
-    if (examDoc.exists) examTitle = examDoc.data()?.title ?? examTitle;
+    if (examDoc.exists()) examTitle = examDoc.data()?.title ?? examTitle;
   }
 
   // Calculate score and predikat

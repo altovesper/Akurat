@@ -149,7 +149,7 @@ const AdminClasses: FC = () => {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!(await confirmAction({ title: 'Hapus kelas?', description: `Kelas "${name}" akan dihapus permanen beserta relasi yang terkait.`, confirmLabel: 'Hapus kelas', tone: 'danger' }))) return;
+    if (!(await confirmAction({ title: 'Hapus kelas?', description: `Kelas "${name}" dihapus kalau masih kosong. Kalau sudah punya siswa atau tugas, kelasnya diarsipkan supaya nilainya tidak hilang.`, confirmLabel: 'Hapus kelas', tone: 'danger' }))) return;
     if (!user) return;
     setDeletingId(id);
     try {
@@ -159,8 +159,8 @@ const AdminClasses: FC = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error();
-      setClasses(prev => prev.filter(c => c.id !== id));
-      addToast('success', `Kelas "${name}" dihapus`);
+      await fetchData();
+      addToast('success', `Kelas "${name}" tidak aktif lagi`);
     } catch {
       addToast('error', 'Gagal menghapus kelas');
     } finally {

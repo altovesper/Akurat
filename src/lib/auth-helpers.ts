@@ -10,7 +10,7 @@ export async function verifyAdmin(req: NextRequest): Promise<DecodedIdToken | nu
   try {
     const decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
     const userDoc = await adminDb.collection('users').doc(decoded.uid).get();
-    if (!userDoc.exists || userDoc.data()?.role !== 'admin') return null;
+    if (!userDoc.exists() || userDoc.data()?.role !== 'admin') return null;
     return decoded;
   } catch { return null; }
 }
@@ -23,7 +23,7 @@ export async function verifyTeacher(req: NextRequest): Promise<TeacherToken | nu
     const userDoc = await adminDb.collection('users').doc(decoded.uid).get();
     const data = userDoc.data();
     const role = data?.role as string | undefined;
-    if (!userDoc.exists || (role !== 'teacher' && role !== 'admin')) return null;
+    if (!userDoc.exists() || (role !== 'teacher' && role !== 'admin')) return null;
     return { ...decoded, role, displayName: (data?.displayName as string) ?? '' };
   } catch { return null; }
 }
@@ -36,7 +36,7 @@ export async function verifyStudent(req: NextRequest): Promise<StudentToken | nu
   try {
     const decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
     const userDoc = await adminDb.collection('users').doc(decoded.uid).get();
-    if (!userDoc.exists) return null;
+    if (!userDoc.exists()) return null;
     const role = (userDoc.data()?.role as string) ?? 'student';
     return { ...decoded, role };
   } catch { return null; }

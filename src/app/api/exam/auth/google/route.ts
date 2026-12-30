@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     const existing = await userRef.get();
     let needsProfileCompletion = false;
 
-    if (existing.exists) {
+    if (existing.exists()) {
       if (existing.data()?.isActive === false) {
         return NextResponse.json(
           { error: 'Akun Exam dinonaktifkan. Hubungi administrator.' },

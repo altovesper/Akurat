@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     const decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
     const userDoc = await adminDb.collection('exam_users').doc(decoded.uid).get();
 
-    if (!userDoc.exists) {
+    if (!userDoc.exists()) {
       return NextResponse.json({ error: 'Profil tidak ditemukan' }, { status: 404 });
     }
 
@@ -84,7 +84,7 @@ export async function PATCH(req: NextRequest) {
     };
 
     // If document doesn't exist yet, set required baseline fields
-    if (!existing.exists) {
+    if (!existing.exists()) {
       base.uid = decoded.uid;
       base.email = (decoded.email ?? '').toLowerCase();
       base.verificationStatus = 'unverified';

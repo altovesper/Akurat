@@ -38,10 +38,14 @@ export default function ExamLayout({ children }: { children: ReactNode }) {
 function ExamLayoutInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, examUser } = useExamAuth();
+  const { user: signedIn, examUser } = useExamAuth();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  // The server never knows who is signed in, so the account menu waits for the first client render.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const user = mounted ? signedIn : null;
 
   useEffect(() => {
     const closeAccountMenu = (event: MouseEvent) => {

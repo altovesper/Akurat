@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     subject: 'Email uji dari AKURAT Exam',
     text: [
       'Email ini memastikan pemberitahuan pembayaran sudah tersambung.',
-      'Setiap kali peserta melaporkan pembayaran token, email seperti ini akan masuk ke kotak masuk Bapak.',
+      'Setiap kali peserta memesan token atau melaporkan pembayaran, email seperti ini langsung masuk ke alamat ini.',
       '',
       'Kalau email ini masuk folder Spam, tandai sebagai Bukan spam.',
     ].join('\n'),

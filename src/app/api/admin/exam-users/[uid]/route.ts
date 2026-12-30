@@ -11,10 +11,7 @@ export const dynamic = 'force-dynamic';
  * GET /api/admin/exam-users/[uid] — get exam user detail
  * PATCH /api/admin/exam-users/[uid] — update admin fields (verify, reject, toggle active, grant tokens)
  */
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { uid: string } },
-) {
+export async function GET(req: NextRequest, { params }: { params: { uid: string } }) {
   const admin = await verifyAdmin(req);
   if (!admin) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -27,13 +24,9 @@ export async function GET(
     }
 
     // Get exam history for this user
-    const sessionsSnap = await adminDb.collection('msat_sessions')
-      .where('studentId', '==', params.uid)
-      .orderBy('createdAt', 'desc')
-      .limit(20)
-      .get();
+    const sessionsSnap = await adminDb.collection('msat_sessions').where('studentId', '==', params.uid).orderBy('createdAt', 'desc').limit(20).get();
 
-    const examHistory = sessionsSnap.docs.map(doc => ({
+    const examHistory = sessionsSnap.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
     }));
@@ -48,10 +41,7 @@ export async function GET(
   }
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: { uid: string } },
-) {
+export async function PATCH(req: NextRequest, { params }: { params: { uid: string } }) {
   const admin = await verifyAdmin(req);
   if (!admin) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -64,9 +54,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'Request body tidak valid' }, { status: 400 });
   }
 
-  const allowedAdminFields = [
-    'verificationStatus', 'verificationNotes', 'isActive', 'tokenBalance',
-  ];
+  const allowedAdminFields = ['verificationStatus', 'verificationNotes', 'isActive', 'tokenBalance'];
 
   const updates: Record<string, unknown> = {};
   for (const key of allowedAdminFields) {
@@ -85,10 +73,13 @@ export async function PATCH(
   }
 
   try {
-    await adminDb.collection('exam_users').doc(params.uid).update({
-      ...updates,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+    await adminDb
+      .collection('exam_users')
+      .doc(params.uid)
+      .update({
+        ...updates,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
 
     // Audit log
     await adminDb.collection('audit_logs').add({
@@ -102,10 +93,13 @@ export async function PATCH(
     });
 
     if (typeof updates.verificationStatus === 'string') {
-      await notifyUsers([params.uid], content.verificationChanged({
-        status: updates.verificationStatus,
-        notes: typeof updates.verificationNotes === 'string' ? updates.verificationNotes : undefined,
-      }));
+      await notifyUsers(
+        [params.uid],
+        content.verificationChanged({
+          status: updates.verificationStatus,
+          notes: typeof updates.verificationNotes === 'string' ? updates.verificationNotes : undefined,
+        })
+      );
     }
 
     return NextResponse.json({ success: true });

@@ -1,3 +1,4 @@
+import { identityCheck } from '@/lib/exam-identity';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAdmin } from '@/lib/auth-helpers';
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
               email,
               institution: String(d.institution ?? ''),
               tokenBalance: Number(d.tokenBalance ?? 0),
-              verificationStatus: String(d.verificationStatus ?? 'unverified'),
+              verificationStatus: identityCheck(d),
               photoURL: typeof d.photoURL === 'string' ? d.photoURL : null,
             },
           };
@@ -54,21 +55,22 @@ export async function GET(req: NextRequest) {
 
   const status = url.searchParams.get('status'); // verification status filter
   const limitParam = parseInt(url.searchParams.get('limit') ?? '50', 10);
-  const limit = Math.min(Math.max(limitParam, 1), 100);
+  const limit = Math.min(Math.max(limitParam, 1), 5000);
 
   try {
     let query: FirebaseFirestore.Query = adminDb.collection('exam_users');
 
-    if (status && ['unverified', 'pending', 'verified', 'rejected'].includes(status)) {
-      query = query.where('verificationStatus', '==', status);
-    }
+    // Waiting is worked out from the details, so both undecided states are read before narrowing down.
+    if (status === 'verified' || status === 'rejected') query = query.where('verificationStatus', '==', status);
+    else if (status === 'pending' || status === 'unverified') query = query.where('verificationStatus', 'in', ['pending', 'unverified']);
 
     const snap = await query.limit(limit).get();
 
-    const users: Record<string, unknown>[] = snap.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
+    const all: Record<string, unknown>[] = snap.docs.map((doc) => {
+      const data = doc.data() as Record<string, unknown>;
+      return { id: doc.id, ...data, verificationStatus: identityCheck(data) };
+    });
+    const users = ['pending', 'unverified'].includes(status ?? '') ? all.filter((u) => u.verificationStatus === status) : all;
 
     // Sort in memory to handle documents without createdAt
     users.sort((a, b) => {

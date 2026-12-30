@@ -22,11 +22,7 @@ export async function GET(req: NextRequest) {
 
   try {
     // Fetch all collections in parallel
-    const [questionsSnap, accessCodesSnap, sessionsSnap] = await Promise.all([
-      adminDb.collection('msat_question').get(),
-      adminDb.collection('msat_access_code').get(),
-      adminDb.collection('msat_sessions').get(),
-    ]);
+    const [questionsSnap, accessCodesSnap, sessionsSnap] = await Promise.all([adminDb.collection('msat_question').get(), adminDb.collection('msat_access_code').get(), adminDb.collection('msat_sessions').get()]);
 
     // Process questions
     const questions: Record<string, unknown>[] = [];
@@ -36,7 +32,7 @@ export async function GET(req: NextRequest) {
     const stageCount: Record<number, number> = {};
     let totalQuestions = 0;
 
-    questionsSnap.forEach(doc => {
+    questionsSnap.forEach((doc) => {
       const d = doc.data();
       totalQuestions++;
       questions.push({ id: doc.id, ...d });
@@ -53,7 +49,7 @@ export async function GET(req: NextRequest) {
     let totalExams = 0;
 
     const sessionsByExam = new Map<string, { total: number; waiting: number; inProgress: number; onBreak: number; completed: number; flagged: number }>();
-    sessionsSnap.forEach(doc => {
+    sessionsSnap.forEach((doc) => {
       const session = doc.data();
       const examId = String(session.examId ?? '');
       if (!examId) return;
@@ -69,12 +65,12 @@ export async function GET(req: NextRequest) {
 
     let liveParticipants = 0;
     let flaggedSessions = 0;
-    sessionsByExam.forEach(summary => {
+    sessionsByExam.forEach((summary) => {
       liveParticipants += summary.waiting + summary.inProgress + summary.onBreak;
       flaggedSessions += summary.flagged;
     });
 
-    accessCodesSnap.forEach(doc => {
+    accessCodesSnap.forEach((doc) => {
       const d = doc.data();
       totalExams++;
       if (d.status === 'active') activeExams++;

@@ -6,9 +6,7 @@ import type { TaxonomyLevel } from '@/types/taxonomy';
 
 export const dynamic = 'force-dynamic';
 
-const levels: TaxonomyLevel[] = [
-  'subject', 'curriculum', 'grade', 'unit', 'topic', 'subtopic', 'learning_objective',
-];
+const levels: TaxonomyLevel[] = ['subject', 'curriculum', 'grade', 'unit', 'topic', 'subtopic', 'learning_objective'];
 
 function slugify(value: string) {
   return value
@@ -36,7 +34,7 @@ export async function GET(req: NextRequest) {
 
   const snapshot = await query.get();
   const nodes = snapshot.docs
-    .map(doc => ({ id: doc.id, ...doc.data() }))
+    .map((doc) => ({ id: doc.id, ...doc.data() }))
     .sort((a, b) => {
       const left = a as { order?: number; name?: string };
       const right = b as { order?: number; name?: string };
@@ -50,7 +48,7 @@ export async function POST(req: NextRequest) {
   const admin = await verifyAdmin(req);
   if (!admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  const body = await req.json() as Record<string, unknown>;
+  const body = (await req.json()) as Record<string, unknown>;
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const level = body.level as TaxonomyLevel;
   const parentId = typeof body.parentId === 'string' && body.parentId ? body.parentId : null;
@@ -68,11 +66,7 @@ export async function POST(req: NextRequest) {
     ancestorIds = [...(parent.data()?.ancestorIds ?? []), parentId];
   }
 
-  const duplicate = await adminDb.collection('taxonomy_nodes')
-    .where('parentId', '==', parentId)
-    .where('slug', '==', slugify(name))
-    .limit(1)
-    .get();
+  const duplicate = await adminDb.collection('taxonomy_nodes').where('parentId', '==', parentId).where('slug', '==', slugify(name)).limit(1).get();
   if (!duplicate.empty) {
     return NextResponse.json({ error: 'Kategori dengan nama tersebut sudah ada pada parent yang sama.' }, { status: 409 });
   }
@@ -85,7 +79,7 @@ export async function POST(req: NextRequest) {
     parentId,
     ancestorIds,
     description: typeof body.description === 'string' ? body.description.trim() : '',
-    aliases: Array.isArray(body.aliases) ? body.aliases.filter(item => typeof item === 'string') : [],
+    aliases: Array.isArray(body.aliases) ? body.aliases.filter((item) => typeof item === 'string') : [],
     order: typeof body.order === 'number' ? body.order : 0,
     status: 'active',
     createdAt: FieldValue.serverTimestamp(),

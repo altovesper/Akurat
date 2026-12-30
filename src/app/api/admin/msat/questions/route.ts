@@ -13,7 +13,9 @@ export async function GET(req: NextRequest) {
   if (!authHeader?.startsWith('Bearer ')) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   let decoded;
-  try { decoded = await adminAuth.verifyIdToken(authHeader.slice(7)); } catch {
+  try {
+    decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
+  } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -33,7 +35,7 @@ export async function GET(req: NextRequest) {
       query = query.where('status', '==', status);
     }
     const snap = await query.limit(limit).get();
-    const questions = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const questions = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
     return NextResponse.json({ questions, total: questions.length });
   } catch (err) {
     console.error('MSAT questions list error:', err);
@@ -46,7 +48,9 @@ export async function POST(req: NextRequest) {
   if (!authHeader?.startsWith('Bearer ')) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   let decoded;
-  try { decoded = await adminAuth.verifyIdToken(authHeader.slice(7)); } catch {
+  try {
+    decoded = await adminAuth.verifyIdToken(authHeader.slice(7));
+  } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -56,15 +60,13 @@ export async function POST(req: NextRequest) {
   }
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch {
+  try {
+    body = await req.json();
+  } catch {
     return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
   }
 
-  const {
-    module, topic, stage, difficulty, tierPath, categoryLabel,
-    cognitiveDomain, cognitiveLevel, stem, options, correctAnswer,
-    subElement, competency, taxonomy,
-  } = body as Record<string, unknown>;
+  const { module, topic, stage, difficulty, tierPath, categoryLabel, cognitiveDomain, cognitiveLevel, stem, options, correctAnswer, subElement, competency, taxonomy } = body as Record<string, unknown>;
 
   // Validation
   const errors: string[] = [];
@@ -92,13 +94,25 @@ export async function POST(req: NextRequest) {
   try {
     // Calculate tierPath and stageWeight based on difficulty and stage
     const diffToTier: Record<string, string> = {
-      sangat_mudah: 'sangat_mudah', mudah: 'mudah', sedang: 'medium', sukar: 'sukar', sangat_sukar: 'sangat_sukar',
+      sangat_mudah: 'sangat_mudah',
+      mudah: 'mudah',
+      sedang: 'medium',
+      sukar: 'sukar',
+      sangat_sukar: 'sangat_sukar',
     };
     const diffToCategory: Record<string, string> = {
-      sangat_mudah: 'Sangat Rendah', mudah: 'Rendah', sedang: 'Medium', sukar: 'Tinggi', sangat_sukar: 'Lebih Tinggi',
+      sangat_mudah: 'Sangat Rendah',
+      mudah: 'Rendah',
+      sedang: 'Medium',
+      sukar: 'Tinggi',
+      sangat_sukar: 'Lebih Tinggi',
     };
     const diffToWeight: Record<string, number> = {
-      sangat_mudah: 0.5, mudah: 0.7, sedang: 1.0, sukar: 1.3, sangat_sukar: 1.5,
+      sangat_mudah: 0.5,
+      mudah: 0.7,
+      sedang: 1.0,
+      sukar: 1.3,
+      sangat_sukar: 1.5,
     };
 
     const computedTierPath = (tierPath as string) || diffToTier[difficulty as string] || 'medium';
@@ -119,11 +133,11 @@ export async function POST(req: NextRequest) {
       questionType: 'multiple_choice',
       stem: (stem as string).trim(),
       options: {
-        A: ((options as Record<string, string>).A).trim(),
-        B: ((options as Record<string, string>).B).trim(),
-        C: ((options as Record<string, string>).C).trim(),
-        D: ((options as Record<string, string>).D).trim(),
-        E: ((options as Record<string, string>).E).trim(),
+        A: (options as Record<string, string>).A.trim(),
+        B: (options as Record<string, string>).B.trim(),
+        C: (options as Record<string, string>).C.trim(),
+        D: (options as Record<string, string>).D.trim(),
+        E: (options as Record<string, string>).E.trim(),
       },
       correctAnswer,
       subElement: (subElement as string)?.trim() || '',

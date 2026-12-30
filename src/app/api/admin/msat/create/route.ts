@@ -23,7 +23,9 @@ export async function POST(req: NextRequest) {
   }
 
   let body;
-  try { body = await req.json(); } catch {
+  try {
+    body = await req.json();
+  } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
@@ -52,10 +54,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Check code uniqueness
-  const existingSnap = await adminDb.collection('msat_access_code')
-    .where('code', '==', code.toUpperCase())
-    .limit(1)
-    .get();
+  const existingSnap = await adminDb.collection('msat_access_code').where('code', '==', code.toUpperCase()).limit(1).get();
 
   if (!existingSnap.empty) {
     return NextResponse.json({ error: 'Kode sudah digunakan, generate ulang' }, { status: 409 });
@@ -87,7 +86,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: `${branch} memuat soal yang dipilih lebih dari sekali` }, { status: 400 });
       }
 
-      const docs = await Promise.all(ids.map(qid => adminDb.collection('msat_question').doc(qid).get()));
+      const docs = await Promise.all(ids.map((qid) => adminDb.collection('msat_question').doc(qid).get()));
       for (const [i, d] of docs.entries()) {
         const data = d.exists() ? d.data() : null;
         const domain = ['knowing', 'applying', 'reasoning'][Math.floor(i / 4)];
@@ -148,7 +147,6 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ id: docRef.id, code: code.toUpperCase() }, { status: 201 });
-
   } catch (err) {
     console.error('MSAT create error:', err);
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 });

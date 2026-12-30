@@ -2,15 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb, setUserRoleClaim } from '@/lib/firebase-admin';
 import { verifyAdmin } from '@/lib/auth-helpers';
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: { uid: string } }
-) {
+export async function PATCH(req: NextRequest, { params }: { params: { uid: string } }) {
   const admin = await verifyAdmin(req);
   if (!admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return NextResponse.json({ error: 'Invalid request body' }, { status: 400 }); }
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+  }
   const targetRef = adminDb.collection('users').doc(params.uid);
   const targetDoc = await targetRef.get();
   if (!targetDoc.exists()) return NextResponse.json({ error: 'Pengguna tidak ditemukan.' }, { status: 404 });
@@ -58,10 +59,7 @@ export async function PATCH(
   return NextResponse.json({ success: true });
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { uid: string } }
-) {
+export async function DELETE(req: NextRequest, { params }: { params: { uid: string } }) {
   const admin = await verifyAdmin(req);
   if (!admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 

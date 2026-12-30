@@ -53,7 +53,10 @@ export async function GET(req: NextRequest) {
   }
 
   const fields = EXPORT_FIELDS[col as AllowedCollection];
-  let query = adminDb.collection(col).select(...fields).limit(limit);
+  let query = adminDb
+    .collection(col)
+    .select(...fields)
+    .limit(limit);
 
   // Pagination: lanjut dari dokumen terakhir
   if (afterId) {
@@ -89,12 +92,7 @@ export async function GET(req: NextRequest) {
 
   const flatDocs = docs.map((d) => flattenDoc(d));
   const allKeys = Array.from(new Set(flatDocs.flatMap((d) => Object.keys(d))));
-  const rows = [
-    allKeys.join(','),
-    ...flatDocs.map((d) =>
-      allKeys.map((k) => `"${(d[k] ?? '').replace(/"/g, '""')}"`).join(',')
-    ),
-  ].join('\n');
+  const rows = [allKeys.join(','), ...flatDocs.map((d) => allKeys.map((k) => `"${(d[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
 
   return new NextResponse(rows, {
     headers: {

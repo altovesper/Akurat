@@ -716,20 +716,28 @@ export interface DatabaseStats {
   version: string;
   sizeBytes: number;
   collections: Array<{ name: string; count: number }>;
+  /** Every table with the planner's row estimate, good enough to see what grows. */
+  tables: Array<{ name: string; rows: number; bytes: number }>;
   pool: { total: number; idle: number; waiting: number; max: number };
 }
 
 /** Read-only health figures for the admin database page. */
 export async function getDatabaseStats(): Promise<DatabaseStats> {
-  const [version, size, counts] = await Promise.all([
+  const [version, size, counts, tables] = await Promise.all([
     pool.query('SELECT version() AS v'),
     pool.query('SELECT pg_database_size(current_database()) AS bytes'),
     pool.query('SELECT collection, count(*)::int AS n FROM documents GROUP BY collection ORDER BY n DESC, collection ASC'),
+    pool.query(
+      `SELECT c.relname AS name, coalesce(s.n_live_tup, 0)::int AS rows, pg_total_relation_size(c.oid)::bigint AS bytes
+         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid
+        WHERE c.relkind = 'r' AND n.nspname = current_schema() ORDER BY bytes DESC, name`
+    ),
   ]);
   return {
     version: String(version.rows[0]?.v ?? '').split(' on ')[0],
     sizeBytes: Number(size.rows[0]?.bytes ?? 0),
     collections: counts.rows.map((r: { collection: string; n: number }) => ({ name: r.collection, count: r.n })),
+    tables: tables.rows.map((r: { name: string; rows: number; bytes: string }) => ({ name: r.name, rows: r.rows, bytes: Number(r.bytes) })),
     pool: { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount, max: (pool.options as { max?: number }).max ?? 0 },
   };
 }

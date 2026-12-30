@@ -20,8 +20,9 @@ export async function GET(req: NextRequest) {
       sizeBytes: stats.sizeBytes,
       pool: stats.pool,
       collections: stats.collections,
-      backup: { available: false, reason: 'Backup dikelola oleh penyedia database dan statusnya belum bisa dibaca dari aplikasi. Pastikan backup terjadwal aktif di dashboard penyedia.' },
-      migrations: { available: false, reason: 'Aplikasi memakai penyimpanan dokumen tanpa skema, jadi tidak ada registry migrasi. Skrip perubahan data ada di folder scripts.' },
+      tables: stats.tables,
+      backup: { available: false, reason: 'Cadangan dibuat di server, di luar aplikasi, jadi statusnya tidak terbaca di sini. Pastikan jadwalnya masih berjalan.' },
+      migrations: { available: false, reason: 'Perubahan struktur dijalankan dengan skrip di folder db, tanpa catatan otomatis di basis data.' },
     });
   } catch (err) {
     console.error('[admin/database GET]', err);

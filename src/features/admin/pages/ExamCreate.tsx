@@ -21,7 +21,7 @@ const SAFE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => SAFE[n % SAFE.length]).join('');
 
 export const ExamCreate: FC = () => {
-  const { data, error, mutate } = useAuthSWR<{ questions: ExamQuestion[] }>(`${EXAM_BANK}?status=active&limit=500`, { refreshInterval: 0, revalidateOnFocus: false });
+  const { data, error, mutate } = useAuthSWR<{ questions: ExamQuestion[] }>(`${EXAM_BANK}?status=active&limit=5000`, { refreshInterval: 0, revalidateOnFocus: false });
   const { call } = useAdmin();
   const { toast } = useSheet();
   const router = useRouter();
@@ -56,9 +56,9 @@ export const ExamCreate: FC = () => {
     return () => window.removeEventListener('beforeunload', stay);
   }, [total]);
   const whereUsed = useMemo(() => new Map(NODES.flatMap((n) => DOMAINS.flatMap((d) => picks[n][d].map((id) => [id, n] as const)))), [picks]);
-  const fill = (nodes: readonly PathNode[]) => {
+  const fill = (nodes: readonly PathNode[], from = picks) => {
     // The chosen topic first, then whatever still lacks from the other topics.
-    const mine = fillPicks(picks, pool, nodes);
+    const mine = fillPicks(from, pool, nodes);
     const next = topic ? fillPicks(mine, all, nodes) : mine;
     setPicks(next);
     const left = nodes.reduce((n, x) => n + 12 - pickedOf(next, x), 0);
@@ -167,12 +167,12 @@ export const ExamCreate: FC = () => {
       </Part>
       <Part
         title="Soal tiap jalur"
-        about="Satu titik satu soal. Isi otomatis dulu, lalu ganti soal yang kurang cocok."
+        about="Satu titik satu soal. Soalnya diambil acak dari seluruh bank soal, dan kamu bisa mengganti yang kurang cocok."
         end={
           <div className="a-inline">
             <Pick label="Topik" value={topic} onChange={(v) => setTopic(v)} options={[['', 'Semua topik'], ...Array.from(new Set(all.map((q) => q.topic).filter(Boolean))).map((t) => [t, topicName(t)] as const)]} />
-            <button type="button" className={`btn kc1 ${total === 84 ? 'l' : ''}`} disabled={!data} onClick={() => fill(NODES)}>
-              Isi semua otomatis
+            <button type="button" className={`btn kc1 ${total === 84 ? 'l' : ''}`} disabled={!data} onClick={() => fill(NODES, total === 84 ? noPicks() : picks)}>
+              {total === 84 ? 'Acak ulang semua' : 'Isi semua secara acak'}
             </button>
             {total > 0 && <TextButton onClick={() => setPicks(noPicks())}>Kosongkan</TextButton>}
           </div>
@@ -196,9 +196,7 @@ export const ExamCreate: FC = () => {
               <Bar>
                 <h3>{nodeName(node)}</h3>
                 <Choice label="Domain kognitif" value={domain} onChange={(v) => setDomain(v)} options={DOMAINS.map((d) => [d, `${DOMAIN_NAME[d]} ${picks[node][d].length}/${NEEDED}`] as const)} />
-                <TextButton disabled={isFull(picks, node)} onClick={() => fill([node])}>
-                  Isi jalur ini
-                </TextButton>
+                <TextButton onClick={() => fill([node], isFull(picks, node) ? { ...picks, [node]: noPicks()[node] } : picks)}>{isFull(picks, node) ? 'Acak ulang jalur ini' : 'Isi jalur ini secara acak'}</TextButton>
               </Bar>
               <Table
                 key={node + domain + topic}

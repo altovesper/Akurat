@@ -3,14 +3,21 @@
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { DOMAIN_NAME, DOMAINS, NEEDED, nodeName, NODES, nodesOf, PATH, type Domain, type PathNode } from '@/lib/exam-path';
+import { MAX_TAB_VIOLATIONS } from '@/lib/msat-session';
 import type { ContentTaxonomy } from '@/types/taxonomy';
 import QuestionRenderer from '@/components/shared/QuestionRenderer';
 import { useAuthSWR } from '@/hooks/useAuthSWR';
+import { useUpload } from '@/features/classroom/data';
+import type { Block } from '@/features/classroom/types';
+import { Icon } from '@/features/classroom/ui/icons';
 import { AddButton, SearchBox } from '@/features/classroom/ui/kit';
+import { QuestionImport } from '@/features/classroom/ui/QuestionImport';
+import { Media, Prose } from '@/features/classroom/ui/rich';
 import { SheetFrame, useSheet } from '@/features/classroom/ui/Sheet';
-import { Writer, type Field as TextArea } from '@/features/classroom/ui/Writer';
+import { insertAtCursor, Writer, type Field as TextArea } from '@/features/classroom/ui/Writer';
 import { useAsk } from '../Confirm';
 import { PathMap } from '../ExamPath';
+import { EXAM_COLUMNS, EXAM_EXAMPLES, EXAM_LISTS, examReader, withPicture } from '../exam-rows';
 import { count } from '../format';
 import { plain } from '../ItemQuality';
 import { QuestionRows, TopicList } from '../QuestionRows';
@@ -23,8 +30,12 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E'] as const;
 type Letter = (typeof LETTERS)[number];
 export interface ExamQuestion {
   id: string;
+  intro?: string;
   stem: string;
+  media?: Block[];
   options: Record<string, string>;
+  explanation?: string;
+  explanationMedia?: Block[];
   correctAnswer: string;
   stage: 1 | 2 | 3;
   difficulty: string;
@@ -45,8 +56,25 @@ export const placeWords = (q: ExamQuestion) => {
   return nodes.length ? nodes.map((n) => PATH[n].name).join(' atau ') : q.categoryLabel;
 };
 
-const Paper: FC<{ stem: string; options: Record<string, string>; right: string }> = ({ stem, options, right }) => (
+interface PaperProps {
+  intro?: string;
+  stem: string;
+  media?: Block[];
+  options: Record<string, string>;
+  right: string;
+}
+const Paper: FC<PaperProps> = ({ intro, stem, media = [], options, right }) => (
   <div className="x-paper">
+    {intro?.trim() && (
+      <div className="crt">
+        <Prose text={intro} />
+      </div>
+    )}
+    {media.length > 0 && (
+      <div className="mds">
+        <Media blocks={media} />
+      </div>
+    )}
     <div className="stem">{stem.trim() ? <QuestionRenderer content={stem} /> : 'Pertanyaannya tampil di sini.'}</div>
     <ol>
       {LETTERS.map((k) => (
@@ -58,6 +86,14 @@ const Paper: FC<{ stem: string; options: Record<string, string>; right: string }
     </ol>
   </div>
 );
+const Why: FC<{ text?: string; media?: Block[] }> = ({ text, media = [] }) =>
+  text?.trim() || media.length ? (
+    <div className="pbh">
+      <b>Pembahasan</b>
+      {text?.trim() && <QuestionRenderer content={text} />}
+      <Media blocks={media} />
+    </div>
+  ) : null;
 
 const BLANK = {
   module: 'stoikiometri',
@@ -66,45 +102,70 @@ const BLANK = {
   node: 'stage1_medium' as PathNode,
   cognitiveDomain: 'knowing' as Domain,
   cognitiveLevel: 'L1',
+  intro: null as string | null,
   stem: '',
+  media: [] as Block[],
   options: { A: '', B: '', C: '', D: '', E: '' } as Record<Letter, string>,
+  /** The pictures of the choices, taken out of their texts while editing. */
+  pictures: {} as Partial<Record<Letter, string>>,
   correctAnswer: 'A',
+  explanation: '',
+  explanationMedia: [] as Block[],
   subElement: '',
   competency: '',
   taxonomy: {} as ContentTaxonomy,
 };
+const CHOICE_PICTURE = /^!\[[^\]]*\]\(([^)]+)\)\s*/;
+const fromBank = (q: ExamQuestion): typeof BLANK => {
+  const texts = { ...BLANK.options, ...q.options };
+  return {
+    module: q.module,
+    topic: q.topic ?? '',
+    stage: q.stage,
+    node: nodesOf(q)[0] ?? NODES.find((n) => PATH[n].stage === q.stage)!,
+    cognitiveDomain: q.cognitiveDomain,
+    cognitiveLevel: q.cognitiveLevel,
+    intro: q.intro || null,
+    stem: q.stem,
+    media: q.media ?? [],
+    options: Object.fromEntries(LETTERS.map((k) => [k, texts[k].replace(CHOICE_PICTURE, '')])) as Record<Letter, string>,
+    pictures: Object.fromEntries(LETTERS.flatMap((k) => (CHOICE_PICTURE.test(texts[k]) ? [[k, CHOICE_PICTURE.exec(texts[k])![1]]] : []))),
+    correctAnswer: q.correctAnswer,
+    explanation: q.explanation ?? '',
+    explanationMedia: q.explanationMedia ?? [],
+    subElement: q.subElement ?? '',
+    competency: q.competency ?? '',
+    taxonomy: q.taxonomy ?? {},
+  };
+};
 const QuestionForm: FC<{ q?: ExamQuestion; at?: PathNode; all: ExamQuestion[]; onDone: () => void }> = ({ q, at, all, onDone }) => {
   const { call } = useAdmin();
   const { toast } = useSheet();
-  const [f, setF] = useState(() =>
-    q
-      ? {
-          ...BLANK,
-          ...q,
-          node: nodesOf(q)[0] ?? NODES.find((n) => PATH[n].stage === q.stage)!,
-          options: { ...BLANK.options, ...q.options },
-          subElement: q.subElement ?? '',
-          competency: q.competency ?? '',
-          taxonomy: q.taxonomy ?? {},
-          topic: q.topic ?? '',
-        }
-      : { ...BLANK, node: at ?? BLANK.node, stage: PATH[at ?? BLANK.node].stage }
-  );
+  const upload = useUpload();
+  const [f, setF] = useState(() => (q ? fromBank(q) : { ...BLANK, node: at ?? BLANK.node }));
   // An older label stays as it is until the level is changed by hand.
   const [moved, setMoved] = useState(!q);
   const put = (part: Partial<typeof f>) => setF((old) => ({ ...old, ...part }));
   const last = useRef<TextArea | null>(null);
+  const stem = useRef<HTMLTextAreaElement>(null);
+  const why = useRef<HTMLTextAreaElement>(null);
   const touch = (e: { currentTarget: TextArea }) => (last.current = e.currentTarget);
   const names = (key: 'module' | 'topic', more: string[] = []) => Array.from(new Set([...more, ...all.map((x) => x[key])].filter(Boolean)));
-  const missing = f.stem.trim().length < 10 ? 'Pertanyaan minimal 10 huruf.' : LETTERS.some((k) => !f.options[k].trim()) ? 'Lengkapi kelima pilihannya.' : '';
+  const picture = async (k: Letter, files: FileList | null) => {
+    const file = files?.[0];
+    const url = file && (await upload(file));
+    if (url) setF((old) => ({ ...old, pictures: { ...old.pictures, [k]: url } }));
+  };
+  const options = Object.fromEntries(LETTERS.map((k) => [k, withPicture(k, f.options[k].trim(), f.pictures[k])])) as Record<Letter, string>;
+  const missing = f.stem.trim().length < 10 && !(f.media.length && f.stem.trim()) ? 'Pertanyaan minimal 10 huruf.' : LETTERS.some((k) => !options[k]) ? 'Lengkapi kelima pilihannya.' : '';
   return (
     <FormSheet
       title={q ? 'Ubah soal Exam' : 'Soal Exam baru'}
       save={q ? 'Simpan perubahan' : 'Simpan soal'}
       onSave={async () => {
         if (missing) throw new Problem(missing, 400);
-        const { node, id: _id, status: _status, ...rest } = f as typeof f & { id?: string; status?: string };
-        const body = { ...rest, stage: PATH[node].stage, ...(moved ? { difficulty: PATH[node].difficulty, categoryLabel: PATH[node].labels[0], tierPath: undefined } : {}) };
+        const { node, pictures: _pictures, stage: _stage, ...rest } = f;
+        const body = { ...rest, intro: f.intro ?? '', options, stage: PATH[node].stage, ...(moved ? { difficulty: PATH[node].difficulty, categoryLabel: PATH[node].labels[0] } : {}) };
         await call(q ? `${EXAM_BANK}/${q.id}` : EXAM_BANK, { method: q ? 'PATCH' : 'POST', body });
         toast(q ? 'Soal diperbarui' : 'Soal ditambahkan');
         onDone();
@@ -143,19 +204,81 @@ const QuestionForm: FC<{ q?: ExamQuestion; at?: PathNode; all: ExamQuestion[]; o
               </select>
             )}
           </Field>
-          <Field label="Pertanyaan">{(id) => <textarea id={id} rows={4} value={f.stem} onFocus={touch} onChange={(e) => put({ stem: e.target.value })} />}</Field>
-          <fieldset className="x-opts">
-            <legend>Pilihan jawaban, tekan hurufnya untuk menandai yang benar</legend>
-            {LETTERS.map((k) => (
-              <div key={k} className={f.correctAnswer === k ? 'on' : ''}>
-                <button type="button" aria-pressed={f.correctAnswer === k} aria-label={`Jawaban ${k} benar`} onClick={() => put({ correctAnswer: k })}>
-                  {k}
+          {f.intro !== null && (
+            <div>
+              <div className="lyt">
+                <label htmlFor="x-intro">Cerita atau data</label>
+                <button type="button" className="lk" onClick={() => put({ intro: null })}>
+                  Hapus
                 </button>
-                <input type="text" aria-label={`Pilihan ${k}`} value={f.options[k]} onFocus={touch} onChange={(e) => put({ options: { ...f.options, [k]: e.target.value } })} />
               </div>
-            ))}
+              <textarea id="x-intro" rows={3} value={f.intro} onFocus={touch} onChange={(e) => put({ intro: e.target.value })} />
+            </div>
+          )}
+          <div>
+            <div className="lyt">
+              <label htmlFor="x-stem">Pertanyaan</label>
+              {f.intro === null && (
+                <button type="button" className="lk" onClick={() => put({ intro: '' })}>
+                  <Icon name="add" />
+                  Cerita atau data
+                </button>
+              )}
+            </div>
+            <textarea ref={stem} id="x-stem" rows={3} value={f.stem} onFocus={touch} onChange={(e) => put({ stem: e.target.value })} placeholder="Tulis pertanyaannya. Rumus, gambar, video, tautan, dan tabel ditambah lewat tombol di bawah." />
+            <Writer media={f.media} onMedia={(media) => put({ media })} field={() => (last.current?.isConnected && last.current !== why.current ? last.current : stem.current)} />
+            {f.media.some((b) => b.type === 'link') && <small className="x-warn">Tautan terbuka di tab baru. Saat ujian, membuka tab lain tercatat sebagai keluar dari halaman, dan ujian berhenti setelah {MAX_TAB_VIOLATIONS} kali.</small>}
+          </div>
+          <fieldset className="x-opts2">
+            <legend>Pilihan jawaban, tekan hurufnya untuk menandai yang benar</legend>
+            <div className="ops">
+              {LETTERS.map((k) => {
+                const on = f.correctAnswer === k;
+                return (
+                  <div key={k} className={on ? 'bnr' : ''}>
+                    <button type="button" className="knc" aria-pressed={on} aria-label={`Tandai ${k} sebagai jawaban benar`} onClick={() => put({ correctAnswer: k })}>
+                      {on ? <Icon name="check" /> : k}
+                    </button>
+                    <div>
+                      {f.pictures[k] && (
+                        <span className="ogm">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={f.pictures[k]} alt="" />
+                          <button type="button" className="bul" onClick={() => put({ pictures: { ...f.pictures, [k]: undefined } })} aria-label={`Hapus gambar pilihan ${k}`}>
+                            <Icon name="trash" />
+                          </button>
+                        </span>
+                      )}
+                      <input type="text" id={`x-o${k}`} aria-label={`Pilihan ${k}`} placeholder={f.pictures[k] ? 'Keterangan, boleh kosong' : `Pilihan ${k}`} value={f.options[k]} onFocus={touch} onChange={(e) => put({ options: { ...f.options, [k]: e.target.value } })} />
+                    </div>
+                    <button
+                      type="button"
+                      className="bul"
+                      title="Rumus"
+                      aria-label={`Rumus untuk pilihan ${k}`}
+                      onClick={() => {
+                        const field = document.getElementById(`x-o${k}`) as HTMLInputElement;
+                        insertAtCursor(field, '$$');
+                        field.setSelectionRange(field.selectionStart! - 1, field.selectionStart! - 1);
+                      }}
+                    >
+                      <Icon name="formula" />
+                    </button>
+                    <input className="sr" type="file" id={`x-i${k}`} accept="image/*" onChange={(e) => void picture(k, e.target.files)} />
+                    <label htmlFor={`x-i${k}`} className="bul" title="Gambar">
+                      <span className="sr">Gambar untuk pilihan {k}</span>
+                      <Icon name="picture" />
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
           </fieldset>
-          <Writer tools={['formula']} media={[]} onMedia={() => undefined} field={() => last.current} />
+          <div>
+            <label htmlFor="x-why">Pembahasan</label>
+            <textarea ref={why} id="x-why" rows={2} value={f.explanation} onChange={(e) => put({ explanation: e.target.value })} placeholder="Boleh kosong. Hanya dibaca admin, peserta tidak melihatnya." />
+            <Writer media={f.explanationMedia} onMedia={(explanationMedia) => put({ explanationMedia })} field={() => why.current} />
+          </div>
           <Field half label="Bab">
             {(id) => (
               <>
@@ -189,7 +312,8 @@ const QuestionForm: FC<{ q?: ExamQuestion; at?: PathNode; all: ExamQuestion[]; o
         </div>
         <div>
           <small>Yang dilihat peserta, tanpa tanda jawaban</small>
-          <Paper stem={f.stem} options={f.options} right={f.correctAnswer} />
+          <Paper intro={f.intro ?? ''} stem={f.stem} media={f.media} options={options} right={f.correctAnswer} />
+          <Why text={f.explanation} media={f.explanationMedia} />
         </div>
       </div>
     </FormSheet>
@@ -223,7 +347,8 @@ const Detail: FC<{ q: ExamQuestion; all: ExamQuestion[]; onDone: () => void }> =
         </div>
       }
     >
-      <Paper stem={q.stem} options={q.options} right={q.correctAnswer} />
+      <Paper intro={q.intro} stem={q.stem} media={q.media} options={q.options} right={q.correctAnswer} />
+      <Why text={q.explanation} media={q.explanationMedia} />
       <dl className="a-facts a-gaptop">
         <dt>Jalur</dt>
         <dd>{placeWords(q)}</dd>
@@ -250,6 +375,12 @@ const Detail: FC<{ q: ExamQuestion; all: ExamQuestion[]; onDone: () => void }> =
   );
 };
 
+const KIND: Partial<Record<Block['type'], string>> = { image: 'gambar', video: 'video', link: 'tautan', table: 'tabel', formula: 'rumus' };
+/** "Gambar, tabel": what a question carries besides its text. */
+const attachments = (media: Block[]) =>
+  Array.from(new Set(media.flatMap((b) => KIND[b.type] ?? [])))
+    .join(', ')
+    .replace(/^./, (c) => c.toUpperCase());
 const DOMAIN_TONE = { knowing: 'violet', applying: 'blue', reasoning: 'sun' } as const;
 /** The seven sets of the exam in small, with the ones this question belongs to lit. */
 const MiniPath: FC<{ on: PathNode[] }> = ({ on }) => (
@@ -265,9 +396,10 @@ const MiniPath: FC<{ on: PathNode[] }> = ({ on }) => (
 );
 
 export const ExamBank: FC = () => {
-  const { data, error, mutate } = useAuthSWR<{ questions: ExamQuestion[] }>(`${EXAM_BANK}?limit=500`, { refreshInterval: 0 });
+  const { data, error, mutate } = useAuthSWR<{ questions: ExamQuestion[] }>(`${EXAM_BANK}?limit=5000`, { refreshInterval: 0 });
   const params = useSearchParams();
   const { open } = useSheet();
+  const { act, call } = useAdmin();
   const [query, setQuery] = useState('');
   const [node, setNode] = useState<PathNode | null>(null);
   const [domain, setDomain] = useState<Domain | ''>('');
@@ -306,7 +438,15 @@ export const ExamBank: FC = () => {
           })),
         ]
       }
-      actions={<AddButton onClick={() => open(<QuestionForm at={node ?? undefined} all={all} onDone={refresh} />, 'lbr')}>Tambah soal</AddButton>}
+      actions={
+        <>
+          <button type="button" className="btn l" disabled={!data} onClick={() => open(<QuestionImport name="Templat soal Exam" columns={EXAM_COLUMNS} lists={EXAM_LISTS} examples={EXAM_EXAMPLES} read={examReader(Array.from(new Set(all.map((q) => q.topic).filter(Boolean))))} known={all.map((q) => q.stem)} save={(items) => act(() => call(`${EXAM_BANK}/import`, { method: 'POST', body: { items } }))} onDone={refresh} />, 'lbr2')}>
+            <Icon name="upload" />
+            Impor soal
+          </button>
+          <AddButton onClick={() => open(<QuestionForm at={node ?? undefined} all={all} onDone={refresh} />, 'lbr')}>Tambah soal</AddButton>
+        </>
+      }
     >
       {!data ? (
         error ? (
@@ -367,6 +507,7 @@ export const ExamBank: FC = () => {
                       {DOMAIN_NAME[q.cognitiveDomain]} {q.cognitiveLevel}
                     </Tag>
                     <Tag>{topicName(q.topic)}</Tag>
+                    {!!q.media?.length && <Tag>{attachments(q.media)}</Tag>}
                   </>
                 )}
                 side={(q) => (

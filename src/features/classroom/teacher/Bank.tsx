@@ -14,7 +14,9 @@ import { LETTERS } from '../ui/question';
 import { Line, Media } from '../ui/rich';
 import { groupBy, shelves } from '../student/Materials';
 import { topicBoard } from '../student/Practice';
-import { questionExample, questionFile, readQuestions } from './files';
+import { QuestionImport } from '../ui/QuestionImport';
+import { questionFile, readQuestions } from './files';
+import { BANK_COLUMNS, BANK_EXAMPLES, BANK_LISTS, bankReader } from './question-rows';
 import { PracticeForm, topicColor } from './forms';
 import { KINDS, LEVEL7, QuestionSheet, USED } from './QuestionForm';
 
@@ -69,10 +71,16 @@ export const QuestionBank: FC = () => {
           ))}
         </div>
         {names.length > 1 && <Filter value={shelf} onChange={setShelf} label="Pelajaran" options={[['', 'Semua pelajaran'], ...names.map((n) => [n, n] as const)]} />}
-        <button type="button" className="lk" onClick={() => open(<QuestionFiles questions={now?.questions ?? []} all={all.filter((x) => x.mine)} topic={now?.t} />, 'sdg')}>
-          <Icon name="file" />
-          Impor atau ekspor
+        <button type="button" className="lk" onClick={() => open(<BankImport known={all.filter((x) => x.mine).map((x) => x.stem)} />, 'lbr2')}>
+          <Icon name="upload" />
+          Impor soal
         </button>
+        {all.length > 0 && (
+          <button type="button" className="lk" onClick={() => open(<QuestionFiles questions={now?.questions ?? []} all={all.filter((x) => x.mine)} topic={now?.t} />, 'sdg')}>
+            <Icon name="download" />
+            Unduh
+          </button>
+        )}
       </div>
       {list.length > 0 ? (
         <div className="bs3">
@@ -298,33 +306,11 @@ const TopicSheet: FC<{ topic: Topic }> = ({ topic: t }) => {
 
 const QuestionFiles: FC<{ questions: BankQuestion[]; all: BankQuestion[]; topic?: Topic }> = ({ questions, all, topic }) => {
   const { topics } = useRoom();
-  const { act, busy } = useAct();
-  const { close, toast } = useSheet();
-  const { mutate } = useView('bank', {}, 60_000);
-  const save = (name: string, list: BankQuestion[]) => saveFile(`${name}.json`, JSON.stringify(questionFile(list, byId(topics)), null, 2), 'application/json');
-  const read = async (files: FileList | null) => {
-    const file = files?.[0];
-    if (!file) return;
-    const items = readQuestions(await file.text(), topics);
-    if (!items) return toast('Berkas itu bukan berkas soal AKURAT. Unduh contohnya di bawah.');
-    const done = await act('question.import', { items });
-    if (!done) return;
-    await mutate();
-    close();
-    toast(`${done.added} soal masuk ke bank soalmu.`);
-  };
+  const { close } = useSheet();
+  const save = (name: string, list: BankQuestion[]) => (saveFile(`${name}.json`, JSON.stringify(questionFile(list, byId(topics)), null, 2), 'application/json'), close());
   return (
-    <SheetFrame title="Impor atau ekspor soal">
-      <div className="spl2">
-        <input className="sr" type="file" id="q-file" accept=".json,application/json" disabled={busy} onChange={(e) => void read(e.target.files)} />
-        <label htmlFor="q-file">
-          <Icon name="upload" />
-          <span>
-            <b>{busy ? 'Memasukkan soal' : 'Pilih berkas soal'}</b>
-            <small>Berkas .json, paling banyak 300 soal. Semuanya masuk sebagai soal sekolah buatanmu.</small>
-          </span>
-        </label>
-      </div>
+    <SheetFrame title="Unduh soal">
+      <p className="p">Berkasnya bisa dimasukkan lagi lewat Impor soal, di akun ini atau akun guru lain.</p>
       <div className="br2 mt">
         {topic && questions.length > 0 && (
           <button type="button" className="btn l" onClick={() => save(`soal ${topic.name}`, questions)}>
@@ -338,10 +324,25 @@ const QuestionFiles: FC<{ questions: BankQuestion[]; all: BankQuestion[]; topic?
             Unduh semua buatanmu
           </button>
         )}
-        <button type="button" className="btn l" onClick={() => saveFile('contoh soal.json', JSON.stringify(questionExample, null, 2), 'application/json')}>
-          Unduh contoh berkas
-        </button>
       </div>
     </SheetFrame>
   );
+};
+
+/** Excel, Word and CSV with our template, and the .json files this page downloads. */
+const BankImport: FC<{ known: string[] }> = ({ known }) => {
+  const { topics } = useRoom();
+  const { act } = useAct();
+  const { close, toast } = useSheet();
+  const { mutate } = useView('bank', {}, 60_000);
+  const send = async (items: Array<Record<string, unknown>>) => !!(await act('question.import', { items }));
+  const old = async (file: File) => {
+    const items = readQuestions(await file.text(), topics);
+    if (!items) return toast('Berkas itu bukan berkas soal AKURAT.');
+    if (!(await send(items))) return;
+    await mutate();
+    close();
+    toast(`${items.length} soal masuk ke bank soalmu.`);
+  };
+  return <QuestionImport name="Templat bank soal" columns={BANK_COLUMNS} lists={BANK_LISTS} examples={BANK_EXAMPLES} read={bankReader(topics)} known={known} save={send} onDone={() => void mutate()} other={{ accept: '.json', test: /\.json$/i, read: (f) => void old(f) }} />;
 };

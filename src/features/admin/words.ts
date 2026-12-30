@@ -53,6 +53,7 @@ const ACTION: Record<string, string> = {
   update_taxonomy: 'Mengubah struktur pelajaran',
   update_config: 'Mengubah pengaturan',
   create_msat_question: 'Menambah soal Exam',
+  import_msat_questions: 'Mengimpor soal Exam',
   update_msat_question: 'Mengubah soal Exam',
   delete_msat_question: 'Menghapus soal Exam',
   create_msat_exam: 'Membuat ujian Exam',

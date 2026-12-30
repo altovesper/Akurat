@@ -7476,3 +7476,52 @@ body:has(.room) {
     font-size: 16px;
   }
 }
+
+/* ---- questions from a file ---- */
+:where(.room) .imp {
+  display: grid;
+  gap: 26px;
+}
+:where(.room) .imp h3 {
+  font: 800 20px/1.3 Nunito;
+  margin-bottom: 4px;
+}
+:where(.room) .imp section > p {
+  color: var(--soft);
+  margin-bottom: 14px;
+  max-width: 60ch;
+}
+:where(.room) .imp section > .m {
+  color: var(--red, #b3261e);
+  margin: 12px 0 0;
+}
+:where(.room) .impl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where(.room) .impl li {
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 2px solid var(--tip);
+  background: #fff;
+  min-width: 0;
+}
+:where(.room) .impl li.no {
+  border-color: #e0a19b;
+}
+:where(.room) .impl p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+:where(.room) .impl small {
+  color: var(--soft);
+}
+:where(.room) .impf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

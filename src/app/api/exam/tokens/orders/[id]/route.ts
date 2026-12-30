@@ -4,6 +4,7 @@ import { FieldValue } from '@/lib/pg-firestore';
 import { toMillis } from '@/lib/msat-session';
 import { effectiveStatus, invoiceNumber, type OrderStatus } from '@/lib/token-orders';
 import { serializeOrder } from '@/lib/token-orders-server';
+import { qrisWithAmount } from '@/lib/qris';
 import { announceReportedOrder } from '@/lib/order-report';
 import { ADMIN_EMAIL, QRIS_INFO, SELLER } from '@/lib/payment-config';
 
@@ -124,7 +125,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     }
     const serialized = serializeOrder(params.id, order, Date.now());
     if (order.status !== 'paid') {
-      return NextResponse.json({ order: serialized, payee: PAYEE, invoice: null });
+      const qris = serialized.status === 'pending' ? qrisWithAmount(QRIS_INFO.payload, serialized.totalAmount) : null;
+      return NextResponse.json({ order: serialized, payee: { ...PAYEE, qris }, invoice: null });
     }
 
     const [buyerSnap, ledgerSnap] = await Promise.all([

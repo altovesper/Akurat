@@ -48,7 +48,10 @@ async function postJson(url: string, headers: Record<string, string>, body: unkn
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export function alertEmailHtml(alert: AdminAlert): string {
+const ADMIN_FOOTER = 'Email otomatis dari AKURAT Exam. Validasi dilakukan di halaman admin, bukan dengan membalas email ini.';
+const BUYER_FOOTER = 'Email otomatis dari AKURAT Exam. Ada pertanyaan? Balas email ini dan sebutkan kode pesananmu.';
+
+export function alertEmailHtml(alert: AdminAlert, footer = ADMIN_FOOTER): string {
   const lines = alert.text.split('\n').map((l) => escapeHtml(l)).join('<br>');
   const button = alert.link
     ? `<p style="margin:24px 0 0"><a href="${escapeHtml(alert.link.url)}" style="display:inline-block;background:#5b2be0;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">${escapeHtml(alert.link.label)}</a></p>`
@@ -56,11 +59,11 @@ export function alertEmailHtml(alert: AdminAlert): string {
   return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#150c3a;max-width:520px">
 <p style="margin:0 0 4px;font-size:18px;font-weight:700">${escapeHtml(alert.subject)}</p>
 <p style="margin:12px 0 0">${lines}</p>${button}
-<p style="margin:28px 0 0;font-size:12px;color:#5d5679">Email otomatis dari AKURAT Exam. Validasi dilakukan di halaman admin, bukan dengan membalas email ini.</p>
+<p style="margin:28px 0 0;font-size:12px;color:#5d5679">${footer}</p>
 </div>`;
 }
 
-async function sendViaSmtp(alert: AdminAlert, to: string[], text: string, pass: string): Promise<boolean> {
+async function sendViaSmtp(alert: AdminAlert, to: string[], text: string, pass: string, footer?: string): Promise<boolean> {
   const user = process.env.SMTP_USER || ALERT_SENDER_EMAIL;
   const port = Number(process.env.SMTP_PORT || 465);
   try {
@@ -78,7 +81,7 @@ async function sendViaSmtp(alert: AdminAlert, to: string[], text: string, pass: 
       to,
       subject: alert.subject,
       text,
-      html: alertEmailHtml(alert),
+      html: alertEmailHtml(alert, footer),
     });
     return true;
   } catch (err) {
@@ -95,12 +98,15 @@ export function adminEmailStatus(): { configured: boolean; to: string[]; from: s
   return { configured: false, to, from: ALERT_SENDER_EMAIL };
 }
 
-export async function sendAdminEmail(alert: AdminAlert): Promise<boolean> {
-  const to = alertRecipients();
+export const sendAdminEmail = (alert: AdminAlert) => sendEmail(alert, alertRecipients());
+/** To the person who ordered; replies reach the AKURAT inbox. */
+export const sendBuyerEmail = (alert: AdminAlert, to: string) => sendEmail(alert, [to], BUYER_FOOTER);
+
+async function sendEmail(alert: AdminAlert, to: string[], footer?: string): Promise<boolean> {
   const text = alert.link ? `${alert.text}\n\n${alert.link.label}: ${alert.link.url}` : alert.text;
 
   const smtpPass = process.env.SMTP_PASS;
-  if (smtpPass) return sendViaSmtp(alert, to, text, smtpPass);
+  if (smtpPass) return sendViaSmtp(alert, to, text, smtpPass, footer);
 
   const apiKey = process.env.BREVO_API_KEY;
   const from = process.env.MAIL_FROM;
@@ -109,10 +115,10 @@ export async function sendAdminEmail(alert: AdminAlert): Promise<boolean> {
   try {
     const res = await postJson('https://api.brevo.com/v3/smtp/email', { 'api-key': apiKey }, {
       sender: { name: 'AKURAT Exam', email: from },
-      to: to.map((email) => ({ email, name: 'Admin AKURAT' })),
+      to: to.map((email) => ({ email, name: email })),
       subject: alert.subject,
       textContent: text,
-      htmlContent: alertEmailHtml(alert),
+      htmlContent: alertEmailHtml(alert, footer),
     });
     if (!res.ok) {
       console.error('[admin-alert] email rejected:', res.status, (await res.text().catch(() => '')).slice(0, 200));

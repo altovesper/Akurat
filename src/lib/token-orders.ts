@@ -5,6 +5,7 @@ import {
   TOKEN_PACKAGES,
   type TokenPackage,
 } from '@/lib/payment-config';
+import { MAX_TOKENS, tokenTotal } from '@/lib/token-tariff';
 
 export type OrderStatus = 'pending' | 'paid' | 'rejected' | 'cancelled';
 export type EffectiveOrderStatus = OrderStatus | 'expired';
@@ -22,6 +23,14 @@ const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function findPackage(id: unknown): TokenPackage | null {
   if (typeof id !== 'string') return null;
   return TOKEN_PACKAGES.find((p) => p.id === id) ?? null;
+}
+
+/** What is being bought: a package on sale, or any whole number of tokens at the published tariff. */
+export function findPurchase(body: { packageId?: unknown; quantity?: unknown }): TokenPackage | null {
+  if (body.packageId !== undefined) return findPackage(body.packageId);
+  const n = body.quantity;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > MAX_TOKENS) return null;
+  return TOKEN_PACKAGES.find((p) => p.quantity === n) ?? { id: 'custom', quantity: n, price: tokenTotal(n), label: `${n} Token` };
 }
 
 /** Human readable code the participant quotes to the admin, e.g. AKR-261220-K7QD. */

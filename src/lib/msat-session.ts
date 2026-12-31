@@ -158,10 +158,11 @@ export function remainingSeconds(state: StageState, nowMs: number): number {
 }
 
 /** Drops fields that must never reach an exam taker. */
-export function stripAnswerKey<T extends Record<string, unknown>>(question: T): Omit<T, 'correctAnswer' | 'explanation'> {
-  const { correctAnswer: _correct, explanation: _explanation, ...rest } = question;
+export function stripAnswerKey<T extends Record<string, unknown>>(question: T): Omit<T, 'correctAnswer' | 'explanation' | 'explanationMedia'> {
+  const { correctAnswer: _correct, explanation: _explanation, explanationMedia: _media, ...rest } = question;
   void _correct;
   void _explanation;
+  void _media;
   return rest;
 }
 

@@ -519,41 +519,37 @@
   color: var(--soft);
   font-size: 15px;
 }
-.x-opts {
-  display: grid;
-  gap: 8px;
+.x-opts2 {
   border: 0;
   padding: 0;
   margin: 0;
   min-width: 0;
 }
-.x-opts legend,
+.x-opts2 legend,
 .x-mode legend {
   font-weight: 600;
   margin-bottom: 8px;
 }
-.x-opts > div {
-  display: flex;
-  gap: 10px;
-  align-items: center;
+.adm .x-write .ops > div {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
 }
-.adm .x-opts button {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #e7e0fa;
-  font-weight: 600;
+.x-warn {
+  display: block;
+  margin-top: 8px;
+  color: #8a4b00;
 }
-.adm .x-opts .on button {
-  background: #1558c0;
-  color: #fff;
+.x-paper .mds,
+.x-paper .crt {
+  margin-bottom: 14px;
 }
-.adm .x-opts .on input {
-  border-color: #1558c0;
+.x-paper .mds .gbr img {
+  max-height: 320px;
+  width: auto;
+  max-width: 100%;
+}
+.x-paper .question-content img {
+  max-height: 160px !important;
+  margin: 4px 0;
 }
 .adm .a-form.x-wide {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1011,5 +1007,86 @@
   }
   .x-now li {
     flex-wrap: wrap;
+  }
+}
+/* Here the last button is the picture of a choice, not the one that removes it, so it stays on phones. */
+.adm .x-write .ops > div > .bul:last-child {
+  display: grid;
+  grid-area: auto;
+}
+
+/* a list to choose from that also takes a new name */
+.a-name {
+  position: relative;
+}
+.adm .a-name > input {
+  padding-right: 50px;
+  text-overflow: ellipsis;
+}
+.a-name > button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.a-name > button svg {
+  transition: transform 0.15s;
+}
+.a-name > [aria-expanded='true'] + button svg {
+  transform: rotate(180deg);
+}
+.a-name ul {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 6px) 0 auto;
+  max-height: 268px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  scroll-margin-block: 12px;
+}
+.a-name li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.a-name li + li {
+  border-top: 1px solid var(--line);
+}
+.a-name li span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.a-name li small {
+  flex: none;
+  margin: 0;
+  color: var(--soft);
+  font-size: 15px;
+}
+.a-name li:hover,
+.a-name li.at {
+  background: var(--wash);
+}
+.a-name li[aria-selected='true'],
+.a-name li.nw {
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-name > button svg {
+    transition: none;
+  }
+}
+@media (max-width: 560px) {
+  .x-write > div:first-child > .half:has(.a-name) {
+    grid-column: 1 / -1;
   }
 }

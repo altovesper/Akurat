@@ -123,6 +123,14 @@ beforeEach(() => {
 });
 
 describe('POST /api/exam/tokens (create order)', () => {
+  it('sells any number from 1 to 100 at the published tariff', async () => {
+    seedUser();
+    const { order } = await (await createOrder(req({ quantity: 37, totalAmount: 1 }))).json();
+    expect(order).toMatchObject({ quantity: 37, baseAmount: 541000 });
+    expect(order.totalAmount).toBe(541000 + order.uniqueCode);
+    for (const quantity of [0, -5, 1.5, 101, '20', null]) expect((await createOrder(req({ quantity }))).status).toBe(400);
+  });
+
   it('prices the order from the server package and ignores any amount in the body', async () => {
     seedUser();
     const res = await createOrder(req({ packageId: 'tk-5', amount: 1, quantity: 9999, totalAmount: 1 }));

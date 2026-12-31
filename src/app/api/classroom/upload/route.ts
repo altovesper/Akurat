@@ -15,7 +15,7 @@ const FOLDER = path.join(process.cwd(), 'uploads', 'content');
 
 export const POST = (req: NextRequest) =>
   respond(req, async (person) => {
-    const limit = await consumeRateLimit(`upload:${person.uid}`, 60, 60 * 60_000);
+    const limit = await consumeRateLimit(`upload:${person.uid}`, person.role === 'student' ? 60 : 600, 60 * 60_000);
     if (!limit.allowed) throw new Refused('Terlalu banyak mengunggah gambar. Coba lagi nanti.', 429);
     const file = (await req.formData()).get('file');
     if (!(file instanceof File)) throw new Refused('Pilih gambarnya dulu.');

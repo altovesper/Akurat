@@ -1,13 +1,15 @@
-import { adminDb } from '@/lib/firebase-admin';
-import { adminEmailStatus, sendAdminAlert } from '@/lib/admin-alert';
+import { adminAuth, adminDb } from '@/lib/firebase-admin';
+import { adminEmailStatus, sendAdminAlert, sendBuyerEmail } from '@/lib/admin-alert';
 import { toMillis } from '@/lib/msat-session';
 import { content } from '@/lib/notification-content';
 import { notifyAdmins } from '@/lib/notify';
 import { formatRupiah } from '@/lib/token-orders';
 
 type Data = Record<string, unknown>;
-/** Someone opened an order, or says it is paid. Each is mailed once. */
-export type OrderMail = 'created' | 'reported';
+/** What the admins hear about an order, and what the buyer hears. Each is mailed once. */
+type BuyerMail = 'buyerCreated' | 'buyerPaid' | 'buyerRejected';
+export type OrderMail = 'created' | 'reported' | BuyerMail;
+const forBuyer = (kind: OrderMail): kind is BuyerMail => kind.startsWith('buyer');
 
 const RETRY_MS = [0, 4_000, 20_000];
 /** Orders older than this are no longer worth an email. */
@@ -39,8 +41,44 @@ export function orderAlert(id: string, kind: OrderMail, order: Data) {
   };
 }
 
+export function buyerMail(id: string, kind: BuyerMail, order: Data) {
+  const base = (process.env.NEXT_PUBLIC_APP_URL || 'https://e-akurat.com').replace(/\/$/, '');
+  const code = String(order.orderCode);
+  const amount = formatRupiah(Number(order.totalAmount));
+  const tokens = `${String(order.quantity)} token`;
+  const closes = toMillis(order.expiresAt);
+  const at = toMillis(order.reviewedAt);
+  const facts = [`Kode pesanan: ${code}`, `Paket: ${tokens}`, `Total: ${amount}`];
+  const hello = `Halo ${String(order.userName || 'Peserta')},`;
+  if (kind === 'buyerPaid')
+    return {
+      subject: `${tokens} sudah masuk ke akunmu (${code})`,
+      text: [hello, 'Pembayaranmu sudah diterima dan tokennya bisa langsung dipakai.', '', ...facts, ...(at ? [`Diterima: ${wib(at)}`] : [])].join('\n'),
+      link: { label: 'Lihat bukti pembelian', url: `${base}/exam/tokens/invoice/${id}` },
+    };
+  if (kind === 'buyerRejected')
+    return {
+      subject: `Pembayaran pesanan ${code} belum bisa diterima`,
+      text: [hello, 'Admin belum bisa mencocokkan pembayaran ini.', ...(order.reviewNote ? [`Alasan: ${String(order.reviewNote)}`] : []), '', ...facts].join('\n'),
+      link: { label: 'Buka pesanan', url: `${base}/exam/tokens/checkout/${id}` },
+    };
+  return {
+    subject: `Pesanan ${tokens}: bayar ${amount}`,
+    text: [hello, 'Pesananmu sudah dibuat. Buka tombol di bawah, pindai kode QRIS, lalu kirim buktinya. Kalau sudah membayar, abaikan email ini.', '', ...facts, ...(closes ? [`Bayar sebelum: ${wib(closes)}`] : [])].join('\n'),
+    link: { label: 'Bayar pesanan ini', url: `${base}/exam/tokens/checkout/${id}` },
+  };
+}
+
+/** Some old profiles hold no email, so the sign-in account is asked as well. */
+async function buyerEmail(order: Data): Promise<string> {
+  const known = String(order.userEmail ?? '').trim();
+  if (known.includes('@')) return known;
+  const account = await adminAuth.getUser(String(order.userId ?? '')).catch(() => null);
+  return account?.email ?? '';
+}
+
 const sending = new Set<string>();
-/** Mails one order to the admins, trying again when the mail server does not answer, and records that it went out. */
+/** Mails one order to the admins or its buyer, trying again when the mail server does not answer, and records that it went out. */
 export async function mailOrder(id: string, kind: OrderMail, waits: readonly number[] = RETRY_MS): Promise<boolean> {
   const key = `${id}:${kind}`;
   if (sending.has(key)) return false;
@@ -51,7 +89,9 @@ export async function mailOrder(id: string, kind: OrderMail, waits: readonly num
       if (wait) await new Promise((done) => setTimeout(done, wait));
       const order = (await ref.get()).data() as Data | undefined;
       if (!order || (order.mailed as Data | undefined)?.[kind]) return true;
-      if (await sendAdminAlert(orderAlert(id, kind, order))) {
+      const buyer = forBuyer(kind) ? await buyerEmail(order) : '';
+      if (forBuyer(kind) && !buyer.includes('@')) return false;
+      if (await (forBuyer(kind) ? sendBuyerEmail(buyerMail(id, kind, order), buyer) : sendAdminAlert(orderAlert(id, kind, order)))) {
         const now = (await ref.get()).data() as Data | undefined;
         await ref.update({ mailed: { ...((now?.mailed as Data | undefined) ?? {}), [kind]: Date.now() } });
         return true;
@@ -70,14 +110,17 @@ export async function mailOrder(id: string, kind: OrderMail, waits: readonly num
 /** Orders whose email never went out, for example because the server restarted at that moment. */
 export async function mailMissedOrders(now = Date.now()): Promise<number> {
   if (!adminEmailStatus().configured) return 0;
-  const waiting = await adminDb.collection('token_orders').where('status', '==', 'pending').get();
+  const waiting = await adminDb.collection('token_orders').where('status', 'in', ['pending', 'paid', 'rejected']).get();
   let sent = 0;
   for (const doc of waiting.docs) {
     const order = doc.data() as Data;
-    if (now - (toMillis(order.createdAt) ?? 0) > MAIL_WITHIN_MS) continue;
-    const kind: OrderMail = order.reportedAt ? 'reported' : 'created';
-    if ((order.mailed as Data | undefined)?.[kind]) continue;
-    if (await mailOrder(doc.id, kind, [0])) sent++;
+    const open = order.status === 'pending';
+    if (now - (toMillis(open ? order.createdAt : order.reviewedAt) ?? 0) > MAIL_WITHIN_MS) continue;
+    const kinds: OrderMail[] = !open ? [order.status === 'paid' ? 'buyerPaid' : 'buyerRejected'] : order.reportedAt ? ['reported'] : ['created', 'buyerCreated'];
+    for (const kind of kinds) {
+      if ((order.mailed as Data | undefined)?.[kind]) continue;
+      if (await mailOrder(doc.id, kind, [0])) sent++;
+    }
   }
   return sent;
 }

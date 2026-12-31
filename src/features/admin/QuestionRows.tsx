@@ -5,6 +5,8 @@ import { count } from './format';
 import { Pager } from './ui';
 
 const SIZE = 5;
+/** Topics shown before the rest is asked for. */
+const TOPICS_SHOWN = 10;
 interface QuestionRowsProps<T> {
   rows: T[];
   id: (q: T) => string;
@@ -73,6 +75,9 @@ export function TopicList<T>({ rows, topic, value, onChange, name = (t) => t }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows]);
   const most = Math.max(1, ...topics.map(([, n]) => n));
+  const [whole, setWhole] = useState(false);
+  const cut = !whole && topics.length > TOPICS_SHOWN + 2;
+  const shown = cut ? topics.filter(([t], i) => i < TOPICS_SHOWN || t === value) : topics;
   return (
     <nav className="q-topics" aria-label="Topik">
       <h3>Topik</h3>
@@ -80,13 +85,18 @@ export function TopicList<T>({ rows, topic, value, onChange, name = (t) => t }: 
         <span>Semua topik</span>
         <b>{count(rows.length)}</b>
       </button>
-      {topics.map(([t, n]) => (
+      {shown.map(([t, n]) => (
         <button key={t} type="button" aria-pressed={value === t} onClick={() => onChange(value === t ? '' : t)}>
           <span>{name(t)}</span>
           <b>{count(n)}</b>
           <i style={{ width: `${(n / most) * 100}%` }} />
         </button>
       ))}
+      {topics.length > TOPICS_SHOWN + 2 && (
+        <button type="button" className="more" aria-expanded={whole} onClick={() => setWhole(!whole)}>
+          {cut ? `Lihat ${count(topics.length - shown.length)} topik lain` : 'Ringkas daftar'}
+        </button>
+      )}
     </nav>
   );
 }

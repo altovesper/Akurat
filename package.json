@@ -24,6 +24,7 @@
     "katex": "^0.16.47",
     "lucide-react": "^1.16.0",
     "next": "14.2.35",
+    "qrcode-generator": "^2.0.4",
     "nodemailer": "10.6.7",
     "pg": "^8.23.1",
     "react": "^18",

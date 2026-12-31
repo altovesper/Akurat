@@ -18,7 +18,7 @@ import { mailOrder } from '@/lib/order-report';
 import { serializeOrder } from '@/lib/token-orders-server';
 import {
   expiryFrom,
-  findPackage,
+  findPurchase,
   generateOrderCode,
   isOpen,
   randomUniqueCode,
@@ -98,7 +98,7 @@ type CreateOutcome =
 
 /**
  * POST /api/exam/tokens
- * Body: { packageId }
+ * Body: { packageId } or { quantity }
  * Opens a QRIS order. Price, quantity and the unique amount come from the
  * server; nothing about the amount is read from the request. Tokens are only
  * credited later, when an admin confirms the payment.
@@ -107,15 +107,15 @@ export async function POST(req: NextRequest) {
   const decoded = await authenticate(req);
   if (!decoded) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  let body: { packageId?: unknown };
+  let body: { packageId?: unknown; quantity?: unknown };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Request body tidak valid' }, { status: 400 });
   }
 
-  const pkg = findPackage(body.packageId);
-  if (!pkg) return NextResponse.json({ error: 'Paket token tidak dikenal' }, { status: 400 });
+  const pkg = findPurchase(body ?? {});
+  if (!pkg) return NextResponse.json({ error: 'Pilih 1 sampai 100 token' }, { status: 400 });
 
   const limit = await consumeRateLimit(`token_order:${decoded.uid}`, ORDER_RATE_LIMIT.limit, ORDER_RATE_LIMIT.windowMs);
   if (!limit.allowed) return NextResponse.json({ error: rateLimitMessage(limit.retryAfterSec) }, { status: 429 });
@@ -179,7 +179,7 @@ export async function POST(req: NextRequest) {
         orderCode,
         userId: decoded.uid,
         userName: (user.displayName as string) ?? '',
-        userEmail: (user.email as string) ?? '',
+        userEmail: String(user.email || decoded.email || '').toLowerCase(),
         method: 'qris_manual',
         packageId: pkg.id,
         quantity: pkg.quantity,
@@ -202,7 +202,7 @@ export async function POST(req: NextRequest) {
     if (outcome.kind === 'rejected') return NextResponse.json({ error: outcome.error }, { status: outcome.status });
 
     // The participant does not wait for the mail server.
-    void mailOrder(outcome.id, 'created');
+    void mailOrder(outcome.id, 'created').then(() => mailOrder(outcome.id, 'buyerCreated'));
 
     const fresh = await adminDb.collection('token_orders').doc(outcome.id).get();
     return NextResponse.json({ order: serializeOrder(outcome.id, fresh.data() as Data, Date.now()) }, { status: 201 });

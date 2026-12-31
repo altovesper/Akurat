@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
+import { examQuestion } from '@/server/exam-bank';
+import { Refused } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,52 +41,26 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       return NextResponse.json({ error: 'Soal tidak ditemukan' }, { status: 404 });
     }
 
-    // Allowed fields for update
-    const allowedFields = ['module', 'topic', 'stage', 'difficulty', 'tierPath', 'categoryLabel', 'cognitiveDomain', 'cognitiveLevel', 'stem', 'options', 'correctAnswer', 'subElement', 'competency', 'status', 'stageWeight', 'taxonomy'];
-
     const updates: Record<string, unknown> = {};
-    for (const key of allowedFields) {
-      if (key in body) {
-        updates[key] = body[key];
-      }
+    if ('status' in body) {
+      if (body.status !== 'active' && body.status !== 'inactive') return NextResponse.json({ error: 'Statusnya tidak dikenal.' }, { status: 400 });
+      updates.status = body.status;
     }
-
+    // Anything but the status is checked as a whole question. A new difficulty brings its own tier, label and weight.
+    if (Object.keys(body).some((key) => key !== 'status')) {
+      const old = docSnap.data() as Record<string, unknown>;
+      const fresh = body.difficulty ? { tierPath: '', categoryLabel: '', stageWeight: 0 } : {};
+      Object.assign(updates, examQuestion({ ...old, ...fresh, ...body }));
+    }
     if (Object.keys(updates).length === 0) {
       return NextResponse.json({ error: 'Tidak ada data yang diubah' }, { status: 400 });
-    }
-
-    // Recalculate derived fields if difficulty changed
-    if (updates.difficulty) {
-      const diffToTier: Record<string, string> = {
-        sangat_mudah: 'sangat_mudah',
-        mudah: 'mudah',
-        sedang: 'medium',
-        sukar: 'sukar',
-        sangat_sukar: 'sangat_sukar',
-      };
-      const diffToCategory: Record<string, string> = {
-        sangat_mudah: 'Sangat Rendah',
-        mudah: 'Rendah',
-        sedang: 'Medium',
-        sukar: 'Tinggi',
-        sangat_sukar: 'Lebih Tinggi',
-      };
-      const diffToWeight: Record<string, number> = {
-        sangat_mudah: 0.5,
-        mudah: 0.7,
-        sedang: 1.0,
-        sukar: 1.3,
-        sangat_sukar: 1.5,
-      };
-      if (!updates.tierPath) updates.tierPath = diffToTier[updates.difficulty as string] || 'medium';
-      if (!updates.categoryLabel) updates.categoryLabel = diffToCategory[updates.difficulty as string] || 'Medium';
-      if (!updates.stageWeight) updates.stageWeight = diffToWeight[updates.difficulty as string] || 1.0;
     }
 
     await docRef.update(updates);
 
     return NextResponse.json({ success: true });
   } catch (err) {
+    if (err instanceof Refused) return NextResponse.json({ error: err.message }, { status: 400 });
     console.error('MSAT question update error:', err);
     return NextResponse.json({ error: 'Terjadi kesalahan server' }, { status: 500 });
   }

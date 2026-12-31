@@ -1,4 +1,4 @@
-import { getBranchKey, STAGE_BRANCHES } from './msat-session';
+import { getBranchKey, shuffle, STAGE_BRANCHES } from './msat-session';
 import type { MSATStageDifficulty } from '@/types/msat';
 
 /** The seven question sets of one exam, in the order they are drawn: the harder branch is always above. */
@@ -54,18 +54,28 @@ interface Stocked extends Placed {
   id: string;
   cognitiveDomain: string;
 }
-/** Fills the open places of these nodes. A question goes to one node only, so nobody meets the same question twice. */
-export function fillPicks<T extends Stocked>(picks: Picks, questions: readonly T[], nodes: readonly PathNode[]): Picks {
+/**
+ * Fills the open places of these nodes at random: every fitting question has the same chance, however many the bank holds.
+ * A question goes to one node only, so nobody meets the same question twice.
+ */
+export function fillPicks<T extends Stocked>(picks: Picks, questions: readonly T[], nodes: readonly PathNode[], rng: () => number = Math.random): Picks {
   const next = structuredClone(picks);
   const used = new Set(NODES.flatMap((n) => DOMAINS.flatMap((d) => next[n][d])));
-  for (const node of nodes)
-    for (const domain of DOMAINS) {
-      const open = questions.filter((q) => q.cognitiveDomain === domain && !used.has(q.id) && nodesOf(q).includes(node));
-      for (const q of open.slice(0, NEEDED - next[node][domain].length)) {
-        next[node][domain].push(q.id);
-        used.add(q.id);
-      }
-    }
+  for (const domain of DOMAINS) {
+    const free = shuffle(questions.filter((q) => q.cognitiveDomain === domain && !used.has(q.id)), rng);
+    const fits = new Map(nodes.map((n) => [n, free.filter((q) => nodesOf(q).includes(n)).map((q) => q.id)]));
+    const holder = new Map<string, PathNode>();
+    // Two middle branches of stage 3 can share a question. It moves over when its holder can take another one instead.
+    const place = (node: PathNode, seen: Set<string>): boolean => {
+      const ids = fits.get(node) ?? [];
+      const open = ids.find((id) => !holder.has(id));
+      const got = open ?? ids.find((id) => !seen.has(id) && holder.get(id) !== node && (seen.add(id), place(holder.get(id)!, seen)));
+      if (got) holder.set(got, node);
+      return !!got;
+    };
+    for (const node of nodes) for (let left = NEEDED - next[node][domain].length; left > 0 && place(node, new Set()); left--);
+    for (const [id, node] of holder) next[node][domain].push(id);
+  }
   return next;
 }
 export const pickedOf = (picks: Picks, node: PathNode) => DOMAINS.reduce((n, d) => n + picks[node][d].length, 0);

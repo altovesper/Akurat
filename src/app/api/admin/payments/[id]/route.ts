@@ -4,6 +4,7 @@ import { FieldValue } from '@/lib/pg-firestore';
 import { verifyAdmin } from '@/lib/auth-helpers';
 import { toMillis } from '@/lib/msat-session';
 import { effectiveStatus, validateReview, type OrderStatus } from '@/lib/token-orders';
+import { mailOrder } from '@/lib/order-report';
 import { notifyUsers } from '@/lib/notify';
 import { content } from '@/lib/notification-content';
 
@@ -118,6 +119,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         : content.orderRejected({ orderCode: String(outcome.order.orderCode), reason: (outcome as { note: string }).note }),
     );
 
+    void mailOrder(params.id, confirmed ? 'buyerPaid' : 'buyerRejected');
     return NextResponse.json({ success: true, status: confirmed ? 'paid' : 'rejected' });
   } catch (err) {
     console.error('[admin/payments POST]', err);

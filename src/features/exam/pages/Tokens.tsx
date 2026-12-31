@@ -11,6 +11,7 @@ import { tint } from '@/features/classroom/board/palette';
 import { Page } from '@/features/classroom/shell/Page';
 import { Filter, NumberTile, Row, Section, useNow, usePages } from '@/features/classroom/ui/kit';
 import { VALIDATION_SLA } from '@/lib/payment-config';
+import { MAX_TOKENS, tokenSaving, tokenTotal } from '@/lib/token-tariff';
 import { isOpen, useCall, useParticipant, useWallet, type Order } from '../data';
 
 /** What an order is waiting for, in plain words. */
@@ -33,11 +34,21 @@ export const ExamTokens: FC = () => {
   const { call, act } = useCall();
   const { data, error, mutate } = useWallet();
   const [chosen, setChosen] = useState('');
+  const [other, setOther] = useState(25);
   const [tab, setTab] = useState<'orders' | 'ledger'>('orders');
   const [buying, setBuying] = useState(false);
   useNow();
   const [orders, orderPager] = usePages(data?.orders ?? []);
   const [moves, movePager] = usePages(data?.ledger ?? []);
+  const packs = data?.packages;
+  useEffect(() => {
+    // The price calculator on the front page passes its number along.
+    const asked = Number(new URLSearchParams(window.location.search).get('jumlah'));
+    if (!packs || !Number.isInteger(asked) || asked < 1 || asked > MAX_TOKENS) return;
+    const same = packs.find((p) => p.quantity === asked);
+    setChosen((now) => now || (same ? same.id : 'custom'));
+    if (!same) setOther(asked);
+  }, [packs]);
   const balance = data?.tokenBalance;
   const before = useRef(balance);
   useEffect(() => {
@@ -48,13 +59,18 @@ export const ExamTokens: FC = () => {
   const { packages, joinCost, paywallEnabled, qrisEnabled } = data;
   const open = data.orders.filter(isOpen);
   const full = data.orders.filter((o) => o.status === 'pending').length >= data.maxOpenOrders;
-  const pack = packages.find((p) => p.id === chosen) ?? packages[1] ?? packages[0];
+  const custom = chosen === 'custom';
+  const pack = custom ? { id: 'custom', quantity: other, price: tokenTotal(other) } : (packages.find((p) => p.id === chosen) ?? packages[1] ?? packages[0]);
+  const take = (n: number) => {
+    setChosen('custom');
+    setOther(Math.min(MAX_TOKENS, Math.max(0, n)));
+  };
   const dearest = Math.max(...packages.map((p) => p.price / p.quantity));
   const enough = Math.floor(data.tokenBalance / Math.max(1, joinCost));
   const buy = async () => {
     setBuying(true);
     const ok = await act(async () => {
-      const { order } = await call<{ order: { id: string } }>('/api/exam/tokens', { method: 'POST', body: { packageId: pack.id } });
+      const { order } = await call<{ order: { id: string } }>('/api/exam/tokens', { method: 'POST', body: custom ? { quantity: other } : { packageId: pack.id } });
       router.push(`/exam/tokens/checkout/${order.id}`);
     });
     if (!ok) setBuying(false);
@@ -74,7 +90,7 @@ export const ExamTokens: FC = () => {
                   ? 'Ujian sedang gratis, jadi tokenmu belum terpakai.'
                   : enough
                     ? `Cukup untuk ${count(enough)} kali ujian. ${joinCost === 1 ? 'Satu token' : `${joinCost} token`} terpakai setiap kali kamu masuk ujian.`
-                    : `Satu ujian memakai ${joinCost} token. Pilih paket di bawah untuk ikut.`}
+                    : `Satu ujian memakai ${joinCost} token. Pilih jumlahnya di bawah untuk ikut.`}
               </p>
             </div>
           </div>
@@ -102,6 +118,25 @@ export const ExamTokens: FC = () => {
                     </label>
                   );
                 })}
+                <div className="e-any">
+                  <label>
+                    <input type="radio" name="paket" checked={custom} onChange={() => setChosen('custom')} />
+                    <b>Jumlah lain</b>
+                  </label>
+                  <div className="e-step">
+                    <button type="button" aria-label="Kurangi satu token" disabled={other <= 1} onClick={() => take(other - 1)}>
+                      −
+                    </button>
+                    <input inputMode="numeric" aria-label={`Jumlah token, 1 sampai ${MAX_TOKENS}`} value={other || ''} onFocus={() => setChosen('custom')} onChange={(e) => take(Number(e.target.value.replace(/\D/g, '')))} onBlur={() => setOther((n) => Math.max(1, n))} />
+                    <button type="button" aria-label="Tambah satu token" disabled={other >= MAX_TOKENS} onClick={() => take(other + 1)}>
+                      +
+                    </button>
+                  </div>
+                  <span aria-live="polite">
+                    {rupiah(Math.round(tokenTotal(other || 1) / (other || 1)))} per token{tokenSaving(other) > 0 ? `, hemat ${tokenSaving(other)}%` : ''}
+                  </span>
+                  <em>{rupiah(tokenTotal(other || 1))}</em>
+                </div>
               </fieldset>
               {full && (
                 <p className="slh" role="status">
@@ -109,8 +144,8 @@ export const ExamTokens: FC = () => {
                 </p>
               )}
               <div className="br2">
-                <button type="button" className="btn bsr" disabled={full || buying} onClick={() => void buy()}>
-                  {buying ? 'Menyiapkan pesanan' : `Beli ${pack.quantity} token, ${rupiah(pack.price)}`}
+                <button type="button" className="btn bsr" disabled={full || buying || !pack.quantity} onClick={() => void buy()}>
+                  {buying ? 'Menyiapkan pesanan' : pack.quantity ? `Beli ${pack.quantity} token, ${rupiah(pack.price)}` : 'Isi jumlah tokennya'}
                 </button>
               </div>
               <p className="p e-fine">
@@ -146,7 +181,7 @@ export const ExamTokens: FC = () => {
           <h2 className={open.length ? 'jrk' : ''}>Cara belinya</h2>
           <ol className="e-steps">
             <li>
-              <b>Pilih paket</b>
+              <b>Pilih jumlahnya</b>
               Tiga angka terakhir totalnya kami buat berbeda di setiap pesanan, supaya pembayaranmu mudah dikenali.
             </li>
             <li>

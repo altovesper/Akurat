@@ -15,6 +15,7 @@ import { Back, Empty, Facts, useCopy } from '@/features/classroom/ui/kit';
 import { Ask, SheetFrame, useSheet } from '@/features/classroom/ui/Sheet';
 import { useLivePoll } from '@/hooks/useLivePoll';
 import { PROOF_MAX_BYTES, VALIDATION_SLA } from '@/lib/payment-config';
+import { QrisCard, useQrisCard } from '../QrisCard';
 import { Refusal, useCall, useParticipant, type Order } from '../data';
 
 interface FullOrder extends Order {
@@ -29,6 +30,7 @@ interface Payee {
   merchantName: string;
   nmid: string;
   qrisImage: string;
+  qris: string | null;
   adminEmail: string;
 }
 const STEPS = ['Bayar', 'Kirim bukti', 'Dicek admin', 'Token masuk'];
@@ -45,10 +47,9 @@ const Amount: FC<{ total: number; unique: number }> = ({ total, unique }) => {
     </strong>
   );
 };
-const QrisSheet: FC<{ payee: Payee }> = ({ payee }) => (
-  <SheetFrame title={payee.merchantName}>
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img className="e-qris" src={payee.qrisImage} alt={`Kode QRIS atas nama ${payee.merchantName}`} />
+const QrisSheet: FC<{ name: string; src: string }> = ({ name, src }) => (
+  <SheetFrame title={name}>
+    <QrisCard className="e-qris" src={src} ready name={name} />
   </SheetFrame>
 );
 
@@ -68,6 +69,7 @@ export const ExamCheckout: FC<{ id: string }> = ({ id }) => {
   const [sending, setSending] = useState(false);
   const [left, setLeft] = useState(0);
   const was = useRef('');
+  const card = useQrisCard(payee);
   const load = useCallback(async () => {
     try {
       const d = await call<{ order: FullOrder; payee: Payee }>(`/api/exam/tokens/orders/${id}`);
@@ -327,13 +329,12 @@ export const ExamCheckout: FC<{ id: string }> = ({ id }) => {
         <h1>Bayar dengan QRIS.</h1>
         {steps}
         <div className="e-pay">
-          <button type="button" onClick={() => show(<QrisSheet payee={payee} />, 'sdg')} aria-label="Perbesar kode QRIS">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={payee.qrisImage} alt={`Kode QRIS atas nama ${payee.merchantName}`} />
+          <button type="button" disabled={!card.ready} onClick={() => show(<QrisSheet name={payee.merchantName} src={card.src} />, 'sdg')} aria-label="Perbesar kode QRIS">
+            <QrisCard src={card.src} ready={card.ready} name={payee.merchantName} amount={card.filled ? rupiah(order.totalAmount) : undefined} />
             <span>Perbesar</span>
           </button>
           <div>
-            <p>Bayar tepat sejumlah</p>
+            <p>{card.filled ? 'Jumlahnya sudah ada di dalam kode' : 'Bayar tepat sejumlah'}</p>
             <Amount total={order.totalAmount} unique={order.uniqueCode} />
             <p>
               <button type="button" className="lk" onClick={() => copy(String(order.totalAmount), 'Jumlahnya tersalin.')}>
@@ -345,14 +346,14 @@ export const ExamCheckout: FC<{ id: string }> = ({ id }) => {
               <li>
                 <b>Pindai atau unggah kodenya</b>
                 Dari dompet digital atau mobile banking apa saja. Kalau membayar dari HP ini,{' '}
-                <a href={payee.qrisImage} download>
+                <a href={card.src || undefined} download={`QRIS-${order.orderCode}.${card.filled ? 'png' : 'webp'}`}>
                   simpan kodenya
                 </a>{' '}
                 lalu pilih dari galeri.
               </li>
               <li>
-                <b>Isi jumlahnya sampai angka terakhir</b>
-                Angka yang ditandai adalah penanda pesananmu.
+                <b>{card.filled ? 'Pastikan jumlahnya sama' : 'Isi jumlahnya sampai angka terakhir'}</b>
+                {card.filled ? `Aplikasimu langsung menampilkan ${rupiah(order.totalAmount)}. Kalau kosong atau berbeda, ketik jumlah itu.` : 'Angka yang ditandai adalah penanda pesananmu.'}
               </li>
               <li>
                 <b>Cocokkan nama penerimanya</b>

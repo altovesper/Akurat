@@ -6,6 +6,8 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
+// Lets \ce{H2SO4} work here as it does in the question editor.
+import 'katex/contrib/mhchem';
 import { useState } from 'react';
 
 // ── Code block handler (YouTube embed + syntax highlight) ──────────
